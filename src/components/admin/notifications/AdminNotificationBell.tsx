@@ -978,7 +978,9 @@ export function AdminNotificationBell() {
                                             ? (n.data.url ??
                                                 `/admin/sessions/${n.data.session_id}${n.data.registration_id ? `?focus=${n.data.registration_id}` : ""
                                                 }`)
-                                            : null;
+                                            : n.type === "session_bet_join_request" && n.data?.session_id
+                                                ? `/admin/sessions/${n.data.session_id}?openBets=1`
+                                                : null;
 
                                     const isResolved = n.data?.resolved === true;
                                     const resolvedAction = n.data?.resolved_action as "approved" | "rejected" | undefined;

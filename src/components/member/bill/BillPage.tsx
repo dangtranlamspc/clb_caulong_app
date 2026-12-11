@@ -92,6 +92,7 @@ export default function BillPage() {
             base_amount: myReg?.base_amount,
             other_fee_amount: myReg?.other_fee_amount,
             other_fee_note: myReg?.other_fee_note,
+            bet_adjustment: myReg?.bet_adjustment,
         },
         ...groupedGuests.map((g: any) => ({
             label: `+ ${nameOf(g)}`,
@@ -101,6 +102,7 @@ export default function BillPage() {
             base_amount: g.base_amount,
             other_fee_amount: g.other_fee_amount,
             other_fee_note: g.other_fee_note,
+            bet_adjustment: g.bet_adjustment,
         })),
         ...onBehalf.map((g: any) => ({
             label: `+ ${nameOf(g)}`,
@@ -110,6 +112,7 @@ export default function BillPage() {
             base_amount: g.base_amount,
             other_fee_amount: g.other_fee_amount,
             other_fee_note: g.other_fee_note,
+            bet_adjustment: g.bet_adjustment,
         })),
     ];
 
@@ -222,6 +225,14 @@ export default function BillPage() {
                                             </span>
                                             <span>{fmt(item.other_fee_amount ?? 0)}</span>
                                         </div>
+                                        {!!item.bet_adjustment && (
+                                            <div className="flex items-center justify-between text-xs text-[var(--text-faint)]">
+                                                <span>{item.bet_adjustment > 0 ? 'Thua độ' : 'Thắng độ (được giảm)'}</span>
+                                                <span className={item.bet_adjustment > 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]'}>
+                                                    {item.bet_adjustment > 0 ? '+' : '−'}{fmt(Math.abs(item.bet_adjustment))}
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             );

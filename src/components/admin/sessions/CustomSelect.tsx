@@ -1,5 +1,5 @@
 "use client";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { useEffect, useRef, useState, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 
@@ -15,20 +15,38 @@ const DEFAULT_TRIGGER =
   "border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text)] " +
   "focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent";
 
+const normalize = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
+
 export function CustomSelect({
   value,
   onChange,
   options,
   placeholder = "-- Chọn --",
   triggerClassName,
+  searchable = false,
+  searchPlaceholder = "Tìm theo tên...",
+  emptyText = "Không tìm thấy kết quả",
 }: {
   value: string;
   onChange: (val: string) => void;
   options: CustomSelectOption[];
   placeholder?: string;
   triggerClassName?: string;
+  /** Hiện ô tìm kiếm (không phân biệt hoa/thường, có/không dấu) */
+  searchable?: boolean;
+  searchPlaceholder?: string;
+  emptyText?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const [mounted, setMounted] = useState(false);
   const [pos, setPos] = useState({
     top: 0,
@@ -43,6 +61,17 @@ export function CustomSelect({
   const activeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (!searchable) return;
+    if (open) {
+      const t = setTimeout(() => searchRef.current?.focus({ preventScroll: true }), 50);
+      return () => clearTimeout(t);
+    }
+    // đóng xong mới xoá query để list không giật khi đang animate đóng
+    const t = setTimeout(() => setQuery(""), 160);
+    return () => clearTimeout(t);
+  }, [open, searchable]);
 
   const updatePosition = () => {
     if (!btnRef.current) return;
@@ -159,6 +188,15 @@ export function CustomSelect({
   };
 
   const current = options.find((o) => o.value === value);
+  const q = normalize(query);
+  const visible =
+    searchable && q
+      ? options.filter(
+          (o) =>
+            normalize(o.label).includes(q) ||
+            (o.subLabel ? normalize(o.subLabel).includes(q) : false),
+        )
+      : options;
 
   return (
     <div ref={wrapRef} className="relative">
@@ -216,7 +254,27 @@ export function CustomSelect({
                   : `opacity-0 scale-95 ${pos.up ? "translate-y-1" : "-translate-y-1"}`
                 }`}
             >
-              {options.map((opt) => {
+              {searchable && (
+                <div className="sticky top-0 z-10 bg-[var(--surface)] px-2 pb-1 pt-1">
+                  <div className="flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface-muted)] px-2.5">
+                    <Search className="h-3.5 w-3.5 flex-shrink-0 text-[var(--text-faint)]" />
+                    <input
+                      ref={searchRef}
+                      type="text"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder={searchPlaceholder}
+                      className="h-9 w-full min-w-0 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-faint)]"
+                    />
+                  </div>
+                </div>
+              )}
+              {searchable && visible.length === 0 && (
+                <p className="px-3 py-3 text-center text-xs text-[var(--text-faint)]">
+                  {emptyText}
+                </p>
+              )}
+              {visible.map((opt) => {
                 const isActive = opt.value === value;
                 return (
                   <button

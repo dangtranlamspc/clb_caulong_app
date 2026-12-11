@@ -12,9 +12,15 @@ import {
   AlertTriangle,
   Mail,
   Check,
+  Swords,
 } from "lucide-react";
 import toast from "react-hot-toast";
-import { sessionsAdminApi, drinksAdminApi } from "@/lib/api";
+import {
+  sessionsAdminApi,
+  drinksAdminApi,
+  sessionBetsAdminApi,
+  type SessionBetsData,
+} from "@/lib/api";
 import { MorphButton } from "@/components/effect-button/MorphButton";
 import PenaltyModal from "@/components/admin/wallet/PenaltyModal";
 import SessionPenaltiesCard, {
@@ -104,6 +110,7 @@ export default function SessionFinishPage() {
   const [session, setSession] = useState<any>(null);
   const [registrations, setRegs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [betData, setBetData] = useState<SessionBetsData | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitPhase, setSubmitPhase] = useState<
     "idle" | "loading" | "success"
@@ -461,6 +468,16 @@ export default function SessionFinishPage() {
   }, [id]);
 
   useEffect(() => {
+    if (!id) return;
+    sessionBetsAdminApi
+      .list(id)
+      .then(({ data }) => setBetData(data))
+      .catch((err: any) => {
+        console.error("[SessionFinishPage] Không tải được dữ liệu đánh độ:", err);
+      });
+  }, [id]);
+
+  useEffect(() => {
     drinksAdminApi
       .list()
       .then(({ data }: any) => {
@@ -482,6 +499,28 @@ export default function SessionFinishPage() {
   const hostRows = registrations.filter((r) => !r.host_registration_id);
   const guestsOf = (hostId: string) =>
     registrations.filter((r) => r.host_registration_id === hostId);
+
+  // Tiền đánh độ (dương = trả thêm, âm = được giảm). Backend tự cộng/trừ khi kết thúc,
+  // ở đây chỉ để admin xem trước nên KHÔNG đưa vào amounts gửi lên.
+  const betNetOf = (regId: string): number =>
+    betData?.ledger.find((l) => l.registration_id === regId)?.net ?? 0;
+  const withBet = (regId: string, base: number) =>
+    Math.max(0, base + betNetOf(regId));
+  const renderBetTag = (regId: string) => {
+    const n = betNetOf(regId);
+    if (!n) return null;
+    return (
+      <span
+        className={`text-[10px] font-semibold whitespace-nowrap ${
+          n > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"
+        }`}
+        title="Tiền đánh độ đã ghi nhận"
+      >
+        độ {n > 0 ? "+" : "−"}
+        {fmt(Math.abs(n))}
+      </span>
+    );
+  };
 
   const totalCollected =
     Object.values(amounts).reduce((a, b) => a + (Number(b) || 0), 0) +
@@ -996,6 +1035,32 @@ export default function SessionFinishPage() {
 
         {id && <SessionPenaltiesCard ref={penaltiesCardRef} sessionId={id} />}
 
+        {betData && betData.bets.length > 0 && (
+          <div className="card space-y-2">
+            <div className="flex items-center gap-2">
+              <Swords className="w-4 h-4 text-[var(--primary)]" />
+              <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
+                Đánh độ trong buổi
+              </p>
+            </div>
+            <p className="text-sm text-[var(--text-muted)]">
+              {betData.finished_count} trận đã có kết quả. Người thua được cộng
+              thêm, người thắng được trừ bớt trong hóa đơn — hệ thống tự áp dụng
+              khi bạn bấm kết thúc buổi.
+            </p>
+            {betData.pending_count > 0 && (
+              <div className="flex items-start gap-2 rounded-xl bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--warning)]">
+                <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-px" />
+                <span>
+                  Còn {betData.pending_count} trận chưa có kết quả. Hãy xác nhận
+                  hoặc huỷ ở màn hình buổi đánh trước khi kết thúc, nếu không hệ
+                  thống sẽ không cho chốt hóa đơn.
+                </span>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="card !p-0 overflow-hidden">
           <div className="flex flex-col gap-2 px-4 pt-4 pb-3">
             <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
@@ -1131,9 +1196,13 @@ export default function SessionFinishPage() {
                         </span>
                         <span className="whitespace-nowrap">
                           {fmt(
-                            (Number(amounts[h.id]) || 0) + otherFeeSum(h.id),
+                            withBet(
+                              h.id,
+                              (Number(amounts[h.id]) || 0) + otherFeeSum(h.id),
+                            ),
                           )}
                         </span>
+                        {renderBetTag(h.id)}
                       </div>
                     </div>
                   </div>
@@ -1377,9 +1446,13 @@ export default function SessionFinishPage() {
                                   </span>
                                   <span className="whitespace-nowrap">
                                     {fmt(
-                                      (Number(guestAmounts[g.id]) || 0) + otherFeeSum(g.id),
+                                      withBet(
+                                        g.id,
+                                        (Number(guestAmounts[g.id]) || 0) + otherFeeSum(g.id),
+                                      ),
                                     )}
                                   </span>
+                                  {renderBetTag(g.id)}
                                 </div>
                               </div>
                             </div>
@@ -1406,7 +1479,11 @@ export default function SessionFinishPage() {
                 {fmt(
                   Array.from(walletDeductIds).reduce((sum, regId) => {
                     return (
-                      sum + (Number(amounts[regId]) || 0) + otherFeeSum(regId)
+                      sum +
+                      withBet(
+                        regId,
+                        (Number(amounts[regId]) || 0) + otherFeeSum(regId),
+                      )
                     );
                   }, 0),
                 )}

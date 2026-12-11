@@ -24,6 +24,7 @@ import {
   ShieldAlert,
   Share2,
   Pencil,
+  Swords,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
@@ -39,6 +40,7 @@ import { buildGuestReceipt } from "@/lib/guest-receipt";
 import SessionCostCard from "@/components/admin/sessions/SessionCostCard";
 import SessionPenaltiesCard from "@/components/admin/sessions/SessionPenaltiesCard";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
+import BetModal from "@/components/admin/sessions/BetModal";
 import {
   Avatar,
   CARD,
@@ -212,6 +214,7 @@ export default function SessionDetailPage() {
     new Set(),
   );
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showBetModal, setShowBetModal] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{
     key: "checkinAll" | "closeList" | "completeSession";
     title: string;
@@ -357,6 +360,15 @@ export default function SessionDetailPage() {
 
   const searchParams = useSearchParams();
   const focusRegId = searchParams?.get("focus") ?? null;
+  const openBetsParam = searchParams?.get("openBets") ?? null;
+  const betAutoOpenedRef = useRef(false);
+  useEffect(() => {
+    // Từ thông báo "member muốn đánh độ" -> mở thẳng modal (chỉ 1 lần)
+    if (openBetsParam && !betAutoOpenedRef.current) {
+      betAutoOpenedRef.current = true;
+      setShowBetModal(true);
+    }
+  }, [openBetsParam]);
   const focusedRef = useRef<string | null>(null);
   const [highlightId, setHighlightId] = useState<string | null>(null);
 
@@ -1404,6 +1416,34 @@ export default function SessionDetailPage() {
     });
   }
 
+  // Đánh độ: sửa được khi buổi đang mở, chỉ xem khi đã chốt hóa đơn/hoàn thành
+  const canViewBets =
+    isOpenish ||
+    session.status === "waiting_payment" ||
+    session.status === "completed";
+  const betParticipants = registrations
+    .filter(
+      (r: any) =>
+        r.participation_status === "confirmed" &&
+        (r.is_guest ? r.guest_full_name : r.users?.full_name),
+    )
+    .map((r: any) => ({
+      registration_id: r.id as string,
+      full_name: (r.is_guest ? r.guest_full_name : r.users.full_name) as string,
+      avatar_url: (r.is_guest ? null : (r.users?.avatar_url ?? null)) as string | null,
+      is_guest: Boolean(r.is_guest),
+    }));
+
+  if (canViewBets) {
+    acts.push({
+      key: "bet",
+      label: "Đánh độ",
+      icon: <Swords className={ic} />,
+      tone: "sky",
+      onClick: () => setShowBetModal(true),
+    });
+  }
+
   const lead =
     acts.find((a) => a.primary) ?? acts.find((a) => a.key === "add") ?? acts[0];
   const others = acts.filter((a) => a !== lead);
@@ -2433,6 +2473,16 @@ export default function SessionDetailPage() {
           )}
         </div>
       </div>
+
+      {showBetModal && (
+        <BetModal
+          sessionId={id as string}
+          sessionTitle={session.title}
+          participants={betParticipants}
+          readOnly={!isOpenish}
+          onClose={() => setShowBetModal(false)}
+        />
+      )}
 
       {showAddModal && (
         <ModalShell onClose={closeAddModal} dismissible={false}>

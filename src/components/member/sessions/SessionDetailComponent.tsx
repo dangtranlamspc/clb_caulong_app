@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { supabase } from "@/lib/supabase";
+import BetJoinCard from "@/components/member/sessions/BetJoinCard";
 import { MorphButton } from "@/components/effect-button/MorphButton";
 import { buildTransferNote } from "@/hooks/payment-ref";
 import { useAuthStore } from "@/store/auth.store";
@@ -1217,8 +1218,9 @@ export default function SessionDetailPage() {
 
     const feeBreakdown = (x: any, amount: number) => {
       const fee = x.other_fee_amount ?? 0;
-      if (!(fee > 0)) return null;
-      const base = x.base_amount ?? Math.max(0, amount - fee);
+      const bet = x.bet_adjustment ?? 0;
+      if (!(fee > 0) && !bet) return null;
+      const base = x.base_amount ?? Math.max(0, amount - fee - bet);
       const lines = noteLines(x.other_fee_note);
 
       return (
@@ -1230,22 +1232,45 @@ export default function SessionDetailPage() {
             </span>
           </div>
 
-          <div className="px-3 py-1.5 border-t border-dashed border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[var(--warning-soft)]">
-            <div className="flex items-center justify-between">
-              <span className="font-semibold text-[var(--warning)]">💰 Khoản khác</span>
-              <span className="font-bold tabular-nums text-[var(--warning)]">
-                +{fmt(fee)}
+          {fee > 0 && (
+            <div className="px-3 py-1.5 border-t border-dashed border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[var(--warning-soft)]">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[var(--warning)]">💰 Khoản khác</span>
+                <span className="font-bold tabular-nums text-[var(--warning)]">
+                  +{fmt(fee)}
+                </span>
+              </div>
+              {lines.map((line, i) => (
+                <p
+                  key={i}
+                  className="text-[11px] italic text-[var(--text-muted)] mt-0.5 leading-snug"
+                >
+                  • {line}
+                </p>
+              ))}
+            </div>
+          )}
+
+          {!!bet && (
+            <div
+              className={`flex items-center justify-between px-3 py-1.5 border-t border-dashed ${bet > 0
+                ? "border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--danger-soft)]"
+                : "border-[color-mix(in_srgb,var(--success)_35%,transparent)] bg-[var(--success-soft)]"
+                }`}
+            >
+              <span
+                className={`font-semibold ${bet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
+              >
+                🏸 {bet > 0 ? "Thua độ" : "Thắng độ (được giảm)"}
+              </span>
+              <span
+                className={`font-bold tabular-nums ${bet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
+              >
+                {bet > 0 ? "+" : "−"}
+                {fmt(Math.abs(bet))}
               </span>
             </div>
-            {lines.map((line, i) => (
-              <p
-                key={i}
-                className="text-[11px] italic text-[var(--text-muted)] mt-0.5 leading-snug"
-              >
-                • {line}
-              </p>
-            ))}
-          </div>
+          )}
 
           <div className="flex items-center justify-between px-3 py-1.5 border-t border-[var(--border)] bg-[var(--surface-muted)]">
             <span className="font-semibold text-[var(--text-muted)]">Tổng</span>
@@ -1271,7 +1296,9 @@ export default function SessionDetailPage() {
     }) => {
       const { members, memberAmounts } = opts;
       const isGroup = members.length > 1;
-      const hasFee = members.some((m: any) => (m.other_fee_amount ?? 0) > 0);
+      const hasFee = members.some(
+        (m: any) => (m.other_fee_amount ?? 0) > 0 || !!m.bet_adjustment,
+      );
 
       return (
         <div
@@ -1337,7 +1364,7 @@ export default function SessionDetailPage() {
             <>
               <div className="mt-3 space-y-2">
                 {members.map((x, i) => {
-                  const hasOwnFee = (x.other_fee_amount ?? 0) > 0;
+                  const hasOwnFee = (x.other_fee_amount ?? 0) > 0 || !!x.bet_adjustment;
                   const isCompanion = i > 0;
                   const isLast = i === members.length - 1;
 
@@ -1598,41 +1625,112 @@ export default function SessionDetailPage() {
               )}
             </div>
 
-            <div className="mt-3 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] p-3.5">
-              <div className="flex items-center justify-between gap-2 flex-wrap">
-                <span className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
-                  <Users className="w-4 h-4 text-[var(--primary)]" />
-                  {participantList.length} người {isCompleted ? "đã tham gia" : "đăng ký"}
-                </span>
-                <GenderCounts male={participantGender.male} female={participantGender.female} />
-              </div>
-
-              {!isCompleted && (
-                <div className="mt-3">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs text-[var(--text-faint)]">Chỗ trống</span>
-                    <span
-                      className={`text-xs font-semibold ${slotDimmed
-                        ? "text-[var(--text-faint)]"
-                        : isFull
-                          ? "text-[var(--danger)]"
-                          : slotRatio >= 0.6
-                            ? "text-[var(--warning)]"
-                            : "text-[var(--success)]"
-                        }`}
-                    >
-                      {isFull ? "Đã hết chỗ" : `Còn ${session.available_slots}/${session.max_slots}`}
-                    </span>
+            {/*
+              Sau khi admin kết thúc buổi & chốt hóa đơn (waiting_payment / completed):
+              thay khối "N người đăng ký + thanh Chỗ trống" bằng danh sách "Đã đăng ký".
+              Trước đó (open / full) vẫn hiện khối slot như cũ.
+            */}
+            {session.status === "waiting_payment" || session.status === "completed" ? (
+              <>
+                <div className="mt-3 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] p-3.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
+                    <h3 className="font-bold text-[var(--text)] flex items-center gap-2">
+                      <Users className="w-4 h-4 text-[var(--primary)]" />
+                      Đã đăng ký ({approvedRegistrations.length})
+                    </h3>
+                    <GenderCounts male={registeredGender.male} female={registeredGender.female} />
                   </div>
-                  <div className="w-full h-2.5 rounded-full bg-[var(--surface)] overflow-hidden">
-                    <div
-                      className="h-full rounded-full transition-all duration-500"
-                      style={{ width: `${slotPct}%`, background: slotBarColor }}
-                    />
-                  </div>
+                  {loadingRegs ? (
+                    <div className="space-y-3">
+                      {[...Array(3)].map((_, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center gap-3 animate-pulse"
+                        >
+                          <div className="w-9 h-9 rounded-full bg-[var(--surface-muted)]" />
+                          <div className="flex-1 space-y-1.5">
+                            <div className="h-3 bg-[var(--surface-muted)] rounded w-2/3" />
+                            <div className="h-2.5 bg-[var(--surface-muted)] rounded w-1/3" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : approvedRegistrations.length === 0 ? (
+                    <p className="text-sm text-[var(--text-faint)] text-center py-6">
+                      Chưa có ai đăng ký buổi này
+                    </p>
+                  ) : (
+                    <>
+                      <ul className="space-y-2">
+                        {regRoots.slice(0, 3).map((root: any) => {
+                          const guests = regGuestsOf(root.id);
+                          return (
+                            <div key={root.id} className="space-y-2">
+                              {renderRegPerson(root)}
+                              {guests.map((g: any) => renderRegPerson(g, { nested: true }))}
+                            </div>
+                          );
+                        })}
+                      </ul>
+                      {regRoots.length > 3 && (() => {
+                        const shownRoots = regRoots.slice(0, 3);
+                        const shownCount = shownRoots.reduce(
+                          (sum, root) => sum + 1 + regGuestsOf(root.id).length,
+                          0,
+                        );
+                        const remainingCount = approvedRegistrations.length - shownCount;
+                        return (
+                          <button
+                            onClick={openAllRegsModal}
+                            className="w-full mt-2 py-2.5 rounded-xl bg-[var(--surface-muted)] hover:bg-[var(--surface-hover)] text-sm font-semibold text-[var(--text-muted)] transition-colors"
+                          >
+                            Xem tất cả (còn {remainingCount} người)
+                          </button>
+                        );
+                      })()}
+                    </>
+                  )}
                 </div>
-              )}
-            </div>
+              </>
+            ) : (
+              <>
+                <div className="mt-3 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] p-3.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="flex items-center gap-2 text-sm font-semibold text-[var(--text)]">
+                      <Users className="w-4 h-4 text-[var(--primary)]" />
+                      {participantList.length} người {isCompleted ? "đã tham gia" : "đăng ký"}
+                    </span>
+                    <GenderCounts male={participantGender.male} female={participantGender.female} />
+                  </div>
+
+                  {!isCompleted && (
+                    <div className="mt-3">
+                      <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-xs text-[var(--text-faint)]">Chỗ trống</span>
+                        <span
+                          className={`text-xs font-semibold ${slotDimmed
+                            ? "text-[var(--text-faint)]"
+                            : isFull
+                              ? "text-[var(--danger)]"
+                              : slotRatio >= 0.6
+                                ? "text-[var(--warning)]"
+                                : "text-[var(--success)]"
+                            }`}
+                        >
+                          {isFull ? "Đã hết chỗ" : `Còn ${session.available_slots}/${session.max_slots}`}
+                        </span>
+                      </div>
+                      <div className="w-full h-2.5 rounded-full bg-[var(--surface)] overflow-hidden">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{ width: `${slotPct}%`, background: slotBarColor }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
 
             {session.description && (
               <p className="mt-4 text-sm text-[var(--text-muted)] leading-relaxed">
@@ -1691,198 +1789,348 @@ export default function SessionDetailPage() {
               </div>
             )}
 
-          {(session.status === "waiting_payment" || session.status === "completed") &&
-            costDetail &&
-            (costDetail.chi_phi.shuttle_count > 0 ||
-              costDetail.chi_phi.court_fee > 0 ||
-              costDetail.chi_phi.other_fee > 0) && (
-              <div
-                className="bg-[var(--surface)] rounded-2xl p-5 shadow-sm space-y-3"
-                style={{ animation: "fadeSlideUp .3s ease both" }}
-              >
-                <h3 className="font-bold text-[var(--text)] text-sm flex items-center gap-2">
-                  🧾 Chi phí buổi đánh
-                </h3>
-
-                {costDetail.chi_phi.shuttle_count > 0 && (
-                  <div className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[var(--success-soft)] overflow-hidden">
-                    <div className="flex items-center justify-between px-3.5 py-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-[var(--text)]">🏸 Tiền cầu</p>
-                        <p className="text-xs text-[var(--text-faint)]">
-                          {costDetail.chi_phi.shuttle_count} quả ×{" "}
-                          {fmt(costDetail.chi_phi.shuttle_price)}
-                        </p>
-                      </div>
-                      <span className="text-base font-bold text-[var(--success)] flex-shrink-0 ml-3">
-                        {fmt(costDetail.chi_phi.shuttle_cost)}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {Array.isArray(costDetail.chi_phi.court_breakdown) &&
-                  costDetail.chi_phi.court_breakdown.length > 0 ? (
-                  <div className="rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)] overflow-hidden">
-                    <div className="px-3.5 py-2.5 text-sm font-medium text-[var(--text-muted)] border-b border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
-                      🏟 Sân
-                    </div>
-                    <div className="divide-y divide-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
-                      {costDetail.chi_phi.court_breakdown.map((c: any, i: number) => (
-                        <div
-                          key={i}
-                          className="flex items-center justify-between px-3.5 py-2.5"
-                        >
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-[var(--text)] truncate">
-                              {c.name}
-                            </p>
-                            {c.minutes ? (
-                              <p className="text-xs text-[var(--text-faint)]">
-                                {c.minutes} phút × {fmt(c.price_per_hour)}/tiếng
-                              </p>
-                            ) : null}
-                          </div>
-                          <span className="text-sm font-semibold text-[var(--primary)] flex-shrink-0 ml-3">
-                            {fmt(c.total)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="flex justify-between items-center px-3.5 py-2.5 bg-[var(--primary-soft)]">
-                      <span className="text-xs font-semibold text-[var(--primary)] uppercase tracking-wide">
-                        Tổng tiền sân
-                      </span>
-                      <span className="text-base font-bold text-[var(--primary)]">
-                        {fmt(costDetail.chi_phi.court_fee)}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  costDetail.chi_phi.court_fee > 0 && (
-                    <div className="flex justify-between text-sm px-1">
-                      <span className="text-[var(--text-muted)]">🏟 Sân</span>
-                      <span className="font-medium">
-                        {fmt(costDetail.chi_phi.court_fee)}
-                      </span>
-                    </div>
-                  )
-                )}
-
-                {costDetail.chi_phi.other_fee > 0 && (
-                  <div className="rounded-xl border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] overflow-hidden">
-                    <div className="px-3.5 py-2.5 text-sm font-medium text-[var(--text-muted)] border-b border-[color-mix(in_srgb,var(--warning)_30%,transparent)]">
-                      💰 Khoản thu khác
-                      {costDetail.chi_phi.other_fee_note && (
-                        <span className="text-[var(--text-faint)] italic font-normal">
-                          {" "}({costDetail.chi_phi.other_fee_note})
-                        </span>
-                      )}
-                    </div>
-
-                    {Array.isArray(costDetail.chi_phi.other_fee_list) &&
-                      costDetail.chi_phi.other_fee_list.length > 0 && (
-                        <div className="p-3 space-y-2.5">
-                          {costDetail.chi_phi.other_fee_list.map((item: any, i: number) => {
-                            const hasGuests = (item.guests?.length ?? 0) > 0;
-
-                            // Một dòng: tên ..... giá
-                            const renderRow = (
-                              name: string,
-                              amount: number,
-                              note?: string | null,
-                              nested?: boolean,
-                            ) => (
-                              <div className={nested ? "pl-3 border-l-2 border-[color-mix(in_srgb,var(--warning)_30%,transparent)]" : ""}>
-                                <div className="flex items-baseline gap-2">
-                                  <span
-                                    className={`truncate ${nested
-                                      ? "text-sm text-[var(--text)]"
-                                      : "text-sm font-semibold text-[var(--text)]"
-                                      }`}
-                                  >
-                                    {name}
-                                    {nested && (
-                                      <span className="ml-1.5 text-[11px] font-normal text-[var(--text-faint)]">
-                                        đi cùng
-                                      </span>
-                                    )}
-                                  </span>
-                                  {/* đường chấm dẫn mắt từ tên sang giá */}
-                                  <span className="flex-1 min-w-4 border-b border-dotted border-[color-mix(in_srgb,var(--warning)_30%,transparent)] -translate-y-[3px]" />
-                                  <span
-                                    className={`flex-shrink-0 tabular-nums text-sm text-[var(--warning)] ${nested ? "font-medium" : "font-semibold"
-                                      }`}
-                                  >
-                                    {fmt(amount)}
-                                  </span>
-                                </div>
-                                {noteLines(note).map((line, li) => (
-                                  <p key={li} className="text-xs text-[var(--text-muted)] mt-0.5">
-                                    {line}
-                                  </p>
-                                ))}
-                              </div>
-                            );
-
-                            return (
-                              <div
-                                key={i}
-                                className="rounded-xl border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--surface)] overflow-hidden"
-                              >
-                                <div className="px-3 py-2.5 space-y-2">
-                                  {renderRow(item.name, item.amount, item.note)}
-                                  {item.guests?.map((g: any, gi: number) => (
-                                    <div key={gi}>{renderRow(g.name, g.amount, g.note, true)}</div>
-                                  ))}
-                                </div>
-
-                                {hasGuests && (
-                                  <div className="flex items-center justify-between px-3 py-2 bg-[var(--warning-soft)] border-t border-dashed border-[color-mix(in_srgb,var(--warning)_30%,transparent)]">
-                                    <span className="text-xs font-medium text-[var(--warning)]">
-                                      Tổng nhóm
-                                    </span>
-                                    <span className="text-sm font-bold text-[var(--warning)] tabular-nums">
-                                      {fmt(item.total ?? item.amount)}
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-
-                    <div className="flex justify-between items-center px-3.5 py-2.5 bg-[var(--warning-soft)]">
-                      <span className="text-xs font-semibold text-[var(--warning)] uppercase tracking-wide">
-                        Tổng khoản thu khác
-                      </span>
-                      <span className="text-base font-bold text-[var(--warning)]">
-                        {fmt(costDetail.chi_phi.other_fee)}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between rounded-xl bg-gray-900 dark:bg-[var(--surface-muted)] dark:border dark:border-[var(--border)] px-4 py-3.5 mt-1">
-                  <span className="text-sm font-semibold text-white/80">Tổng chi phí</span>
-                  <span className="text-lg font-bold text-white">
-                    {fmt(costDetail.summary.total_cost)}
-                  </span>
-                </div>
-
-                {registrations.filter((r) => r.participation_status === "confirmed")
-                  .length > 0 && (
-                    <button
-                      onClick={openAmountsModal}
-                      className="w-full py-2.5 rounded-xl bg-[var(--surface-muted)] hover:bg-[var(--surface-hover)] text-sm font-semibold text-[var(--text)] transition-colors flex items-center justify-center gap-1.5"
-                    >
-                      <Users className="w-3.5 h-3.5" />
-                      Mỗi người cần thanh toán
-                    </button>
-                  )}
-              </div>
+          {myReg &&
+            (session.status === "open" || session.status === "full") &&
+            myReg.participation_status !== "pending_approval" && (
+              <BetJoinCard
+                sessionId={String(id)}
+                participationStatus={myReg.participation_status}
+              />
             )}
+
+          {/*
+            Chi phí RIÊNG của member (thay cho card "Chi phí buổi đánh" chung ở bên dưới).
+            Chỉ hiện sau khi admin kết thúc buổi và đã chốt hóa đơn (waiting_payment / completed).
+            - Tiền sân / tiền cầu: base_amount của member được tách theo tỷ lệ court_fee : shuttle_cost
+              của buổi (DB chỉ lưu 1 số base_amount = sân + cầu đã chia).
+            - Khoản khác: other_fee_amount, Thua/Thắng độ: bet_adjustment (dương = thua, âm = thắng).
+            - Có khách đi cùng được gộp thanh toán thì cộng vào tổng phải trả.
+          */}
+          {(session.status === "waiting_payment" || session.status === "completed") &&
+            myReg &&
+            myReg.participation_status === "confirmed" &&
+            myReg.amount_override != null &&
+            (() => {
+              const toLines = (note?: string | null) =>
+                (note ?? "")
+                  .split("\n")
+                  .map((l) => l.trim())
+                  .filter(Boolean);
+
+              const myTotal: number = myReg.amount_override ?? 0;
+              const fee: number = myReg.other_fee_amount ?? 0;
+              const bet: number = myReg.bet_adjustment ?? 0;
+              const base: number =
+                myReg.base_amount ?? Math.max(0, myTotal - fee - bet);
+
+              const courtFee: number = costDetail?.chi_phi?.court_fee ?? 0;
+              const shuttleCost: number = costDetail?.chi_phi?.shuttle_cost ?? 0;
+              const splittable = courtFee + shuttleCost;
+              const courtShare =
+                splittable > 0 ? Math.round((base * courtFee) / splittable) : null;
+              const shuttleShare = courtShare === null ? null : base - courtShare;
+
+              const GROUPED = ["grouped_with_host", "wallet_grouped"];
+              const myGuests = registrations.filter(
+                (g: any) =>
+                  g.host_registration_id === myReg.id &&
+                  g.participation_status === "confirmed" &&
+                  GROUPED.includes(g.payment_method),
+              );
+              const guestsTotal = myGuests.reduce(
+                (sum: number, g: any) => sum + (g.amount_override ?? 0),
+                0,
+              );
+              const grandTotal = myTotal + guestsTotal;
+
+              const paid =
+                myReg.payment_status === "confirmed" &&
+                myGuests.every((g: any) => g.payment_status === "confirmed");
+              const paidByOther = !paid && !!myReg.paid_by_registration_id;
+              const noteLines = toLines(myReg.other_fee_note);
+
+              const row = (label: string, hint: string | null, value: string, valueCls = "text-[var(--text)]") => (
+                <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+                  <div className="min-w-0">
+                    <span className="text-[var(--text-muted)]">{label}</span>
+                    {hint && <span className="ml-1.5 text-[11px] text-[var(--text-faint)]">{hint}</span>}
+                  </div>
+                  <span className={`font-semibold tabular-nums flex-shrink-0 ${valueCls}`}>{value}</span>
+                </div>
+              )
+
+              return (
+                <div
+                  className="bg-[var(--surface)] rounded-2xl p-5 shadow-sm space-y-3"
+                  style={{ animation: "fadeSlideUp .3s ease both" }}
+                >
+                  <h3 className="font-bold text-[var(--text)] text-sm flex items-center gap-2">
+                    🧾 Chi phí của bạn
+                  </h3>
+
+                  <div className="rounded-xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden">
+                    {courtShare !== null && shuttleShare !== null ? (
+                      <>
+                        {row("Tiền sân", "của bạn", fmt(courtShare))}
+                        {row("Tiền cầu", "đã chia", fmt(shuttleShare))}
+                      </>
+                    ) : (
+                      row("Tiền sân + cầu", "của bạn", fmt(base))
+                    )}
+
+                    {fee > 0 && (
+                      <div>
+                        {row("Khoản khác", null, `+${fmt(fee)}`, "text-[var(--warning)]")}
+                        {noteLines.length > 0 && (
+                          <div className="px-3.5 pb-2.5 -mt-1 space-y-0.5">
+                            {noteLines.map((l, i) => (
+                              <p key={i} className="text-[11px] italic text-[var(--text-faint)]">
+                                • {l}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {bet !== 0 &&
+                      row(
+                        bet > 0 ? "🏸 Thua độ" : "🏸 Thắng độ",
+                        bet > 0 ? null : "được giảm",
+                        `${bet > 0 ? "+" : "−"}${fmt(Math.abs(bet))}`,
+                        bet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]",
+                      )}
+
+                    {myGuests.map((g: any) =>
+                      row(
+                        `+ ${g.users?.full_name ?? g.guest_full_name ?? "Khách"}`,
+                        "đi cùng",
+                        fmt(g.amount_override ?? 0),
+                      ),
+                    )}
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-900 dark:bg-[var(--surface-muted)] dark:border dark:border-[var(--border)] px-4 py-3.5">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-white/80">Tổng tiền phải trả</p>
+                      <p className="text-lg font-bold text-white tabular-nums">{fmt(grandTotal)}</p>
+                    </div>
+                    <span
+                      className={`flex-shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ${paid
+                        ? "bg-[var(--success-soft)] text-[var(--success)]"
+                        : paidByOther
+                          ? "bg-[var(--primary-soft)] text-[var(--primary)]"
+                          : "bg-[var(--warning-soft)] text-[var(--warning)]"
+                        }`}
+                    >
+                      {paid ? "✓ Đã thanh toán" : paidByOther ? "Được trả hộ" : "Chưa thanh toán"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
+          {/*
+            [TẠM ẨN] Card "Chi phí buổi đánh" (chi phí CHUNG của cả buổi: sân, cầu, khoản thu khác,
+            tổng chi phí + nút "Mỗi người cần thanh toán") đã được thay bằng card "Chi phí của bạn" ở trên.
+            Giữ lại code cũ dưới dạng comment để có thể bật lại khi cần.
+          */}
+
+          {
+            // ───── CODE CŨ (đã comment) ─────
+            //           {(session.status === "waiting_payment" || session.status === "completed") &&
+            //             costDetail &&
+            //             (costDetail.chi_phi.shuttle_count > 0 ||
+            //               costDetail.chi_phi.court_fee > 0 ||
+            //               costDetail.chi_phi.other_fee > 0) && (
+            //               <div
+            //                 className="bg-[var(--surface)] rounded-2xl p-5 shadow-sm space-y-3"
+            //                 style={{ animation: "fadeSlideUp .3s ease both" }}
+            //               >
+            //                 <h3 className="font-bold text-[var(--text)] text-sm flex items-center gap-2">
+            //                   🧾 Chi phí buổi đánh
+            //                 </h3>
+            //
+            //                 {costDetail.chi_phi.shuttle_count > 0 && (
+            //                   <div className="rounded-xl border border-[color-mix(in_srgb,var(--success)_30%,transparent)] bg-[var(--success-soft)] overflow-hidden">
+            //                     <div className="flex items-center justify-between px-3.5 py-3">
+            //                       <div className="min-w-0">
+            //                         <p className="text-sm font-medium text-[var(--text)]">🏸 Tiền cầu</p>
+            //                         <p className="text-xs text-[var(--text-faint)]">
+            //                           {costDetail.chi_phi.shuttle_count} quả ×{" "}
+            //                           {fmt(costDetail.chi_phi.shuttle_price)}
+            //                         </p>
+            //                       </div>
+            //                       <span className="text-base font-bold text-[var(--success)] flex-shrink-0 ml-3">
+            //                         {fmt(costDetail.chi_phi.shuttle_cost)}
+            //                       </span>
+            //                     </div>
+            //                   </div>
+            //                 )}
+            //
+            //                 {Array.isArray(costDetail.chi_phi.court_breakdown) &&
+            //                   costDetail.chi_phi.court_breakdown.length > 0 ? (
+            //                   <div className="rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)] overflow-hidden">
+            //                     <div className="px-3.5 py-2.5 text-sm font-medium text-[var(--text-muted)] border-b border-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
+            //                       🏟 Sân
+            //                     </div>
+            //                     <div className="divide-y divide-[color-mix(in_srgb,var(--primary)_30%,transparent)]">
+            //                       {costDetail.chi_phi.court_breakdown.map((c: any, i: number) => (
+            //                         <div
+            //                           key={i}
+            //                           className="flex items-center justify-between px-3.5 py-2.5"
+            //                         >
+            //                           <div className="min-w-0">
+            //                             <p className="text-sm font-medium text-[var(--text)] truncate">
+            //                               {c.name}
+            //                             </p>
+            //                             {c.minutes ? (
+            //                               <p className="text-xs text-[var(--text-faint)]">
+            //                                 {c.minutes} phút × {fmt(c.price_per_hour)}/tiếng
+            //                               </p>
+            //                             ) : null}
+            //                           </div>
+            //                           <span className="text-sm font-semibold text-[var(--primary)] flex-shrink-0 ml-3">
+            //                             {fmt(c.total)}
+            //                           </span>
+            //                         </div>
+            //                       ))}
+            //                     </div>
+            //                     <div className="flex justify-between items-center px-3.5 py-2.5 bg-[var(--primary-soft)]">
+            //                       <span className="text-xs font-semibold text-[var(--primary)] uppercase tracking-wide">
+            //                         Tổng tiền sân
+            //                       </span>
+            //                       <span className="text-base font-bold text-[var(--primary)]">
+            //                         {fmt(costDetail.chi_phi.court_fee)}
+            //                       </span>
+            //                     </div>
+            //                   </div>
+            //                 ) : (
+            //                   costDetail.chi_phi.court_fee > 0 && (
+            //                     <div className="flex justify-between text-sm px-1">
+            //                       <span className="text-[var(--text-muted)]">🏟 Sân</span>
+            //                       <span className="font-medium">
+            //                         {fmt(costDetail.chi_phi.court_fee)}
+            //                       </span>
+            //                     </div>
+            //                   )
+            //                 )}
+            //
+            //                 {costDetail.chi_phi.other_fee > 0 && (
+            //                   <div className="rounded-xl border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] overflow-hidden">
+            //                     <div className="px-3.5 py-2.5 text-sm font-medium text-[var(--text-muted)] border-b border-[color-mix(in_srgb,var(--warning)_30%,transparent)]">
+            //                       💰 Khoản thu khác
+            //                       {costDetail.chi_phi.other_fee_note && (
+            //                         <span className="text-[var(--text-faint)] italic font-normal">
+            //                           {" "}({costDetail.chi_phi.other_fee_note})
+            //                         </span>
+            //                       )}
+            //                     </div>
+            //
+            //                     {Array.isArray(costDetail.chi_phi.other_fee_list) &&
+            //                       costDetail.chi_phi.other_fee_list.length > 0 && (
+            //                         <div className="p-3 space-y-2.5">
+            //                           {costDetail.chi_phi.other_fee_list.map((item: any, i: number) => {
+            //                             const hasGuests = (item.guests?.length ?? 0) > 0;
+            //
+            //                             // Một dòng: tên ..... giá
+            //                             const renderRow = (
+            //                               name: string,
+            //                               amount: number,
+            //                               note?: string | null,
+            //                               nested?: boolean,
+            //                             ) => (
+            //                               <div className={nested ? "pl-3 border-l-2 border-[color-mix(in_srgb,var(--warning)_30%,transparent)]" : ""}>
+            //                                 <div className="flex items-baseline gap-2">
+            //                                   <span
+            //                                     className={`truncate ${nested
+            //                                       ? "text-sm text-[var(--text)]"
+            //                                       : "text-sm font-semibold text-[var(--text)]"
+            //                                       }`}
+            //                                   >
+            //                                     {name}
+            //                                     {nested && (
+            //                                       <span className="ml-1.5 text-[11px] font-normal text-[var(--text-faint)]">
+            //                                         đi cùng
+            //                                       </span>
+            //                                     )}
+            //                                   </span>
+            //                                   {/* đường chấm dẫn mắt từ tên sang giá */}
+            //                                   <span className="flex-1 min-w-4 border-b border-dotted border-[color-mix(in_srgb,var(--warning)_30%,transparent)] -translate-y-[3px]" />
+            //                                   <span
+            //                                     className={`flex-shrink-0 tabular-nums text-sm text-[var(--warning)] ${nested ? "font-medium" : "font-semibold"
+            //                                       }`}
+            //                                   >
+            //                                     {fmt(amount)}
+            //                                   </span>
+            //                                 </div>
+            //                                 {noteLines(note).map((line, li) => (
+            //                                   <p key={li} className="text-xs text-[var(--text-muted)] mt-0.5">
+            //                                     {line}
+            //                                   </p>
+            //                                 ))}
+            //                               </div>
+            //                             );
+            //
+            //                             return (
+            //                               <div
+            //                                 key={i}
+            //                                 className="rounded-xl border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--surface)] overflow-hidden"
+            //                               >
+            //                                 <div className="px-3 py-2.5 space-y-2">
+            //                                   {renderRow(item.name, item.amount, item.note)}
+            //                                   {item.guests?.map((g: any, gi: number) => (
+            //                                     <div key={gi}>{renderRow(g.name, g.amount, g.note, true)}</div>
+            //                                   ))}
+            //                                 </div>
+            //
+            //                                 {hasGuests && (
+            //                                   <div className="flex items-center justify-between px-3 py-2 bg-[var(--warning-soft)] border-t border-dashed border-[color-mix(in_srgb,var(--warning)_30%,transparent)]">
+            //                                     <span className="text-xs font-medium text-[var(--warning)]">
+            //                                       Tổng nhóm
+            //                                     </span>
+            //                                     <span className="text-sm font-bold text-[var(--warning)] tabular-nums">
+            //                                       {fmt(item.total ?? item.amount)}
+            //                                     </span>
+            //                                   </div>
+            //                                 )}
+            //                               </div>
+            //                             );
+            //                           })}
+            //                         </div>
+            //                       )}
+            //
+            //                     <div className="flex justify-between items-center px-3.5 py-2.5 bg-[var(--warning-soft)]">
+            //                       <span className="text-xs font-semibold text-[var(--warning)] uppercase tracking-wide">
+            //                         Tổng khoản thu khác
+            //                       </span>
+            //                       <span className="text-base font-bold text-[var(--warning)]">
+            //                         {fmt(costDetail.chi_phi.other_fee)}
+            //                       </span>
+            //                     </div>
+            //                   </div>
+            //                 )}
+            //
+            //                 <div className="flex items-center justify-between rounded-xl bg-gray-900 dark:bg-[var(--surface-muted)] dark:border dark:border-[var(--border)] px-4 py-3.5 mt-1">
+            //                   <span className="text-sm font-semibold text-white/80">Tổng chi phí</span>
+            //                   <span className="text-lg font-bold text-white">
+            //                     {fmt(costDetail.summary.total_cost)}
+            //                   </span>
+            //                 </div>
+            //
+            //                 {registrations.filter((r) => r.participation_status === "confirmed")
+            //                   .length > 0 && (
+            //                     <button
+            //                       onClick={openAmountsModal}
+            //                       className="w-full py-2.5 rounded-xl bg-[var(--surface-muted)] hover:bg-[var(--surface-hover)] text-sm font-semibold text-[var(--text)] transition-colors flex items-center justify-center gap-1.5"
+            //                     >
+            //                       <Users className="w-3.5 h-3.5" />
+            //                       Mỗi người cần thanh toán
+            //                     </button>
+            //                   )}
+            //               </div>
+            //             )}
+          }
 
           {myReg && myReg.participation_status === "pending_approval" && (
             <div
@@ -2067,71 +2315,6 @@ export default function SessionDetailPage() {
             </div>
           )}
 
-          <div
-            className="bg-[var(--surface)] rounded-2xl p-5 shadow-sm"
-            style={{
-              animation: "fadeSlideUp .35s ease both",
-              animationDelay: "40ms",
-            }}
-          >
-            <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-              <h3 className="font-bold text-[var(--text)] flex items-center gap-2">
-                <Users className="w-4 h-4 text-[var(--primary)]" />
-                Đã đăng ký ({approvedRegistrations.length})
-              </h3>
-              <GenderCounts male={registeredGender.male} female={registeredGender.female} />
-            </div>
-            {loadingRegs ? (
-              <div className="space-y-3">
-                {[...Array(3)].map((_, i) => (
-                  <div
-                    key={i}
-                    className="flex items-center gap-3 animate-pulse"
-                  >
-                    <div className="w-9 h-9 rounded-full bg-[var(--surface-muted)]" />
-                    <div className="flex-1 space-y-1.5">
-                      <div className="h-3 bg-[var(--surface-muted)] rounded w-2/3" />
-                      <div className="h-2.5 bg-[var(--surface-muted)] rounded w-1/3" />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : approvedRegistrations.length === 0 ? (
-              <p className="text-sm text-[var(--text-faint)] text-center py-6">
-                Chưa có ai đăng ký buổi này
-              </p>
-            ) : (
-              <>
-                <ul className="space-y-2">
-                  {regRoots.slice(0, 3).map((root: any) => {
-                    const guests = regGuestsOf(root.id);
-                    return (
-                      <div key={root.id} className="space-y-2">
-                        {renderRegPerson(root)}
-                        {guests.map((g: any) => renderRegPerson(g, { nested: true }))}
-                      </div>
-                    );
-                  })}
-                </ul>
-                {regRoots.length > 3 && (() => {
-                  const shownRoots = regRoots.slice(0, 3);
-                  const shownCount = shownRoots.reduce(
-                    (sum, root) => sum + 1 + regGuestsOf(root.id).length,
-                    0,
-                  );
-                  const remainingCount = approvedRegistrations.length - shownCount;
-                  return (
-                    <button
-                      onClick={openAllRegsModal}
-                      className="w-full mt-2 py-2.5 rounded-xl bg-[var(--surface-muted)] hover:bg-[var(--surface-hover)] text-sm font-semibold text-[var(--text-muted)] transition-colors"
-                    >
-                      Xem tất cả (còn {remainingCount} người)
-                    </button>
-                  );
-                })()}
-              </>
-            )}
-          </div>
 
           {myReg &&
             myReg.participation_status === "awaiting_checkin" &&

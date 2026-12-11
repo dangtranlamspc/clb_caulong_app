@@ -421,6 +421,97 @@ export const sessionsAdminApi = {
   ) => api.patch(`/sessions/${id}/rollback-finish`, dto ?? {}),
 };
 
+export type SessionBetPerson = {
+  id: string;
+  full_name: string;
+  avatar_url: string | null;
+};
+
+export type SessionBet = {
+  id: string;
+  index: number;
+  status: "pending" | "finished";
+  winner: "A" | "B" | null;
+  stake_per_player: number;
+  created_at: string;
+  finished_at: string | null;
+  team_a: [SessionBetPerson, SessionBetPerson];
+  team_b: [SessionBetPerson, SessionBetPerson];
+};
+
+export type SessionBetLedgerRow = {
+  registration_id: string;
+  is_guest: boolean;
+  full_name: string;
+  avatar_url: string | null;
+  won: number;
+  lost: number;
+  won_amount: number;
+  lost_amount: number;
+  /** dương = trả thêm, âm = được giảm */
+  net: number;
+};
+
+export type SessionBetPlayer = {
+  registration_id: string;
+  is_guest: boolean;
+  status: "pending" | "approved";
+  source: "admin" | "member";
+  full_name: string;
+  avatar_url: string | null;
+};
+
+export type MyBetStatus = {
+  status: "none" | "pending" | "approved";
+  session_open: boolean;
+  checked_in: boolean;
+  can_request: boolean;
+};
+
+export type SessionBetsData = {
+  players: SessionBetPlayer[];
+  bets: SessionBet[];
+  ledger: SessionBetLedgerRow[];
+  finished_count: number;
+  pending_count: number;
+};
+
+export const sessionBetsAdminApi = {
+  list: (sessionId: string) =>
+    api.get<SessionBetsData>(`/sessions/${sessionId}/bets`),
+  create: (
+    sessionId: string,
+    data: {
+      team_a_p1: string;
+      team_a_p2: string;
+      team_b_p1: string;
+      team_b_p2: string;
+      stake_per_player: number;
+    },
+  ) => api.post(`/sessions/${sessionId}/bets`, data),
+  setResult: (sessionId: string, betId: string, winner: "A" | "B") =>
+    api.patch(`/sessions/${sessionId}/bets/${betId}/result`, { winner }),
+  cancel: (sessionId: string, betId: string) =>
+    api.delete(`/sessions/${sessionId}/bets/${betId}`),
+  addPlayers: (sessionId: string, registrationIds: string[]) =>
+    api.post(`/sessions/${sessionId}/bets/players`, {
+      registration_ids: registrationIds,
+    }),
+  approvePlayer: (sessionId: string, registrationId: string) =>
+    api.patch(`/sessions/${sessionId}/bets/players/${registrationId}/approve`),
+  removePlayer: (sessionId: string, registrationId: string) =>
+    api.delete(`/sessions/${sessionId}/bets/players/${registrationId}`),
+};
+
+export const sessionBetsMemberApi = {
+  me: (sessionId: string) =>
+    api.get<MyBetStatus>(`/sessions/${sessionId}/bet-player`),
+  request: (sessionId: string) =>
+    api.post(`/sessions/${sessionId}/bet-player`),
+  cancel: (sessionId: string) =>
+    api.delete(`/sessions/${sessionId}/bet-player`),
+};
+
 export const registrationsAdminApi = {
   list: (params?: any) => api.get("/registrations", { params }),
   approveRegistration: (id: string) =>

@@ -56,6 +56,8 @@ export async function buildGuestReceipt({
     const hostBaseAmount = reg.base_amount ?? hostAmount;
     const hostOtherFeeAmount = reg.other_fee_amount ?? 0;
     const hostOtherFeeNote: string | undefined = reg.other_fee_note;
+    // Tiền đánh độ: dương = thua (trả thêm), âm = thắng (được giảm)
+    const hostBet: number = reg.bet_adjustment ?? 0;
     const isGroupedGuest = Boolean(reg.host_registration_id);
 
     const guestsList = (groupedGuests ?? []).map((g) => ({
@@ -63,9 +65,10 @@ export async function buildGuestReceipt({
         baseAmount: g.base_amount ?? g.amount_override ?? 0,
         otherFeeAmount: g.other_fee_amount ?? 0,
         otherFeeNote: g.other_fee_note as string | undefined,
+        bet: (g.bet_adjustment ?? 0) as number,
     }));
     const guestsTotal = guestsList.reduce(
-        (s, g) => s + g.baseAmount + (g.otherFeeAmount ?? 0),
+        (s, g) => s + g.baseAmount + (g.otherFeeAmount ?? 0) + g.bet,
         0,
     );
     const totalAmount = hostAmount + guestsTotal;
@@ -513,6 +516,8 @@ export async function buildGuestReceipt({
             solo?: boolean;
             amber?: boolean;
             note?: string;
+            /** dòng tiền độ: hiện dấu +/− và màu đỏ/xanh */
+            bet?: number;
         };
         const payRows: PayRow[] = [];
         guestsList.forEach((g) => {
@@ -528,6 +533,13 @@ export async function buildGuestReceipt({
                     sub: `${g.name} (đi cùng)`,
                     amber: true,
                     note: g.otherFeeNote,
+                });
+            if (g.bet)
+                payRows.push({
+                    amount: 0,
+                    bet: g.bet,
+                    label: g.bet > 0 ? "Thua độ" : "Thắng độ (được giảm)",
+                    sub: `${g.name} (đi cùng)`,
                 });
         });
         const hostSub = guestsList.length > 0 ? displayName : undefined;
@@ -545,6 +557,14 @@ export async function buildGuestReceipt({
                 solo: true,
                 amber: true,
                 note: hostOtherFeeNote,
+            });
+        if (hostBet)
+            payRows.push({
+                amount: 0,
+                bet: hostBet,
+                label: hostBet > 0 ? "Thua độ" : "Thắng độ (được giảm)",
+                sub: hostSub,
+                solo: true,
             });
 
         // dining: chỉ 1 dòng "Tiền ăn uống"
@@ -598,13 +618,26 @@ export async function buildGuestReceipt({
                 yy += 14;
             });
 
-            text(formatVnd(r.amount), W - PAD, cy, {
-                size: 19,
-                weight: 500,
-                family: ROWNUM,
-                align: "right",
-                color: r.amber ? "#b45309" : NAVY,
-            });
+            text(
+                r.bet
+                    ? `${r.bet > 0 ? "+" : "−"}${formatVnd(Math.abs(r.bet))}`
+                    : formatVnd(r.amount),
+                W - PAD,
+                cy,
+                {
+                    size: 19,
+                    weight: 500,
+                    family: ROWNUM,
+                    align: "right",
+                    color: r.bet
+                        ? r.bet > 0
+                            ? "#dc2626"
+                            : "#16a34a"
+                        : r.amber
+                          ? "#b45309"
+                          : NAVY,
+                },
+            );
             py += r.h;
         });
 
