@@ -32,6 +32,8 @@ import { useNotificationsRealtimeStore } from "@/store/notifications-realtime.st
 import { walletApi, sessionsApi, registrationsApi, usersApi } from "@/lib/api";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import DebtWarningModal from "./DebtWarningModal";
+import { splitFee, lateFeeOf } from "@/lib/late-fee";
+import LateFeeCard from "./LateFeeCard";
 import {
   BADGE_BASE,
   BADGE_TONE,
@@ -1029,7 +1031,8 @@ export default function SessionDetailPage() {
   const companionLabel = hasMemberCompanion ? "người đi cùng" : "khách đi cùng";
 
   const totalOtherFeeFromRegs = registrations.reduce(
-    (sum: number, r: any) => sum + (r.other_fee_amount ?? 0),
+    (sum: number, r: any) =>
+      sum + (r.other_fee_amount ?? 0) + lateFeeOf(r).total,
     0,
   );
 
@@ -1218,10 +1221,12 @@ export default function SessionDetailPage() {
 
     const feeBreakdown = (x: any, amount: number) => {
       const fee = x.other_fee_amount ?? 0;
+      const late = lateFeeOf(x).total;
       const bet = x.bet_adjustment ?? 0;
-      if (!(fee > 0) && !bet) return null;
-      const base = x.base_amount ?? Math.max(0, amount - fee - bet);
-      const lines = noteLines(x.other_fee_note);
+      if (!(fee > 0) && !(late > 0) && !bet) return null;
+      const base = x.base_amount ?? Math.max(0, amount - fee - late - bet);
+      const split = splitFee(x);
+      const lines = split.otherLines;
 
       return (
         <div className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden text-[12px]">
@@ -1232,12 +1237,18 @@ export default function SessionDetailPage() {
             </span>
           </div>
 
-          {fee > 0 && (
+          {split.lateTotal > 0 && (
+            <div className="p-2 border-t border-dashed border-[var(--border)]">
+              <LateFeeCard reg={x} compact />
+            </div>
+          )}
+
+          {split.otherFee > 0 && (
             <div className="px-3 py-1.5 border-t border-dashed border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[var(--warning-soft)]">
               <div className="flex items-center justify-between">
                 <span className="font-semibold text-[var(--warning)]">💰 Khoản khác</span>
                 <span className="font-bold tabular-nums text-[var(--warning)]">
-                  +{fmt(fee)}
+                  +{fmt(split.otherFee)}
                 </span>
               </div>
               {lines.map((line, i) => (
@@ -1297,7 +1308,10 @@ export default function SessionDetailPage() {
       const { members, memberAmounts } = opts;
       const isGroup = members.length > 1;
       const hasFee = members.some(
-        (m: any) => (m.other_fee_amount ?? 0) > 0 || !!m.bet_adjustment,
+        (m: any) =>
+          (m.other_fee_amount ?? 0) > 0 ||
+          lateFeeOf(m).total > 0 ||
+          !!m.bet_adjustment,
       );
 
       return (
@@ -1364,7 +1378,10 @@ export default function SessionDetailPage() {
             <>
               <div className="mt-3 space-y-2">
                 {members.map((x, i) => {
-                  const hasOwnFee = (x.other_fee_amount ?? 0) > 0 || !!x.bet_adjustment;
+                  const hasOwnFee =
+                    (x.other_fee_amount ?? 0) > 0 ||
+                    lateFeeOf(x).total > 0 ||
+                    !!x.bet_adjustment;
                   const isCompanion = i > 0;
                   const isLast = i === members.length - 1;
 
@@ -1803,7 +1820,7 @@ export default function SessionDetailPage() {
             Chỉ hiện sau khi admin kết thúc buổi và đã chốt hóa đơn (waiting_payment / completed).
             - Tiền sân / tiền cầu: base_amount của member được tách theo tỷ lệ court_fee : shuttle_cost
               của buổi (DB chỉ lưu 1 số base_amount = sân + cầu đã chia).
-            - Khoản khác: other_fee_amount, Thua/Thắng độ: bet_adjustment (dương = thua, âm = thắng).
+            - Khoản khác: other_fee_amount; Sau 22h: late_court_amount + late_shuttle_amount (lưu riêng), Thua/Thắng độ: bet_adjustment (dương = thua, âm = thắng).
             - Có khách đi cùng được gộp thanh toán thì cộng vào tổng phải trả.
           */}
           {(session.status === "waiting_payment" || session.status === "completed") &&
@@ -1821,7 +1838,8 @@ export default function SessionDetailPage() {
               const fee: number = myReg.other_fee_amount ?? 0;
               const bet: number = myReg.bet_adjustment ?? 0;
               const base: number =
-                myReg.base_amount ?? Math.max(0, myTotal - fee - bet);
+                myReg.base_amount ??
+                Math.max(0, myTotal - fee - lateFeeOf(myReg).total - bet);
 
               const courtFee: number = costDetail?.chi_phi?.court_fee ?? 0;
               const shuttleCost: number = costDetail?.chi_phi?.shuttle_cost ?? 0;
@@ -1847,7 +1865,8 @@ export default function SessionDetailPage() {
                 myReg.payment_status === "confirmed" &&
                 myGuests.every((g: any) => g.payment_status === "confirmed");
               const paidByOther = !paid && !!myReg.paid_by_registration_id;
-              const noteLines = toLines(myReg.other_fee_note);
+              const lateSplit = splitFee(myReg);
+              const noteLines = lateSplit.otherLines;
 
               const row = (label: string, hint: string | null, value: string, valueCls = "text-[var(--text)]") => (
                 <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
@@ -1878,9 +1897,15 @@ export default function SessionDetailPage() {
                       row("Tiền sân + cầu", "của bạn", fmt(base))
                     )}
 
-                    {fee > 0 && (
+                    {lateSplit.lateTotal > 0 && (
+                      <div className="p-2.5">
+                        <LateFeeCard reg={myReg} />
+                      </div>
+                    )}
+
+                    {lateSplit.otherFee > 0 && (
                       <div>
-                        {row("Khoản khác", null, `+${fmt(fee)}`, "text-[var(--warning)]")}
+                        {row("Khoản khác", null, `+${fmt(lateSplit.otherFee)}`, "text-[var(--warning)]")}
                         {noteLines.length > 0 && (
                           <div className="px-3.5 pb-2.5 -mt-1 space-y-0.5">
                             {noteLines.map((l, i) => (

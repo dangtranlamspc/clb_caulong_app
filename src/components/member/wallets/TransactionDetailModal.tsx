@@ -1,3 +1,5 @@
+import { normalizeFee, lateFeeOf, lateBoxHtml } from "@/lib/late-fee";
+import LateFeeCard from "@/components/member/sessions/LateFeeCard";
 import { Loader2, Users, XIcon, Ban, AlertTriangle, Share2 } from "lucide-react";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
@@ -154,19 +156,21 @@ export function TransactionDetailModal({
     ? tx.metadata.session_title
     : reg?.sessions?.title;
   const displayBase = hasSnapshot ? (tx.metadata.base_amount ?? 0) : (reg?.base_amount ?? 0);
-  const displayOtherFee = hasSnapshot
-    ? (tx.metadata.other_fee_amount ?? 0)
-    : (reg?.other_fee_amount ?? 0);
-  const displayOtherFeeNote = hasSnapshot
-    ? tx.metadata.other_fee_note
-    : reg?.other_fee_note;
-  const displayGuests = hasSnapshot ? (tx.metadata.guests ?? []) : liveGuests;
+  const feeSrc: any = normalizeFee(hasSnapshot ? tx.metadata : reg) ?? {};
+  const displayOtherFee: number = feeSrc.other_fee_amount ?? 0;
+  const displayOtherFeeNote = feeSrc.other_fee_note;
+  const displayLate = lateFeeOf(feeSrc).total;
+  const displayGuests = (hasSnapshot ? (tx.metadata.guests ?? []) : liveGuests).map(
+    (g: any) => normalizeFee(g),
+  );
   const displayTotal = hasSnapshot
     ? (tx.metadata.total_amount ?? 0)
     : displayBase +
     displayOtherFee +
-    liveGuests.reduce(
-      (s: number, g: any) => s + (g.base_amount ?? 0) + (g.other_fee_amount ?? 0),
+    displayLate +
+    displayGuests.reduce(
+      (s: number, g: any) =>
+        s + (g.base_amount ?? 0) + (g.other_fee_amount ?? 0) + lateFeeOf(g).total,
       0,
     );
 
@@ -197,6 +201,8 @@ export function TransactionDetailModal({
           baseAmount: g.base_amount ?? 0,
           otherFeeAmount: g.other_fee_amount ?? 0,
           otherFeeNote: g.other_fee_note,
+          late: lateFeeOf(g).total,
+          lateHtml: lateBoxHtml(g, smt, { indent: true }),
         };
       });
 
@@ -277,9 +283,10 @@ export function TransactionDetailModal({
             `
               : ""
             }
+            ${g.lateHtml}
             <div style="display:flex;justify-content:space-between;padding:10px 16px;border-top:1px solid #f3f4f6;">
               <span style="font-size:13px;font-weight:600;color:#4b5563;">Tổng của ${g.name}</span>
-              <span style="font-size:13px;font-weight:700;color:#ef4444;">${smt(g.baseAmount + g.otherFeeAmount)}</span>
+              <span style="font-size:13px;font-weight:700;color:#ef4444;">${smt(g.baseAmount + g.otherFeeAmount + g.late)}</span>
             </div>
           </div>
         `,
@@ -311,8 +318,9 @@ export function TransactionDetailModal({
 
         <div style="border:1px solid #f3f4f6;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,0.04);margin-bottom:${guestsList.length > 0 ? "12" : "16"}px;">
           ${row("Tiền sân + cầu của bạn", smt(displayBase)).replace('border-top:1px solid #f3f4f6;', 'border-top:none;')}
+          ${lateBoxHtml(feeSrc, smt)}
           ${otherFeeBox(displayOtherFee, displayOtherFeeNote)}
-          ${row("Tổng của bạn", smt(displayBase + displayOtherFee), { bold: true })}
+          ${row("Tổng của bạn", smt(displayBase + displayOtherFee + displayLate), { bold: true })}
         </div>
 
         ${guestsList.length > 0
@@ -609,6 +617,12 @@ export function TransactionDetailModal({
                         </span>
                       </div>
 
+                      {displayLate > 0 && (
+                        <div className="p-2.5">
+                          <LateFeeCard reg={feeSrc} compact />
+                        </div>
+                      )}
+
                       {displayOtherFee > 0 ? (
                         <div className="px-4 py-2.5 text-sm">
                           {displayOtherFeeNote ? (
@@ -640,7 +654,7 @@ export function TransactionDetailModal({
                             </div>
                           )}
                         </div>
-                      ) : (
+                      ) : displayLate > 0 ? null : (
                         <div className="flex justify-between px-4 py-2.5 text-sm">
                           <span className="text-[var(--text-faint)]">Khoản khác</span>
                           <span className="text-[var(--text-faint)]">Không có</span>
@@ -650,7 +664,7 @@ export function TransactionDetailModal({
                       <div className="flex justify-between px-4 py-2.5 text-sm">
                         <span className="font-medium text-[var(--text-muted)]">Tổng của bạn</span>
                         <span className="font-bold text-[var(--danger)]">
-                          {smt(displayBase + displayOtherFee)}
+                          {smt(displayBase + displayOtherFee + displayLate)}
                         </span>
                       </div>
                     </div>
@@ -669,7 +683,7 @@ export function TransactionDetailModal({
                               : g.users?.full_name;
                           const gBase = g.base_amount ?? 0;
                           const gOtherFee = g.other_fee_amount ?? 0;
-                          const gTotal = gBase + gOtherFee;
+                          const gTotal = gBase + gOtherFee + lateFeeOf(g).total;
 
                           return (
                             <div
@@ -712,6 +726,9 @@ export function TransactionDetailModal({
                                     </div>
                                   )}
                                 </div>
+                              )}
+                              {lateFeeOf(g).total > 0 && (
+                                <LateFeeCard reg={g} compact className="mt-1.5 ml-3" />
                               )}
                               <div className="flex justify-between text-sm mt-1.5 pt-1.5 border-t border-[var(--border)]">
                                 <span className="font-medium text-[var(--text-muted)]">

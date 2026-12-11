@@ -1,12 +1,38 @@
 "use client";
 import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { Loader2, Users, X, CalendarDays, ArrowDownToLine, ShoppingCart, PlusCircle, RotateCcw, Wallet, Ban, Share2, Trash2 } from 'lucide-react';
+import { Loader2, Users, X, CalendarDays, ArrowDownToLine, ShoppingCart, PlusCircle, RotateCcw, Wallet, Ban, Eye, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { eventsAdminApi, registrationsAdminApi, walletAdminApi } from '@/lib/api';
 import toast from 'react-hot-toast';
+import ReceiptPreviewModal from '@/components/admin/shared/ReceiptPreviewModal';
 import { drawReceiptBackground, ensureReceiptFonts } from '@/lib/receipt-canvas';
+import { normalizeFee, lateFeeOf } from '@/lib/late-fee';
+import LateFeeCard from '@/components/member/sessions/LateFeeCard';
+
+function LateBoxLight({ reg, indent = false }: { reg: any; indent?: boolean }) {
+    const { court, shuttle, total } = lateFeeOf(reg);
+    if (total <= 0) return null;
+    const line = (icon: string, label: string, amt: number) => (
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#4b5563', padding: '3px 0' }}>
+            <span>{icon} {label}</span>
+            <span style={{ fontWeight: 600, color: '#111827' }}>{fmt(amt)}</span>
+        </div>
+    );
+    return (
+        <div style={indent ? { paddingLeft: 12, marginTop: 4 } : { padding: '10px 16px', borderTop: '1px solid #f3f4f6' }}>
+            <div style={{ border: '1px solid #ddd6fe', background: '#f5f3ff', borderRadius: 10, padding: '8px 10px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#6d28d9' }}>🌙 Đánh sau 22h</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#6d28d9' }}>{fmt(total)}</span>
+                </div>
+                {court > 0 && line('🏸', 'Tiền sân sau 22h', court)}
+                {shuttle > 0 && line('🪶', 'Tiền cầu sau 22h', shuttle)}
+            </div>
+        </div>
+    );
+}
 
 function fmt(n: number) {
     return new Intl.NumberFormat('vi-VN').format(n) + 'đ';
@@ -139,18 +165,21 @@ export default function AdminTransactionDetailModal({
 
     const displaySessionTitle = hasSnapshot ? tx.metadata.session_title : reg?.sessions?.title;
     const displayBase = hasSnapshot ? (tx.metadata.base_amount ?? 0) : (reg?.base_amount ?? 0);
-    const displayOtherFee = hasSnapshot ? (tx.metadata.other_fee_amount ?? 0) : (reg?.other_fee_amount ?? 0);
-    const displayOtherFeeNote = hasSnapshot ? tx.metadata.other_fee_note : reg?.other_fee_note;
+    const feeSrc: any = normalizeFee(hasSnapshot ? tx.metadata : reg) ?? {};
+    const displayOtherFee: number = feeSrc.other_fee_amount ?? 0;
+    const displayOtherFeeNote = feeSrc.other_fee_note;
+    const displayLate = lateFeeOf(feeSrc).total;
     // Tiền đánh độ: dương = thua (trả thêm), âm = thắng (được giảm)
     const displayBet: number = hasSnapshot ? (tx.metadata.bet_adjustment ?? 0) : (reg?.bet_adjustment ?? 0);
-    const displayGuests = hasSnapshot ? (tx.metadata.guests ?? []) : liveGuests;
+    const displayGuests = (hasSnapshot ? (tx.metadata.guests ?? []) : liveGuests).map((g: any) => normalizeFee(g));
     const displayTotal = hasSnapshot
         ? (tx.metadata.total_amount ?? 0)
         : displayBase +
         displayOtherFee +
+        displayLate +
         displayBet +
         liveGuests.reduce(
-            (s: number, g: any) => s + (g.base_amount ?? 0) + (g.other_fee_amount ?? 0) + (g.bet_adjustment ?? 0),
+            (s: number, g: any) => s + (g.base_amount ?? 0) + (g.other_fee_amount ?? 0) + lateFeeOf(g).total + (g.bet_adjustment ?? 0),
             0,
         );
 
@@ -160,6 +189,7 @@ export default function AdminTransactionDetailModal({
 
     const receiptRef = useRef<HTMLDivElement>(null);
     const [sharing, setSharing] = useState(false);
+    const [receiptPreview, setReceiptPreview] = useState<{ blob: Blob; fileName: string } | null>(null);
 
     const handleShareImage = async () => {
         if (sharing) return;
@@ -448,6 +478,9 @@ export default function AdminTransactionDetailModal({
                     displayGuests.forEach((g: any) => {
                         const gName = nameOf(g) ?? '?';
                         payRows.push({ amount: g.base_amount ?? 0, label: 'Tiền sân + cầu', sub: `${gName} (đi cùng)` });
+                        lateFeeOf(g).items.forEach((it) =>
+                            payRows.push({ amount: it.amount, label: it.label, sub: `${gName} (đi cùng)`, amber: true }),
+                        );
                         if ((g.other_fee_amount ?? 0) > 0)
                             payRows.push({ amount: g.other_fee_amount, label: 'Khoản khác', sub: `${gName} (đi cùng)`, amber: true, note: g.other_fee_note });
                         if (g.bet_adjustment)
@@ -455,6 +488,9 @@ export default function AdminTransactionDetailModal({
                     });
                     const hostSub = displayGuests.length > 0 ? (displayHostName ?? undefined) : undefined;
                     payRows.push({ amount: displayBase, label: 'Tiền sân + cầu', sub: hostSub, solo: true });
+                    lateFeeOf(feeSrc).items.forEach((it) =>
+                        payRows.push({ amount: it.amount, label: it.label, sub: hostSub, solo: true, amber: true }),
+                    );
                     if (displayOtherFee > 0)
                         payRows.push({ amount: displayOtherFee, label: 'Khoản khác', sub: hostSub, solo: true, amber: true, note: displayOtherFeeNote });
                     if (displayBet)
@@ -664,25 +700,7 @@ export default function AdminTransactionDetailModal({
             if (!blob) throw new Error('Không tạo được ảnh');
 
             const fileName = `bien-lai-${tx.id ?? Date.now()}.png`;
-            const file = new File([blob], fileName, { type: 'image/png' });
-
-            if (
-                typeof navigator !== 'undefined' &&
-                (navigator as any).canShare?.({ files: [file] })
-            ) {
-                await (navigator as any).share({
-                    files: [file],
-                    title: 'Biên lai giao dịch — Ví BNB',
-                });
-            } else {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = fileName;
-                a.click();
-                URL.revokeObjectURL(url);
-                toast.success('Đã tải ảnh biên lai xuống');
-            }
+            setReceiptPreview({ blob, fileName });
         } catch (err: any) {
             if (err?.name !== 'AbortError') {
                 console.error('[handleShareImage]', err);
@@ -713,6 +731,7 @@ export default function AdminTransactionDetailModal({
     const badgeUsesDescription = !isShirtOrder && isManualType && Boolean(tx.description);
 
     return createPortal(
+        <>
         <div
             className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
             style={{
@@ -754,14 +773,14 @@ export default function AdminTransactionDetailModal({
                             onClick={handleShareImage}
                             disabled={sharing}
                             className="flex items-center gap-1.5 px-3 h-7 rounded-full bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition-transform duration-150 active:scale-95 disabled:opacity-50"
-                            title="Chia sẻ ảnh biên lai"
+                            title="Xem bill"
                         >
                             {sharing ? (
                                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
                             ) : (
-                                <Share2 className="w-3.5 h-3.5" />
+                                <Eye className="w-3.5 h-3.5" />
                             )}
-                            <span>Chia sẻ</span>
+                            <span>Xem bill</span>
                         </button>
                         <button
                             onClick={handleDelete}
@@ -853,6 +872,12 @@ export default function AdminTransactionDetailModal({
                                             <span className="font-medium text-[var(--text)]">{fmt(displayBase)}</span>
                                         </div>
 
+                                        {displayLate > 0 && (
+                                            <div className="p-2.5">
+                                                <LateFeeCard reg={feeSrc} compact />
+                                            </div>
+                                        )}
+
                                         {displayOtherFee > 0 ? (
                                             <div className="px-4 py-2.5 text-sm">
                                                 {displayOtherFeeNote ? (
@@ -882,7 +907,7 @@ export default function AdminTransactionDetailModal({
                                                     </div>
                                                 )}
                                             </div>
-                                        ) : (
+                                        ) : displayLate > 0 ? null : (
                                             <div className="flex justify-between px-4 py-2.5 text-sm">
                                                 <span className="text-[var(--text-faint)]">Khoản khác</span>
                                                 <span className="text-[var(--text-faint)]">Không có</span>
@@ -910,7 +935,7 @@ export default function AdminTransactionDetailModal({
                                                     const gBase = g.base_amount ?? 0;
                                                     const gOtherFee = g.other_fee_amount ?? 0;
                                                     const gBet: number = g.bet_adjustment ?? 0;
-                                                    const gTotal = gBase + gOtherFee + gBet;
+                                                    const gTotal = gBase + gOtherFee + lateFeeOf(g).total + gBet;
 
                                                     return (
                                                         <div key={g.id ?? idx} className="py-1.5 border-t border-[var(--border)] first:border-t-0">
@@ -927,6 +952,9 @@ export default function AdminTransactionDetailModal({
                                                                     <span>🏸 {gBet > 0 ? "Thua độ" : "Thắng độ (được giảm)"}</span>
                                                                     <span>{gBet > 0 ? "+" : "−"}{fmt(Math.abs(gBet))}</span>
                                                                 </div>
+                                                            )}
+                                                            {lateFeeOf(g).total > 0 && (
+                                                                <LateFeeCard reg={g} compact className="mt-1.5 ml-3" />
                                                             )}
                                                             {gOtherFee > 0 && (
                                                                 <div className="mt-0.5 pl-3 text-xs">
@@ -1111,6 +1139,8 @@ export default function AdminTransactionDetailModal({
                                     value={fmt(displayBase)}
                                 />
 
+                                <LateBoxLight reg={feeSrc} />
+
                                 {displayOtherFee > 0 && (
                                     <div style={{ padding: '10px 16px', borderTop: '1px solid #f3f4f6' }}>
                                         <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 6px' }}>Khoản khác</p>
@@ -1158,7 +1188,7 @@ export default function AdminTransactionDetailModal({
                                             const gBase = g.base_amount ?? 0;
                                             const gOtherFee = g.other_fee_amount ?? 0;
                                                     const gBet: number = g.bet_adjustment ?? 0;
-                                            const gTotal = gBase + gOtherFee + gBet;
+                                            const gTotal = gBase + gOtherFee + lateFeeOf(g).total + gBet;
                                             return (
                                                 <div key={idx} style={{ padding: '6px 0', borderTop: idx > 0 ? '1px dashed #f3f4f6' : 'none' }}>
                                                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
@@ -1175,6 +1205,7 @@ export default function AdminTransactionDetailModal({
                                                             <span>{gBet > 0 ? '+' : '−'}{fmt(Math.abs(gBet))}</span>
                                                         </div>
                                                     )}
+                                                    <LateBoxLight reg={g} indent />
                                                     {gOtherFee > 0 && (
                                                         <div style={{ paddingLeft: 12, marginTop: 4 }}>
                                                             <p style={{ fontSize: 12, color: '#d97706', margin: '0 0 4px' }}>Khoản khác</p>
@@ -1291,7 +1322,14 @@ export default function AdminTransactionDetailModal({
                     </div>
                 </div>
             </div>
-        </div >,
+        </div >
+        <ReceiptPreviewModal
+            blob={receiptPreview?.blob ?? null}
+            fileName={receiptPreview?.fileName ?? 'bill.png'}
+            title="Biên lai giao dịch — Ví BNB"
+            onClose={() => setReceiptPreview(null)}
+        />
+        </>,
         document.body
     );
 }

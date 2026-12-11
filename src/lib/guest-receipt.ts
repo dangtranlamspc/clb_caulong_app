@@ -1,3 +1,4 @@
+import { lateFeeOf } from "./late-fee";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 
@@ -66,9 +67,12 @@ export async function buildGuestReceipt({
         otherFeeAmount: g.other_fee_amount ?? 0,
         otherFeeNote: g.other_fee_note as string | undefined,
         bet: (g.bet_adjustment ?? 0) as number,
+        lateItems: lateFeeOf(g).items,
+        lateTotal: lateFeeOf(g).total,
     }));
+    const hostLateItems = lateFeeOf(reg).items;
     const guestsTotal = guestsList.reduce(
-        (s, g) => s + g.baseAmount + (g.otherFeeAmount ?? 0) + g.bet,
+        (s, g) => s + g.baseAmount + (g.otherFeeAmount ?? 0) + g.lateTotal + g.bet,
         0,
     );
     const totalAmount = hostAmount + guestsTotal;
@@ -526,6 +530,14 @@ export async function buildGuestReceipt({
                 label: "Tiền sân + cầu",
                 sub: `${g.name} (đi cùng)`,
             });
+            g.lateItems.forEach((it) =>
+                payRows.push({
+                    amount: it.amount,
+                    label: it.label,
+                    sub: `${g.name} (đi cùng)`,
+                    amber: true,
+                }),
+            );
             if (g.otherFeeAmount > 0)
                 payRows.push({
                     amount: g.otherFeeAmount,
@@ -549,6 +561,15 @@ export async function buildGuestReceipt({
             sub: hostSub,
             solo: true,
         });
+        hostLateItems.forEach((it) =>
+            payRows.push({
+                amount: it.amount,
+                label: it.label,
+                sub: hostSub,
+                solo: true,
+                amber: true,
+            }),
+        );
         if (hostOtherFeeAmount > 0)
             payRows.push({
                 amount: hostOtherFeeAmount,

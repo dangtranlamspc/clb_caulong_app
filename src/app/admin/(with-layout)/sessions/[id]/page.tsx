@@ -37,6 +37,7 @@ import {
 } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { buildGuestReceipt } from "@/lib/guest-receipt";
+import ReceiptPreviewModal from "@/components/admin/shared/ReceiptPreviewModal";
 import SessionCostCard from "@/components/admin/sessions/SessionCostCard";
 import SessionPenaltiesCard from "@/components/admin/sessions/SessionPenaltiesCard";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
@@ -59,6 +60,8 @@ import {
 } from "@/components/admin/sessions/session-ui";
 import { useNavLoadingStore } from "@/store/nav-loading.store";
 import { BADGE_BASE, BADGE_TONE, GENDER_META } from "@/components/member/badges";
+import { splitFee, lateFeeOf } from "@/lib/late-fee";
+import LateFeeCard from "@/components/member/sessions/LateFeeCard";
 
 
 const STATUS_CONFIG: Record<string, { label: string; tone: Tone; icon: any }> = {
@@ -228,6 +231,10 @@ export default function SessionDetailPage() {
   const [checkingPenalties, setCheckingPenalties] = useState(false);
 
   const [sharingReceiptId, setSharingReceiptId] = useState<string | null>(null);
+  const [receiptPreview, setReceiptPreview] = useState<{
+    blob: Blob;
+    fileName: string;
+  } | null>(null);
 
 
   const [editGuestReg, setEditGuestReg] = useState<any | null>(null);
@@ -1095,25 +1102,7 @@ export default function SessionDetailPage() {
         hostName,
         groupedGuests,
       });
-      const file = new File([blob], fileName, { type: "image/png" });
-
-      if (
-        typeof navigator !== "undefined" &&
-        (navigator as any).canShare?.({ files: [file] })
-      ) {
-        await (navigator as any).share({
-          files: [file],
-          title: "Biên lai thanh toán — BNB Badminton",
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        toast.success("Đã tải ảnh biên lai xuống");
-      }
+      setReceiptPreview({ blob, fileName });
     } catch (err: any) {
       if (err?.name !== "AbortError") {
         console.error("[handleShareGuestReceipt]", err);
@@ -1554,8 +1543,7 @@ export default function SessionDetailPage() {
   const hasBreakdownOf = (reg: any) =>
     reg.amount_override != null &&
     reg.base_amount != null &&
-    reg.other_fee_amount != null &&
-    reg.other_fee_amount > 0;
+    ((reg.other_fee_amount ?? 0) > 0 || lateFeeOf(reg).total > 0);
 
   const renderRowContent = (
     reg: any,
@@ -1617,7 +1605,8 @@ export default function SessionDetailPage() {
     const hasBreakdown = hasBreakdownOf(reg);
 
     const canShare =
-      reg.is_guest && reg.payment_method === "cash" && totalAmount != null;
+      totalAmount != null &&
+      (reg.is_guest ? reg.payment_method === "cash" : true);
     const sharing = sharingReceiptId === reg.id;
 
     const typeBadge = reg.is_guest
@@ -1637,14 +1626,17 @@ export default function SessionDetailPage() {
     const toLine = (r: any, isSelf: boolean) => {
       const amount = r.amount_override ?? 0;
       const fee = r.other_fee_amount ?? 0;
+      const lateTotal = lateFeeOf(r).total;
       return {
         key: r.id,
         isSelf,
         name: isSelf ? displayName : nameOfReg(r),
         amount,
         fee,
-        base: r.base_amount ?? Math.max(0, amount - fee),
+        lateTotal,
+        base: r.base_amount ?? Math.max(0, amount - fee - lateTotal),
         note: r.other_fee_note as string | null,
+        reg: r,
       };
     };
 
@@ -1661,28 +1653,29 @@ export default function SessionDetailPage() {
 
 
     const feeItems = (
-      note: string | null | undefined,
-      fee: number,
+      r: any,
     ): { label: string; amount: number | null }[] => {
-      const lines = noteLines(note);
-      const parsed = lines.map((l) => {
-        const m = l.match(/^\s*([\d.,]+)\s*đ?\s*[-–]\s*(.+)$/);
-        return m
-          ? { label: m[2].trim(), amount: Number(m[1].replace(/\D/g, "")) }
-          : null;
-      });
-
-      // Mọi dòng đều đúng format "số tiền - tên món" → hiện từng món
-      if (lines.length > 0 && parsed.every(Boolean)) {
-        return parsed as { label: string; amount: number }[];
+      const split = splitFee(r);
+      const rows: { label: string; amount: number | null }[] = [];
+      if (split.otherFee > 0) {
+        const parsed = split.otherLines.map((l) => {
+          const m = l.match(/^\s*([\d.,]+)\s*đ?\s*[-–]\s*(.+)$/);
+          return m
+            ? { label: m[2].trim(), amount: Number(m[1].replace(/\D/g, "")) }
+            : null;
+        });
+        if (split.otherLines.length > 0 && parsed.every(Boolean)) {
+          rows.push(...(parsed as { label: string; amount: number }[]));
+        } else {
+          rows.push({
+            label: split.otherLines.length
+              ? `Khoản khác (${split.otherLines.join("; ")})`
+              : "Khoản khác",
+            amount: split.otherFee,
+          });
+        }
       }
-      // Fallback: ghi chú tự do → 1 dòng "Khoản khác" + tổng fee
-      return [
-        {
-          label: lines.length ? `Khoản khác (${lines.join("; ")})` : "Khoản khác",
-          amount: fee,
-        },
-      ];
+      return rows;
     };
     return (
       <div>
@@ -1690,7 +1683,7 @@ export default function SessionDetailPage() {
           className={`relative flex items-start gap-3 ${isNested ? "py-3 pl-5 pr-4" : "p-4"
             }`}
         >
-          {reg.is_guest && (
+          {(reg.is_guest || canShare) && (
             <div
               className={`absolute z-10 flex items-center gap-1.5 ${isNested ? "right-2 top-2" : "right-3 top-3"
                 }`}
@@ -1703,17 +1696,18 @@ export default function SessionDetailPage() {
                     handleShareGuestReceipt(reg, hostName, groupedGuestsForReceipt);
                   }}
                   disabled={sharing}
-                  title="Chia sẻ biên lai"
+                  title="Xem bill"
                   className="inline-flex h-7 items-center gap-1 rounded-full bg-[var(--primary-soft)] px-2.5 text-[11px] font-semibold text-[var(--primary)] transition-colors hover:brightness-95 disabled:opacity-50"
                 >
                   {sharing ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : (
-                    <Share2 className="h-3 w-3" />
+                    <Eye className="h-3 w-3" />
                   )}
-                  Biên lai
+                  Xem bill
                 </button>
               )}
+              {reg.is_guest && (
               <button
                 type="button"
                 onClick={(e) => {
@@ -1726,6 +1720,7 @@ export default function SessionDetailPage() {
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>
+              )}
             </div>
           )}
           {isNested && (
@@ -1898,8 +1893,8 @@ export default function SessionDetailPage() {
                       <dt>Sân + cầu</dt>
                       <dd className="tabular-nums">{formatVnd(p.base)}</dd>
                     </div>
-                    {p.fee > 0 &&
-                      feeItems(p.note, p.fee).map((it, i) => (
+                    {(p.fee > 0 || p.lateTotal > 0) &&
+                      feeItems(p.reg).map((it, i) => (
                         <div
                           key={i}
                           className="flex items-center justify-between gap-3 text-[var(--warning)]"
@@ -1911,6 +1906,9 @@ export default function SessionDetailPage() {
                         </div>
                       ))}
                   </dl>
+                  {p.lateTotal > 0 && (
+                    <LateFeeCard reg={p.reg} compact className="mt-2" />
+                  )}
                 </div>
               ))}
 
@@ -1938,27 +1936,29 @@ export default function SessionDetailPage() {
                   {formatVnd(reg.base_amount)}
                 </dd>
               </div>
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <dt className="text-[var(--text-muted)]">Khoản khác</dt>
-                  <dd className="text-base font-semibold tabular-nums text-[var(--warning)]">
-                    {formatVnd(reg.other_fee_amount)}
-                  </dd>
-                </div>
-                {reg.other_fee_note &&
-                  reg.other_fee_note
-                    .split("\n")
-                    .map((l: string) => l.trim())
-                    .filter(Boolean)
-                    .map((line: string, i: number) => (
-                      <p
-                        key={i}
-                        className="mt-0.5 text-xs italic text-[var(--text-faint)]"
-                      >
-                        {line}
-                      </p>
-                    ))}
-              </div>
+              {(() => {
+                const split = splitFee(reg);
+                return (
+                  <>
+                    {split.lateTotal > 0 && <LateFeeCard reg={reg} className="mb-1" />}
+                    {split.otherFee > 0 && (
+                      <div>
+                        <div className="flex items-center justify-between gap-3">
+                          <dt className="text-[var(--text-muted)]">Khoản khác</dt>
+                          <dd className="text-base font-semibold tabular-nums text-[var(--warning)]">
+                            {formatVnd(split.otherFee)}
+                          </dd>
+                        </div>
+                        {split.otherLines.map((line, i) => (
+                          <p key={i} className="mt-0.5 text-xs italic text-[var(--text-faint)]">
+                            {line}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
               <div className="flex items-center justify-between gap-3 border-t border-dashed border-[var(--border-strong)] pt-2.5">
                 <dt className="text-base font-bold text-[var(--text)]">Tổng</dt>
                 <dd className="text-base font-bold tabular-nums text-[var(--text)]">
@@ -3206,6 +3206,11 @@ export default function SessionDetailPage() {
           )}
         </ModalShell>
       )}
+      <ReceiptPreviewModal
+        blob={receiptPreview?.blob ?? null}
+        fileName={receiptPreview?.fileName ?? "bill.png"}
+        onClose={() => setReceiptPreview(null)}
+      />
     </>
   );
 }

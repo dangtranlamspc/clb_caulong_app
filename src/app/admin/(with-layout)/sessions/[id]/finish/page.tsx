@@ -13,6 +13,7 @@ import {
   Mail,
   Check,
   Swords,
+  Moon,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -159,6 +160,15 @@ export default function SessionFinishPage() {
   const [otherFeeItems, setOtherFeeItems] = useState<
     Record<string, OtherFeeItem[]>
   >({});
+
+  // Chi phí sau 22h: nhập chung (tiền sân + số bông × giá bông), chia đều cho người được bấm nút mặt trăng
+  const [lateCourtFee, setLateCourtFee] = useState(0);
+  const [lateShuttleCount, setLateShuttleCount] = useState(0);
+  const [lateShuttlePrice, setLateShuttlePrice] = useState(0);
+  const [lateIds, setLateIds] = useState<Set<string>>(new Set());
+  // Số admin sửa tay cho từng người (ưu tiên hơn số tự chia đều)
+  const [lateCourtManual, setLateCourtManual] = useState<Record<string, number>>({});
+  const [lateShuttleManual, setLateShuttleManual] = useState<Record<string, number>>({});
 
   const [walletDeductIds, setWalletDeductIds] = useState<Set<string>>(
     new Set(),
@@ -463,6 +473,23 @@ export default function SessionFinishPage() {
             : [emptyOtherFeeItem()];
         });
         setOtherFeeItems(initOtherFeeItems);
+
+        // Mở lại buổi: khôi phục phần sau 22h đã lưu riêng trên từng đăng ký
+        const initLateIds = new Set<string>();
+        const initLateCourt: Record<string, number> = {};
+        const initLateShuttle: Record<string, number> = {};
+        confirmed.forEach((reg: any) => {
+          const c = reg.late_court_amount ?? 0;
+          const sh = reg.late_shuttle_amount ?? 0;
+          if (c + sh > 0) {
+            initLateIds.add(reg.id);
+            initLateCourt[reg.id] = c;
+            initLateShuttle[reg.id] = sh;
+          }
+        });
+        setLateIds(initLateIds);
+        setLateCourtManual(initLateCourt);
+        setLateShuttleManual(initLateShuttle);
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -494,7 +521,59 @@ export default function SessionFinishPage() {
     (sum, items) => sum + items.reduce((s, i) => s + effectiveAmount(i), 0),
     0,
   );
-  const totalCost = splittableCost + totalOtherFees;
+
+  const nameOfReg = (r: any) =>
+    r.is_guest ? r.guest_full_name : r.users?.full_name;
+
+  const lateShuttleFee = lateShuttleCount * lateShuttlePrice;
+  const lateSelected = registrations.filter((r) => lateIds.has(r.id));
+
+  const splitEvenly = (total: number, ids: string[]) => {
+    const out: Record<string, number> = {};
+    if (total <= 0 || ids.length === 0) return out;
+    const base = Math.floor(total / ids.length);
+    let rem = total - base * ids.length;
+    ids.forEach((id) => {
+      out[id] = base + (rem > 0 ? 1 : 0);
+      if (rem > 0) rem -= 1;
+    });
+    return out;
+  };
+  const lateSelectedIds = lateSelected.map((r) => r.id);
+  const lateCourtShares = splitEvenly(lateCourtFee, lateSelectedIds);
+  const lateShuttleShares = splitEvenly(lateShuttleFee, lateSelectedIds);
+
+  const lateCourtOf = (regId: string) =>
+    lateCourtManual[regId] ?? lateCourtShares[regId] ?? 0;
+  const lateShuttleOf = (regId: string) =>
+    lateShuttleManual[regId] ?? lateShuttleShares[regId] ?? 0;
+  const lateOf = (regId: string) => lateCourtOf(regId) + lateShuttleOf(regId);
+  const totalLate = registrations.reduce((s, r) => s + lateOf(r.id), 0);
+
+  const resetLateManual = () => {
+    setLateCourtManual({});
+    setLateShuttleManual({});
+  };
+
+  const toggleLateId = (regId: string) => {
+    // bỏ số sửa tay của người này để số chia đều được tính lại
+    setLateCourtManual((prev) => {
+      const { [regId]: _omit, ...rest } = prev;
+      return rest;
+    });
+    setLateShuttleManual((prev) => {
+      const { [regId]: _omit, ...rest } = prev;
+      return rest;
+    });
+    setLateIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(regId)) next.delete(regId);
+      else next.add(regId);
+      return next;
+    });
+  };
+
+  const totalCost = splittableCost + totalOtherFees + totalLate;
 
   const hostRows = registrations.filter((r) => !r.host_registration_id);
   const guestsOf = (hostId: string) =>
@@ -525,7 +604,8 @@ export default function SessionFinishPage() {
   const totalCollected =
     Object.values(amounts).reduce((a, b) => a + (Number(b) || 0), 0) +
     Object.values(guestAmounts).reduce((a, b) => a + (Number(b) || 0), 0) +
-    totalOtherFees;
+    totalOtherFees +
+    totalLate;
 
   const toggleWalletDeduct = (registrationId: string) => {
     setWalletDeductIds((prev) => {
@@ -615,8 +695,17 @@ export default function SessionFinishPage() {
     setGuestAmounts(newGuestAmounts);
   };
 
+  const goBack = () => {
+    startNavLoading();
+    router.push(`/admin/sessions/${id}`);
+  };
+
   const handleSubmit = async () => {
     if (!id) return;
+    if (lateCourtFee + lateShuttleFee > 0 && totalLate <= 0) {
+      toast.error("Đã nhập chi phí sau 22h nhưng chưa bấm nút 🌙 ở người nào để chia");
+      return;
+    }
     setSubmitPhase("loading");
     setSubmitting(true);
     try {
@@ -626,6 +715,8 @@ export default function SessionFinishPage() {
         base_amount: number;
         other_fee_amount: number;
         other_fee_note?: string;
+        late_court_amount: number;
+        late_shuttle_amount: number;
         send_email: boolean;
       }[] = [];
 
@@ -638,6 +729,8 @@ export default function SessionFinishPage() {
           base_amount: base,
           other_fee_amount: other,
           other_fee_note: otherFeeNoteJoined(h.id),
+          late_court_amount: lateCourtOf(h.id),
+          late_shuttle_amount: lateShuttleOf(h.id),
           send_email: emailIds.has(h.id),
         });
 
@@ -650,6 +743,8 @@ export default function SessionFinishPage() {
             base_amount: gBase,
             other_fee_amount: gOther,
             other_fee_note: otherFeeNoteJoined(g.id),
+            late_court_amount: lateCourtOf(g.id),
+            late_shuttle_amount: lateShuttleOf(g.id),
             send_email: emailIds.has(g.id),
           });
         });
@@ -728,6 +823,86 @@ export default function SessionFinishPage() {
       imageUrl: d.image_url ?? null,
     })),
   ];
+
+  const renderLateFeeRow = (regId: string) => {
+    const show = lateCourtFee + lateShuttleFee > 0 || lateIds.size > 0;
+    if (!show) return null;
+    const active = lateIds.has(regId);
+    return (
+      <div
+        className={`rounded-lg border p-2 space-y-1.5 ${
+          active
+            ? "border-indigo-300 bg-indigo-500/5"
+            : "border-[var(--border)]"
+        }`}
+      >
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+          <Moon className="w-3 h-3" /> Sau 22h
+          {lateOf(regId) > 0 && (
+            <span className="ml-auto font-semibold text-[var(--warning)]">
+              +{fmt(lateOf(regId))}
+            </span>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <label className="block text-[10px] text-[var(--text-faint)] mb-0.5">
+              Sân
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={formatNumberInput(lateCourtOf(regId))}
+              onChange={(e) =>
+                setLateCourtManual((prev) => ({
+                  ...prev,
+                  [regId]: parseNumberInput(e.target.value),
+                }))
+              }
+              className="input-field w-full text-right text-xs"
+              placeholder="0"
+            />
+          </div>
+          <div>
+            <label className="block text-[10px] text-[var(--text-faint)] mb-0.5">
+              Cầu
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={formatNumberInput(lateShuttleOf(regId))}
+              onChange={(e) =>
+                setLateShuttleManual((prev) => ({
+                  ...prev,
+                  [regId]: parseNumberInput(e.target.value),
+                }))
+              }
+              className="input-field w-full text-right text-xs"
+              placeholder="0"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderMoonButton = (regId: string, small = false) => {
+    const active = lateIds.has(regId);
+    return (
+      <button
+        type="button"
+        onClick={() => toggleLateId(regId)}
+        title={active ? "Bỏ chia chi phí sau 22h" : "Chia chi phí sau 22h cho người này"}
+        className={`flex-shrink-0 ${small ? "h-7 px-2" : "h-10 w-12 sm:h-8 sm:w-auto sm:px-3"} rounded-lg flex items-center justify-center gap-1.5 border-2 transition-all ${
+          active
+            ? "bg-indigo-600 border-indigo-600 text-white"
+            : "border-[var(--border)] text-[var(--text-faint)] hover:border-indigo-400 hover:text-indigo-500"
+        }`}
+      >
+        <Moon className={small ? "w-3.5 h-3.5 flex-shrink-0" : "w-4 h-4 flex-shrink-0"} />
+      </button>
+    );
+  };
 
   const renderOtherFeeEditor = (
     regId: string,
@@ -878,22 +1053,38 @@ export default function SessionFinishPage() {
         }
         .tick-flash { animation: rowFlash 0.45s ease-out; }
     `}</style>
-      <div className="max-w-2xl mx-auto space-y-4">
+      <div className="max-w-2xl mx-auto space-y-4 pb-28 md:pb-4">
         <div className="flex items-center gap-3">
           <button
-            onClick={() => {
-              startNavLoading();
-              router.push(`/admin/sessions/${id}`);
-            }}
-            className="p-2 hover:bg-[var(--surface-hover)] rounded-lg"
+            onClick={goBack}
+            className="hidden md:block p-2 hover:bg-[var(--surface-hover)] rounded-lg"
           >
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div className="flex items-center gap-2">
-            <Calculator className="w-5 h-5 text-[var(--primary)]" />
-            <h1 className="text-xl font-bold text-[var(--text)]">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <Calculator className="w-5 h-5 flex-shrink-0 text-[var(--primary)]" />
+            <h1 className="text-xl font-bold text-[var(--text)] truncate">
               Kết thúc buổi: {session.title}
             </h1>
+          </div>
+          <div className="hidden md:flex items-center gap-3 flex-shrink-0 ml-auto">
+            <button
+              onClick={goBack}
+              className="px-4 py-2.5 rounded-lg text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)] transition-colors"
+              disabled={submitPhase !== "idle"}
+            >
+              Hủy
+            </button>
+            <MorphButton
+              phase={submitPhase}
+              idleIcon={<Send className="w-4 h-4" />}
+              label="Gửi hóa đơn thanh toán"
+              idleClassName="bg-green-500 hover:bg-green-600 text-white"
+              successClassName="bg-green-500 text-white"
+              idleWidthClass="min-w-[11rem]"
+              onClick={handleSubmit}
+              disabled={submitPhase !== "idle"}
+            />
           </div>
         </div>
 
@@ -1033,6 +1224,78 @@ export default function SessionFinishPage() {
           </div>
         </div>
 
+        <div className="card space-y-3">
+          <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
+            🌙 Chi phí đánh sau 22h
+          </p>
+          <div>
+            <label className="block text-xs text-[var(--text-muted)] mb-1">
+              Tiền sân sau 22h
+            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={formatNumberInput(lateCourtFee)}
+              onChange={(e) => {
+                setLateCourtFee(parseNumberInput(e.target.value));
+                resetLateManual();
+              }}
+              className="input-field text-right"
+              placeholder="0"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-[var(--text-muted)] mb-1">
+                Số bông cầu
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={formatNumberInput(lateShuttleCount)}
+                onChange={(e) => {
+                  setLateShuttleCount(parseNumberInput(e.target.value));
+                  resetLateManual();
+                }}
+                className="input-field"
+                placeholder="0"
+              />
+            </div>
+            <div>
+              <label className="block text-xs text-[var(--text-muted)] mb-1">
+                Giá 1 bông
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                value={formatNumberInput(lateShuttlePrice)}
+                onChange={(e) => {
+                  setLateShuttlePrice(parseNumberInput(e.target.value));
+                  resetLateManual();
+                }}
+                className="input-field"
+                placeholder="0"
+              />
+            </div>
+          </div>
+          <div className="flex justify-between text-xs text-[var(--text-muted)]">
+            <span>Tiền cầu sau 22h</span>
+            <span>{fmt(lateShuttleFee)}</span>
+          </div>
+          <div className="flex justify-between text-sm font-bold border-t border-[var(--border)] pt-2">
+            <span>Tổng sau 22h</span>
+            <span>{fmt(lateCourtFee + lateShuttleFee)}</span>
+          </div>
+          <p className="text-xs text-[var(--text-faint)]">
+            Bấm nút 🌙 ở từng người bên dưới để chia đều tổng này cho những
+            người được chọn
+            {lateSelected.length > 0 &&
+              ` (${lateSelected.length} người · ~${fmt(Math.floor((lateCourtFee + lateShuttleFee) / lateSelected.length))}/người)`}
+            .
+          </p>
+          {/* Tạm ẩn: chọn người chia theo danh sách chip (đã thay bằng nút 🌙 ở từng người) */}
+        </div>
+
         {id && <SessionPenaltiesCard ref={penaltiesCardRef} sessionId={id} />}
 
         {betData && betData.bets.length > 0 && (
@@ -1125,6 +1388,7 @@ export default function SessionFinishPage() {
                         </div>
 
                         <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
+                          {renderMoonButton(h.id)}
                           {h.is_guest && (
                             <button
                               type="button"
@@ -1183,6 +1447,8 @@ export default function SessionFinishPage() {
                       />
                     </div>
 
+                    {renderLateFeeRow(h.id)}
+
                     {renderOtherFeeEditor(
                       h.id,
                       "💰 Khoản khác của host...",
@@ -1198,7 +1464,7 @@ export default function SessionFinishPage() {
                           {fmt(
                             withBet(
                               h.id,
-                              (Number(amounts[h.id]) || 0) + otherFeeSum(h.id),
+                              (Number(amounts[h.id]) || 0) + otherFeeSum(h.id) + lateOf(h.id),
                             ),
                           )}
                         </span>
@@ -1378,6 +1644,7 @@ export default function SessionFinishPage() {
                                     )}
                                   </p>
 
+                                  {renderMoonButton(g.id, true)}
                                   {/* {!h.is_guest &&
                                   isWalletDeduct &&
                                   (walletModes[h.id] ?? "grouped") === "separate" && ( */}
@@ -1433,7 +1700,9 @@ export default function SessionFinishPage() {
                                 />
                               </div>
 
-                              {renderOtherFeeEditor(
+                              {renderLateFeeRow(g.id)}
+
+                    {renderOtherFeeEditor(
                                 g.id,
                                 "💰 Khoản khác của khách...",
                                 "space-y-1.5",
@@ -1448,7 +1717,7 @@ export default function SessionFinishPage() {
                                     {fmt(
                                       withBet(
                                         g.id,
-                                        (Number(guestAmounts[g.id]) || 0) + otherFeeSum(g.id),
+                                        (Number(guestAmounts[g.id]) || 0) + otherFeeSum(g.id) + lateOf(g.id),
                                       ),
                                     )}
                                   </span>
@@ -1482,7 +1751,7 @@ export default function SessionFinishPage() {
                       sum +
                       withBet(
                         regId,
-                        (Number(amounts[regId]) || 0) + otherFeeSum(regId),
+                        (Number(amounts[regId]) || 0) + otherFeeSum(regId) + lateOf(regId),
                       )
                     );
                   }, 0),
@@ -1505,27 +1774,30 @@ export default function SessionFinishPage() {
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-3">
-          <button
-            onClick={() => {
-              startNavLoading();
-              router.push(`/admin/sessions/${id}`);
-            }}
-            className="px-4 py-2.5 rounded-lg text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)] transition-colors flex-shrink-0"
-            disabled={submitPhase !== "idle"}
-          >
-            Hủy
-          </button>
-          <MorphButton
-            phase={submitPhase}
-            idleIcon={<Send className="w-4 h-4" />}
-            label="Gửi hóa đơn thanh toán"
-            idleClassName="bg-green-500 hover:bg-green-600 text-white"
-            successClassName="bg-green-500 text-white"
-            idleWidthClass="min-w-[11rem]"
-            onClick={handleSubmit}
-            disabled={submitPhase !== "idle"}
-          />
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
+          <div className="mx-auto flex max-w-2xl items-center gap-2">
+            <button
+              type="button"
+              onClick={goBack}
+              disabled={submitPhase !== "idle"}
+              className="inline-flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-[var(--surface-muted)] px-1 text-[10px] font-semibold leading-none text-[var(--text-muted)] transition-all active:scale-[0.97] disabled:opacity-50"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Quay lại</span>
+            </button>
+            <div className="flex-[2] [&>button]:w-full">
+              <MorphButton
+                phase={submitPhase}
+                idleIcon={<Send className="w-4 h-4" />}
+                label="Gửi hóa đơn thanh toán"
+                idleClassName="bg-green-500 hover:bg-green-600 text-white"
+                successClassName="bg-green-500 text-white"
+                idleWidthClass="w-full"
+                onClick={handleSubmit}
+                disabled={submitPhase !== "idle"}
+              />
+            </div>
+          </div>
         </div>
       </div>
     </>
