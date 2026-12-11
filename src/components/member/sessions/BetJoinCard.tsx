@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Hourglass, Loader2, Swords } from "lucide-react";
 import toast from "react-hot-toast";
 import { sessionBetsMemberApi, type MyBetStatus } from "@/lib/api";
+import BetMatchModal from "@/components/member/sessions/BetMatchModal";
 
 /**
  * Member bấm "Đánh độ" -> gửi yêu cầu cho admin duyệt.
@@ -18,6 +19,7 @@ export default function BetJoinCard({
 }) {
   const [st, setSt] = useState<MyBetStatus | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showMatch, setShowMatch] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -74,7 +76,7 @@ export default function BetJoinCard({
           <p className="text-sm font-bold text-[var(--text)]">Đánh độ</p>
           <p className="text-xs text-[var(--text-muted)]">
             {st.status === "approved"
-              ? "Bạn đã có tên trong danh sách đánh độ. Admin sẽ ghép cặp và báo cho bạn."
+              ? "Admin đã duyệt. Bạn có thể tự tạo trận, chọn đội thắng và gửi admin duyệt."
               : st.status === "pending"
                 ? "Đã gửi yêu cầu, đang chờ admin duyệt."
                 : st.checked_in
@@ -119,11 +121,24 @@ export default function BetJoinCard({
         )}
 
         {st.status === "approved" && (
-          <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-[var(--success-soft)] px-2.5 py-1 text-xs font-medium text-[var(--success)]">
-            <CheckCircle2 className="h-3 w-3" /> Đã duyệt
-          </span>
+          <div className="flex flex-shrink-0 flex-col items-end gap-1.5">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-soft)] px-2.5 py-1 text-xs font-medium text-[var(--success)]">
+              <CheckCircle2 className="h-3 w-3" /> Đã duyệt
+            </span>
+            <button
+              type="button"
+              onClick={() => setShowMatch(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3.5 text-xs font-semibold text-white transition-all active:scale-[0.97]"
+            >
+              <Swords className="h-3.5 w-3.5" /> Tạo trận
+            </button>
+          </div>
         )}
       </div>
+
+      {showMatch && (
+        <BetMatchModal sessionId={sessionId} onClose={() => setShowMatch(false)} />
+      )}
     </div>
   );
 }

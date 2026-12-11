@@ -5,7 +5,16 @@ import { vi } from "date-fns/locale";
 const formatVnd = (n: number) =>
     Math.round(n ?? 0).toLocaleString("vi-VN") + "đ";
 
+/** Một trận độ của 1 người: thắng (được giảm) hay thua (trả thêm) bao nhiêu */
+export interface BetLine {
+    index: number;
+    won: boolean;
+    amount: number;
+}
+
 interface BuildArgs {
+    /** registration_id -> các trận độ đã có kết quả (để in chi tiết từng trận) */
+    betLines?: Record<string, BetLine[]>;
     reg: any;
     session: any;
     hostName?: string;
@@ -21,6 +30,7 @@ export async function buildGuestReceipt({
     hostName,
     groupedGuests,
     variant = "session",
+    betLines,
 }: BuildArgs): Promise<{ blob: Blob; fileName: string }> {
     const isDining = variant === "dining";
     // dining: chỉ hiện QR + thông tin ngân hàng khi khách chọn chuyển khoản
@@ -62,6 +72,7 @@ export async function buildGuestReceipt({
     const isGroupedGuest = Boolean(reg.host_registration_id);
 
     const guestsList = (groupedGuests ?? []).map((g) => ({
+        id: g.id as string,
         name: (g.users?.full_name ?? g.guest_full_name ?? "?") as string,
         baseAmount: g.base_amount ?? g.amount_override ?? 0,
         otherFeeAmount: g.other_fee_amount ?? 0,
@@ -524,6 +535,55 @@ export async function buildGuestReceipt({
             bet?: number;
         };
         const payRows: PayRow[] = [];
+
+        /**
+         * Chi tiết độ: mỗi trận 1 dòng (+ thua / − thắng) rồi 1 dòng tổng.
+         * Nếu thiếu dữ liệu từng trận hoặc tổng không khớp số đã chốt vào bill -> dùng 1 dòng tổng như cũ.
+         */
+        const pushBetRows = (
+            regId: string | undefined,
+            total: number,
+            sub?: string,
+            solo?: boolean,
+        ) => {
+            if (!total) return;
+            const lines = (regId && betLines?.[regId]) || [];
+            const sum = lines.reduce(
+                (n, l) => n + (l.won ? -l.amount : l.amount),
+                0,
+            );
+            if (lines.length === 0 || sum !== total) {
+                payRows.push({
+                    amount: 0,
+                    bet: total,
+                    label: total > 0 ? "Thua độ" : "Thắng độ (được giảm)",
+                    sub,
+                    solo,
+                });
+                return;
+            }
+            lines.forEach((l) =>
+                payRows.push({
+                    amount: 0,
+                    bet: l.won ? -l.amount : l.amount,
+                    label: `Trận ${String(l.index).padStart(2, "0")} · ${l.won ? "Thắng độ" : "Thua độ"}`,
+                    sub,
+                    solo,
+                }),
+            );
+            const w = lines.filter((l) => l.won).length;
+            payRows.push({
+                amount: 0,
+                bet: total,
+                label: "Tổng tiền độ",
+                sub,
+                solo,
+                note: `Thắng ${w} · Thua ${lines.length - w} trận${
+                    total > 0 ? " → trả thêm" : " → được giảm"
+                }`,
+            });
+        };
+
         guestsList.forEach((g) => {
             payRows.push({
                 amount: g.baseAmount,
@@ -546,13 +606,7 @@ export async function buildGuestReceipt({
                     amber: true,
                     note: g.otherFeeNote,
                 });
-            if (g.bet)
-                payRows.push({
-                    amount: 0,
-                    bet: g.bet,
-                    label: g.bet > 0 ? "Thua độ" : "Thắng độ (được giảm)",
-                    sub: `${g.name} (đi cùng)`,
-                });
+            pushBetRows(g.id, g.bet, `${g.name} (đi cùng)`);
         });
         const hostSub = guestsList.length > 0 ? displayName : undefined;
         payRows.push({
@@ -579,14 +633,7 @@ export async function buildGuestReceipt({
                 amber: true,
                 note: hostOtherFeeNote,
             });
-        if (hostBet)
-            payRows.push({
-                amount: 0,
-                bet: hostBet,
-                label: hostBet > 0 ? "Thua độ" : "Thắng độ (được giảm)",
-                sub: hostSub,
-                solo: true,
-            });
+        pushBetRows(reg.id, hostBet, hostSub, true);
 
         // dining: chỉ 1 dòng "Tiền ăn uống"
         if (isDining) {

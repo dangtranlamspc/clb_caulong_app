@@ -430,8 +430,12 @@ export type SessionBetPerson = {
 export type SessionBet = {
   id: string;
   index: number;
-  status: "pending" | "finished";
+  status: "pending" | "pending_approval" | "finished";
   winner: "A" | "B" | null;
+  /** Đội thắng do member khai báo (status = pending_approval) */
+  submitted_winner: "A" | "B" | null;
+  created_source: "admin" | "member";
+  created_by_name: string | null;
   stake_per_player: number;
   created_at: string;
   finished_at: string | null;
@@ -474,6 +478,26 @@ export type SessionBetsData = {
   ledger: SessionBetLedgerRow[];
   finished_count: number;
   pending_count: number;
+  approval_count: number;
+};
+
+export type MemberBetCandidate = {
+  registration_id: string;
+  full_name: string;
+  avatar_url: string | null;
+  is_guest: boolean;
+};
+
+export type MyBetMatch = {
+  id: string;
+  status: "pending" | "pending_approval" | "finished";
+  winner: "A" | "B" | null;
+  submitted_winner: "A" | "B" | null;
+  stake_per_player: number;
+  created_at: string;
+  is_mine: boolean;
+  team_a: [string, string];
+  team_b: [string, string];
 };
 
 export const sessionBetsAdminApi = {
@@ -493,6 +517,10 @@ export const sessionBetsAdminApi = {
     api.patch(`/sessions/${sessionId}/bets/${betId}/result`, { winner }),
   cancel: (sessionId: string, betId: string) =>
     api.delete(`/sessions/${sessionId}/bets/${betId}`),
+  approveBet: (sessionId: string, betId: string) =>
+    api.patch(`/sessions/${sessionId}/bets/${betId}/approve`),
+  rejectBet: (sessionId: string, betId: string) =>
+    api.patch(`/sessions/${sessionId}/bets/${betId}/reject`),
   addPlayers: (sessionId: string, registrationIds: string[]) =>
     api.post(`/sessions/${sessionId}/bets/players`, {
       registration_ids: registrationIds,
@@ -510,6 +538,25 @@ export const sessionBetsMemberApi = {
     api.post(`/sessions/${sessionId}/bet-player`),
   cancel: (sessionId: string) =>
     api.delete(`/sessions/${sessionId}/bet-player`),
+  candidates: (sessionId: string) =>
+    api.get<{ my_registration_id: string; players: MemberBetCandidate[] }>(
+      `/sessions/${sessionId}/bet-player/candidates`,
+    ),
+  myMatches: (sessionId: string) =>
+    api.get<MyBetMatch[]>(`/sessions/${sessionId}/bet-player/matches`),
+  createMatch: (
+    sessionId: string,
+    data: {
+      team_a_p1: string;
+      team_a_p2: string;
+      team_b_p1: string;
+      team_b_p2: string;
+      stake_per_player: number;
+      winner: "A" | "B";
+    },
+  ) => api.post(`/sessions/${sessionId}/bet-player/matches`, data),
+  withdrawMatch: (sessionId: string, betId: string) =>
+    api.delete(`/sessions/${sessionId}/bet-player/matches/${betId}`),
 };
 
 export const registrationsAdminApi = {

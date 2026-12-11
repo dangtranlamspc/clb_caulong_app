@@ -4,11 +4,8 @@ import { createPortal } from "react-dom";
 import {
   AlertTriangle,
   Check,
-  Search,
   CheckCircle2,
   Loader2,
-  UserPlus,
-  X,
   Pencil,
   PlusCircle,
   Swords,
@@ -35,13 +32,13 @@ export type BetParticipant = {
   is_guest?: boolean;
 };
 
-type TabKey = "players" | "pair" | "matches" | "debt";
+type TabKey = "pair" | "matches" | "debt" | "approve";
 
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "players", label: "Người chơi" },
+const ALL_TABS: { key: TabKey; label: string }[] = [
   { key: "pair", label: "Ghép cặp" },
   { key: "matches", label: "Trận đấu" },
   { key: "debt", label: "Công nợ" },
+  { key: "approve", label: "Duyệt" },
 ];
 
 const STAKE_PRESETS = [2000, 5000, 10000, 20000];
@@ -52,14 +49,6 @@ const parseMoney = (v: string) => Number(v.replace(/\D/g, "")) || 0;
 const fmtInput = (n: number) => (n ? n.toLocaleString("vi-VN") : "");
 const shortK = (n: number) =>
   n >= 1000 && n % 1000 === 0 ? `${n / 1000}K` : formatVnd(n);
-
-const normalizeText = (v: string) =>
-  v
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/đ/gi, "d")
-    .toLowerCase()
-    .trim();
 
 const SECTION_TITLE =
   "text-[13px] font-bold uppercase tracking-wide text-[var(--text)]";
@@ -134,7 +123,7 @@ export default function BetModal({
   // ───────── dữ liệu ─────────
   const [data, setData] = useState<SessionBetsData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState<TabKey>("players");
+  const [tab, setTab] = useState<TabKey>("pair");
   const firstLoadRef = useRef(true);
 
   const load = useCallback(async () => {
@@ -143,12 +132,14 @@ export default function BetModal({
       setData(res);
       if (firstLoadRef.current) {
         firstLoadRef.current = false;
-        // Chưa đủ người -> Người chơi; có trận đang chờ -> Trận đấu; buổi đã chốt -> Công nợ
-        const approvedCount = res.players.filter((p) => p.status === "approved").length;
-        if (readOnly) setTab(res.bets.length ? "debt" : "players");
+        // Có yêu cầu chờ duyệt -> Duyệt; có trận chờ kết quả -> Trận đấu; buổi đã chốt -> Công nợ
+        const waiting =
+          res.players.filter((p) => p.status === "pending").length +
+          (res.approval_count ?? 0);
+        if (readOnly) setTab(res.bets.length ? "debt" : "matches");
+        else if (waiting > 0) setTab("approve");
         else if (res.pending_count > 0) setTab("matches");
-        else if (approvedCount >= 4) setTab("pair");
-        else setTab("players");
+        else setTab("pair");
       }
     } catch {
       // interceptor của api đã toast lỗi
@@ -172,16 +163,8 @@ export default function BetModal({
     onChanged?.();
   };
 
-  // ───────── danh sách người đánh độ ─────────
+  // ───────── yêu cầu member chờ duyệt ─────────
   const players = data?.players ?? [];
-  const approvedPlayers: BetParticipant[] = players
-    .filter((p) => p.status === "approved")
-    .map((p) => ({
-      registration_id: p.registration_id,
-      full_name: p.full_name,
-      avatar_url: p.avatar_url,
-      is_guest: p.is_guest,
-    }));
   const pendingPlayers = players.filter((p) => p.status === "pending");
 
   // ───────── form ghép cặp ─────────
@@ -199,8 +182,9 @@ export default function BetModal({
   const canCreate = allPicked && !stakeInvalid && !creating && !readOnly;
 
   const taken = [a1, a2, b1, b2];
+  // Người chơi = tất cả người đã điểm danh trong buổi (không cần chọn danh sách riêng)
   const optionsFor = (self: string) =>
-    approvedPlayers
+    participants
       .filter((p) => p.registration_id === self || !taken.includes(p.registration_id))
       .map((p) => ({
         value: p.registration_id,
@@ -237,7 +221,23 @@ export default function BetModal({
   // ───────── dẫn xuất ─────────
   const bets = data?.bets ?? [];
   const pendingBets = bets.filter((b) => b.status === "pending");
+  const approvalBets = bets.filter((b) => b.status === "pending_approval");
   const finishedBets = bets.filter((b) => b.status === "finished");
+  const approvalCount = pendingPlayers.length + approvalBets.length;
+
+  // Tab "Duyệt" chỉ hiện khi có yêu cầu của member cần admin xử lý
+  const TABS = useMemo(
+    () =>
+      ALL_TABS.filter((t) => t.key !== "approve" || (!readOnly && approvalCount > 0)),
+    [readOnly, approvalCount],
+  );
+
+  // Tab Duyệt biến mất (đã xử lý hết) -> quay về Ghép cặp
+  useEffect(() => {
+    if (!loading && !TABS.some((t) => t.key === tab)) {
+      setTab(readOnly ? "matches" : "pair");
+    }
+  }, [TABS, tab, loading, readOnly]);
 
   const debtRows = useMemo(() => {
     const ledger = new Map((data?.ledger ?? []).map((r) => [r.registration_id, r]));
@@ -246,6 +246,7 @@ export default function BetModal({
       { id: string; name: string; avatar: string | null; pending: number }
     >();
     for (const b of bets) {
+      if (b.status === "pending_approval") continue;
       for (const p of [...b.team_a, ...b.team_b]) {
         const cur = people.get(p.id) ?? {
           id: p.id,
@@ -270,7 +271,10 @@ export default function BetModal({
       .sort((x, y) => y.net - x.net || x.name.localeCompare(y.name, "vi"));
   }, [data, bets]);
 
-  const tabIndex = TABS.findIndex((t) => t.key === tab);
+  const tabIndex = Math.max(
+    0,
+    TABS.findIndex((t) => t.key === tab),
+  );
 
   const goPair = () => setTab("pair");
 
@@ -326,7 +330,7 @@ export default function BetModal({
 
         {/* Thống kê nhanh */}
         <div className="grid grid-cols-3 gap-3 px-5 pt-4">
-          <Stat label="Người đánh độ" value={approvedPlayers.length} />
+          <Stat label="Chờ duyệt" value={approvalCount} />
           <Stat label="Tổng trận" value={bets.length} />
           <Stat
             label="Đã có kết quả"
@@ -355,8 +359,8 @@ export default function BetModal({
               const badge =
                 t.key === "matches"
                   ? pendingBets.length
-                  : t.key === "players"
-                    ? pendingPlayers.length
+                  : t.key === "approve"
+                    ? approvalCount
                     : 0;
               return (
                 <button
@@ -409,20 +413,10 @@ export default function BetModal({
                       <div className="flex justify-center py-16 text-[var(--text-faint)]">
                         <Loader2 className="h-6 w-6 animate-spin" />
                       </div>
-                    ) : t.key === "players" ? (
-                      <PlayersPanel
-                        sessionId={sessionId}
-                        readOnly={readOnly}
-                        candidates={participants}
-                        players={players}
-                        onChanged={afterChange}
-                        onNext={() => setTab("pair")}
-                      />
                     ) : t.key === "pair" ? (
                       <PairPanel
                         readOnly={readOnly}
-                        participants={approvedPlayers}
-                        onGoPlayers={() => setTab("players")}
+                        participants={participants}
                         a1={a1}
                         a2={a2}
                         b1={b1}
@@ -450,6 +444,13 @@ export default function BetModal({
                         finished={finishedBets}
                         onChanged={afterChange}
                         onNew={goPair}
+                      />
+                    ) : t.key === "approve" ? (
+                      <ApprovePanel
+                        sessionId={sessionId}
+                        players={pendingPlayers}
+                        bets={approvalBets}
+                        onChanged={afterChange}
                       />
                     ) : (
                       <DebtPanel
@@ -496,60 +497,18 @@ function Stat({
   );
 }
 
-function PlayersPanel({
+function ApprovePanel({
   sessionId,
-  readOnly,
-  candidates,
   players,
+  bets,
   onChanged,
-  onNext,
 }: {
   sessionId: string;
-  readOnly: boolean;
-  candidates: BetParticipant[];
   players: SessionBetPlayer[];
+  bets: SessionBet[];
   onChanged: () => Promise<void>;
-  onNext: () => void;
 }) {
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState(false);
   const [busyKey, setBusyKey] = useState<string | null>(null);
-
-  const inList = new Set(players.map((p) => p.registration_id));
-  const available = candidates.filter((c) => !inList.has(c.registration_id));
-  const q = normalizeText(query);
-  const matched = q
-    ? available.filter((c) => normalizeText(c.full_name).includes(q))
-    : available;
-  // Mặc định chỉ hiện 6 người đầu; gõ tìm kiếm thì lọc trên toàn bộ danh sách
-  const PREVIEW = 6;
-  const shown = q || expanded ? matched : matched.slice(0, PREVIEW);
-  const hiddenCount = matched.length - shown.length;
-  const pending = players.filter((p) => p.status === "pending");
-  const approved = players.filter((p) => p.status === "approved");
-
-  // bỏ những người không còn khả dụng (vừa được thêm / bị duyệt từ chỗ khác)
-  const validSelected = [...selected].filter((id) =>
-    available.some((c) => c.registration_id === id),
-  );
-  const allShownSelected =
-    shown.length > 0 && shown.every((c) => selected.has(c.registration_id));
-
-  const toggle = (id: string) =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const toggleAllShown = () =>
-    setSelected((prev) => {
-      const next = new Set(prev);
-      if (allShownSelected) shown.forEach((c) => next.delete(c.registration_id));
-      else shown.forEach((c) => next.add(c.registration_id));
-      return next;
-    });
 
   const run = async (key: string, fn: () => Promise<unknown>, okMsg: string) => {
     if (busyKey) return;
@@ -565,156 +524,28 @@ function PlayersPanel({
     }
   };
 
-  const add = async () => {
-    if (validSelected.length === 0) return;
-    await run(
-      "add",
-      () => sessionBetsAdminApi.addPlayers(sessionId, validSelected),
-      validSelected.length > 1
-        ? `Đã thêm ${validSelected.length} người vào danh sách đánh độ`
-        : "Đã thêm vào danh sách đánh độ",
+  if (players.length === 0 && bets.length === 0) {
+    return (
+      <EmptyState
+        icon={<CheckCircle2 className="h-6 w-6" />}
+        title="Không còn gì cần duyệt"
+        text="Yêu cầu đánh độ và kết quả trận do member gửi sẽ hiện ở đây."
+      />
     );
-    setSelected(new Set());
-  };
+  }
 
   return (
     <div className="space-y-6">
-      {!readOnly && (
-        <div>
-          <div className="flex items-center justify-between gap-2">
-            <h3 className={SECTION_TITLE}>Chọn người đánh độ</h3>
-            {shown.length > 0 && (
-              <button
-                type="button"
-                onClick={toggleAllShown}
-                className="text-xs font-semibold text-[var(--primary)] hover:underline"
-              >
-                {allShownSelected ? "Bỏ chọn tất cả" : "Chọn tất cả"}
-              </button>
-            )}
-          </div>
-
-          {available.length > 0 && (
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3">
-              <Search className="h-4 w-4 flex-shrink-0 text-[var(--text-faint)]" />
-              <input
-                type="text"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Tìm theo tên..."
-                className="h-10 w-full min-w-0 bg-transparent text-sm text-[var(--text)] outline-none placeholder:text-[var(--text-faint)]"
-              />
-            </div>
-          )}
-
-          {available.length === 0 ? (
-            <p className="mt-3 rounded-xl border border-dashed border-[var(--border)] px-4 py-6 text-center text-xs text-[var(--text-muted)]">
-              Không còn ai để thêm. Chỉ hiện người đã điểm danh có mặt.
-            </p>
-          ) : shown.length === 0 ? (
-            <p className="mt-3 text-center text-xs text-[var(--text-muted)]">
-              Không tìm thấy kết quả
-            </p>
-          ) : (
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {shown.map((c) => {
-                const on = selected.has(c.registration_id);
-                return (
-                  <li key={c.registration_id}>
-                    <label
-                      className={`flex cursor-pointer select-none items-center gap-3 rounded-xl border px-3 py-2.5 transition-all duration-200 active:scale-[0.98] ${
-                        on
-                          ? "border-[var(--primary)] bg-[var(--primary-soft)]"
-                          : "border-[var(--border)] bg-[var(--surface)] hover:bg-[var(--surface-muted)]"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={on}
-                        onChange={() => toggle(c.registration_id)}
-                        className="sr-only"
-                      />
-                      <span
-                        aria-hidden
-                        className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-md border-2 transition-all duration-200 ${
-                          on
-                            ? "scale-100 border-[var(--primary)] bg-[var(--primary)]"
-                            : "scale-95 border-[var(--border-strong)] bg-transparent"
-                        }`}
-                      >
-                        <Check
-                          strokeWidth={3.5}
-                          className={`h-3.5 w-3.5 text-white transition-all duration-200 ease-out ${
-                            on ? "scale-100 opacity-100" : "scale-50 opacity-0"
-                          }`}
-                        />
-                      </span>
-                      <Avatar url={c.avatar_url ?? null} name={c.full_name} size={32} />
-                      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-[var(--text)]">
-                        {c.full_name}
-                        {c.is_guest && (
-                          <span className="ml-1.5 rounded-full bg-[var(--surface-muted)] px-1.5 py-px text-[10px] font-medium text-[var(--text-muted)]">
-                            Khách
-                          </span>
-                        )}
-                      </span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {!q && hiddenCount > 0 && (
-            <button
-              type="button"
-              onClick={() => setExpanded(true)}
-              className="mt-2 w-full rounded-xl py-2 text-xs font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)]"
-            >
-              Xem thêm {hiddenCount} người
-            </button>
-          )}
-          {!q && expanded && matched.length > PREVIEW && (
-            <button
-              type="button"
-              onClick={() => setExpanded(false)}
-              className="mt-2 w-full rounded-xl py-2 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-muted)]"
-            >
-              Thu gọn
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={add}
-            disabled={validSelected.length === 0 || busyKey === "add"}
-            className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] text-sm font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {busyKey === "add" ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <UserPlus className="h-4 w-4" />
-            )}
-            {validSelected.length > 0
-              ? `Thêm ${validSelected.length} người`
-              : "Thêm vào danh sách"}
-          </button>
-          <p className="mt-1.5 text-xs text-[var(--text-faint)]">
-            Member cũng có thể tự bấm «Đánh độ» để gửi yêu cầu cho bạn duyệt.
-          </p>
-        </div>
-      )}
-
-      {pending.length > 0 && (
+      {players.length > 0 && (
         <div>
           <div className="flex items-center justify-between">
-            <h3 className={SECTION_TITLE}>Yêu cầu chờ duyệt</h3>
+            <h3 className={SECTION_TITLE}>Yêu cầu đăng ký đánh độ</h3>
             <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)]">
-              {pending.length}
+              {players.length}
             </span>
           </div>
           <ul className="mt-3 space-y-2">
-            {pending.map((p) => (
+            {players.map((p) => (
               <li
                 key={p.registration_id}
                 className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5"
@@ -725,22 +556,125 @@ function PlayersPanel({
                     {p.full_name}
                   </p>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {p.is_guest ? "Khách" : "Member"} tự xin tham gia
+                    {p.is_guest ? "Khách" : "Member"} tự đăng ký đánh độ
                   </p>
                 </div>
-                {!readOnly && (
-                  <div className="flex gap-1.5">
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    disabled={!!busyKey}
+                    onClick={() =>
+                      run(
+                        `rej-${p.registration_id}`,
+                        () => sessionBetsAdminApi.removePlayer(sessionId, p.registration_id),
+                        "Đã từ chối yêu cầu",
+                      )
+                    }
+                    className="h-9 rounded-lg bg-[var(--surface-muted)] px-3 text-xs font-semibold text-[var(--text-muted)] disabled:opacity-50"
+                  >
+                    Từ chối
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!!busyKey}
+                    onClick={() =>
+                      run(
+                        `ok-${p.registration_id}`,
+                        () => sessionBetsAdminApi.approvePlayer(sessionId, p.registration_id),
+                        "Đã duyệt",
+                      )
+                    }
+                    className="inline-flex h-9 items-center gap-1 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    {busyKey === `ok-${p.registration_id}` ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Check className="h-3.5 w-3.5" />
+                    )}
+                    Duyệt
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {bets.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between">
+            <h3 className={SECTION_TITLE}>Kết quả trận member gửi</h3>
+            <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)]">
+              {bets.length}
+            </span>
+          </div>
+          <div className="mt-3 space-y-3">
+            {bets.map((b) => {
+              const nameA = b.team_a.map((p) => p.full_name).join(" – ");
+              const nameB = b.team_b.map((p) => p.full_name).join(" – ");
+              const side = (s: "A" | "B", name: string) => {
+                const won = b.submitted_winner === s;
+                return (
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--text-faint)]">
+                      Đội {s}
+                      {won && (
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-[var(--success-soft)] px-1.5 py-px text-[10px] normal-case tracking-normal text-[var(--success)]">
+                          <Trophy className="h-3 w-3" /> Khai thắng
+                        </span>
+                      )}
+                    </p>
+                    <p
+                      className={`mt-0.5 break-words text-[15px] font-bold ${
+                        won ? "text-[var(--text)]" : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {name}
+                    </p>
+                  </div>
+                );
+              };
+              return (
+                <div
+                  key={b.id}
+                  className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-bold uppercase text-[var(--text)]">
+                      Trận #{String(b.index).padStart(2, "0")}
+                    </p>
+                    <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)]">
+                      Chờ duyệt
+                    </span>
+                  </div>
+                  {b.created_by_name && (
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      {b.created_by_name} gửi
+                    </p>
+                  )}
+                  <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                    {side("A", nameA)}
+                    <span className="text-sm font-bold text-[var(--text-faint)]">VS</span>
+                    {side("B", nameB)}
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--border)] pt-3 text-sm">
+                    <span className="text-xs text-[var(--text-muted)]">Mức đánh</span>
+                    <span className="font-bold tabular-nums text-[var(--text)]">
+                      {formatVnd(b.stake_per_player)}/người
+                    </span>
+                  </div>
+                  <div className="mt-3 flex gap-2">
                     <button
                       type="button"
                       disabled={!!busyKey}
                       onClick={() =>
                         run(
-                          `rej-${p.registration_id}`,
-                          () => sessionBetsAdminApi.removePlayer(sessionId, p.registration_id),
-                          "Đã từ chối yêu cầu",
+                          `brej-${b.id}`,
+                          () => sessionBetsAdminApi.rejectBet(sessionId, b.id),
+                          "Đã từ chối trận",
                         )
                       }
-                      className="h-9 rounded-lg bg-[var(--surface-muted)] px-3 text-xs font-semibold text-[var(--text-muted)] disabled:opacity-50"
+                      className="h-11 rounded-xl bg-[var(--surface-muted)] px-4 text-sm font-semibold text-[var(--text-muted)] disabled:opacity-50"
                     >
                       Từ chối
                     </button>
@@ -749,91 +683,26 @@ function PlayersPanel({
                       disabled={!!busyKey}
                       onClick={() =>
                         run(
-                          `ok-${p.registration_id}`,
-                          () => sessionBetsAdminApi.approvePlayer(sessionId, p.registration_id),
-                          "Đã duyệt",
+                          `bok-${b.id}`,
+                          () => sessionBetsAdminApi.approveBet(sessionId, b.id),
+                          "Đã duyệt kết quả, đã cộng điểm rank cho member",
                         )
                       }
-                      className="inline-flex h-9 items-center gap-1 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold text-white disabled:opacity-50"
+                      className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] text-sm font-semibold text-white transition-all active:scale-[0.98] disabled:opacity-50"
                     >
-                      {busyKey === `ok-${p.registration_id}` ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      {busyKey === `bok-${b.id}` ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Check className="h-3.5 w-3.5" />
+                        <Check className="h-4 w-4" />
                       )}
-                      Duyệt
+                      Duyệt kết quả
                     </button>
                   </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      <div>
-        <div className="flex items-center justify-between">
-          <h3 className={SECTION_TITLE}>Danh sách đánh độ</h3>
-          <span className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--primary)]">
-            {approved.length} người
-          </span>
-        </div>
-        {approved.length === 0 ? (
-          <div className="mt-3">
-            <EmptyState
-              icon={<Users className="h-6 w-6" />}
-              title="Chưa có ai trong danh sách"
-              text="Chọn người đánh độ ở trên hoặc duyệt yêu cầu từ member. Cần ít nhất 4 người để ghép trận."
-            />
+                </div>
+              );
+            })}
           </div>
-        ) : (
-          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-            {approved.map((p) => (
-              <li
-                key={p.registration_id}
-                className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5"
-              >
-                <Avatar url={p.avatar_url} name={p.full_name} size={36} />
-                <p className="min-w-0 flex-1 truncate text-sm font-bold text-[var(--text)]">
-                  {p.full_name}
-                  {p.is_guest && (
-                    <span className="ml-1.5 rounded-full bg-[var(--surface-muted)] px-1.5 py-px text-[10px] font-medium text-[var(--text-muted)]">
-                      Khách
-                    </span>
-                  )}
-                </p>
-                {!readOnly && (
-                  <button
-                    type="button"
-                    aria-label={`Bỏ ${p.full_name} khỏi danh sách`}
-                    disabled={!!busyKey}
-                    onClick={() =>
-                      run(
-                        `rm-${p.registration_id}`,
-                        () => sessionBetsAdminApi.removePlayer(sessionId, p.registration_id),
-                        "Đã bỏ khỏi danh sách",
-                      )
-                    }
-                    className="rounded-full p-1.5 text-[var(--text-faint)] hover:bg-[var(--surface-hover)] hover:text-[var(--danger)] disabled:opacity-50"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {!readOnly && (
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={approved.length < 4}
-          className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary)] text-[15px] font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          Tiếp tục ghép cặp
-        </button>
+        </div>
       )}
     </div>
   );
@@ -842,7 +711,6 @@ function PlayersPanel({
 function PairPanel(props: {
   readOnly: boolean;
   participants: BetParticipant[];
-  onGoPlayers: () => void;
   a1: string;
   a2: string;
   b1: string;
@@ -891,20 +759,11 @@ function PairPanel(props: {
 
   if (participants.length < 4) {
     return (
-      <div className="space-y-3">
-        <EmptyState
-          icon={<Users className="h-6 w-6" />}
-          title="Chưa đủ người để ghép độ"
-          text={`Danh sách đánh độ mới có ${participants.length}/4 người. Hãy chọn thêm người chơi hoặc duyệt yêu cầu của member.`}
-        />
-        <button
-          type="button"
-          onClick={props.onGoPlayers}
-          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[var(--surface-muted)] text-sm font-semibold text-[var(--text)] active:scale-[0.98]"
-        >
-          <UserPlus className="h-4 w-4" /> Chọn người đánh độ
-        </button>
-      </div>
+      <EmptyState
+        icon={<Users className="h-6 w-6" />}
+        title="Chưa đủ người để ghép độ"
+        text={`Mới có ${participants.length}/4 người đã điểm danh có mặt. Hãy điểm danh thêm người chơi.`}
+      />
     );
   }
 
@@ -1028,7 +887,7 @@ function PairPanel(props: {
           Xác nhận ghép cặp
         </button>
         <p className="mt-2 text-center text-xs text-[var(--text-faint)]">
-          4 người chơi sẽ nhận được thông báo ngay khi ghép cặp.
+          Chọn từ những người đã điểm danh. 4 người chơi sẽ nhận thông báo ngay khi ghép cặp.
         </p>
       </div>
     </div>

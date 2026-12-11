@@ -39,6 +39,8 @@ const TYPE_CFG: Record<string, { icon: any; cls: string; bg: string }> = {
     session_bet_cancelled: { icon: XCircle, cls: 'text-[var(--danger)]', bg: 'bg-[var(--danger-soft)]' },
     session_bet_join_approved: { icon: CheckCircle2, cls: 'text-[var(--success)]', bg: 'bg-[var(--success-soft)]' },
     session_bet_join_rejected: { icon: AlertCircle, cls: 'text-[var(--danger)]', bg: 'bg-[var(--danger-soft)]' },
+    session_bet_match_approved: { icon: CheckCircle2, cls: 'text-[var(--success)]', bg: 'bg-[var(--success-soft)]' },
+    session_bet_match_rejected: { icon: AlertCircle, cls: 'text-[var(--danger)]', bg: 'bg-[var(--danger-soft)]' },
     match_created: { icon: Swords, cls: 'text-[var(--primary)]', bg: 'bg-[var(--primary-soft)]' },
     match_created_by_admin: { icon: Swords, cls: 'text-[var(--primary)]', bg: 'bg-[var(--primary-soft)]' },
     match_result_pending: { icon: Swords, cls: 'text-[var(--warning)]', bg: 'bg-[var(--warning-soft)]' },

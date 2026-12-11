@@ -34,9 +34,10 @@ import {
   registrationsAdminApi,
   membersAdminApi,
   fundApi,
+  sessionBetsAdminApi,
 } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
-import { buildGuestReceipt } from "@/lib/guest-receipt";
+import { buildGuestReceipt, type BetLine } from "@/lib/guest-receipt";
 import ReceiptPreviewModal from "@/components/admin/shared/ReceiptPreviewModal";
 import SessionCostCard from "@/components/admin/sessions/SessionCostCard";
 import SessionPenaltiesCard from "@/components/admin/sessions/SessionPenaltiesCard";
@@ -1096,11 +1097,38 @@ export default function SessionDetailPage() {
     if (sharingReceiptId) return;
     setSharingReceiptId(reg.id);
     try {
+      // Chi tiết từng trận độ (nếu buổi có đánh độ) để in lên bill
+      let betLines: Record<string, BetLine[]> | undefined;
+      const hasBet =
+        (reg.bet_adjustment ?? 0) !== 0 ||
+        (groupedGuests ?? []).some((g: any) => (g.bet_adjustment ?? 0) !== 0);
+      if (hasBet) {
+        try {
+          const { data } = await sessionBetsAdminApi.list(session.id);
+          betLines = {};
+          for (const b of data.bets) {
+            if (b.status !== "finished" || !b.winner) continue;
+            for (const side of ["A", "B"] as const) {
+              const team = side === "A" ? b.team_a : b.team_b;
+              for (const p of team) {
+                (betLines[p.id] ??= []).push({
+                  index: b.index,
+                  won: b.winner === side,
+                  amount: b.stake_per_player,
+                });
+              }
+            }
+          }
+        } catch {
+          betLines = undefined; // lỗi -> bill vẫn ra với 1 dòng tổng
+        }
+      }
       const { blob, fileName } = await buildGuestReceipt({
         reg,
         session,
         hostName,
         groupedGuests,
+        betLines,
       });
       setReceiptPreview({ blob, fileName });
     } catch (err: any) {
