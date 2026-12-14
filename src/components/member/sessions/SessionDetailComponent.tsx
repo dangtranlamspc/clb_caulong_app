@@ -34,6 +34,8 @@ import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import DebtWarningModal from "./DebtWarningModal";
 import { splitFee, lateFeeOf } from "@/lib/late-fee";
 import LateFeeCard from "./LateFeeCard";
+import BetCostBlock from "@/components/bet/BetCostBlock";
+import OtherFeeCard from "./OtherFeeCard";
 import {
   BADGE_BASE,
   BADGE_TONE,
@@ -1244,51 +1246,16 @@ export default function SessionDetailPage() {
           )}
 
           {split.otherFee > 0 && (
-            <div className="px-3 py-1.5 border-t border-dashed border-[color-mix(in_srgb,var(--warning)_35%,transparent)] bg-[var(--warning-soft)]">
-              <div className="flex items-center justify-between">
-                <span className="font-semibold text-[var(--warning)]">💰 Khoản khác</span>
-                <span className="font-bold tabular-nums text-[var(--warning)]">
-                  +{fmt(split.otherFee)}
-                </span>
-              </div>
-              {lines.map((line, i) => (
-                <p
-                  key={i}
-                  className="text-[11px] italic text-[var(--text-muted)] mt-0.5 leading-snug"
-                >
-                  • {line}
-                </p>
-              ))}
+            <div className="p-2 border-t border-dashed border-[var(--border)]">
+              <OtherFeeCard compact amount={split.otherFee} lines={lines} />
             </div>
           )}
 
           {!!bet && (
-            <div
-              className={`flex items-center justify-between px-3 py-1.5 border-t border-dashed ${bet > 0
-                ? "border-[color-mix(in_srgb,var(--danger)_35%,transparent)] bg-[var(--danger-soft)]"
-                : "border-[color-mix(in_srgb,var(--success)_35%,transparent)] bg-[var(--success-soft)]"
-                }`}
-            >
-              <span
-                className={`font-semibold ${bet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
-              >
-                🏸 {bet > 0 ? "Thua độ" : "Thắng độ (được giảm)"}
-              </span>
-              <span
-                className={`font-bold tabular-nums ${bet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
-              >
-                {bet > 0 ? "+" : "−"}
-                {fmt(Math.abs(bet))}
-              </span>
+            <div className="p-2 border-t border-dashed border-[var(--border)]">
+              <BetCostBlock compact total={bet} />
             </div>
           )}
-
-          <div className="flex items-center justify-between px-3 py-1.5 border-t border-[var(--border)] bg-[var(--surface-muted)]">
-            <span className="font-semibold text-[var(--text-muted)]">Tổng</span>
-            <span className="font-bold tabular-nums text-[var(--text)]">
-              {fmt(amount)}
-            </span>
-          </div>
         </div>
       );
     };
@@ -1904,35 +1871,51 @@ export default function SessionDetailPage() {
                     )}
 
                     {lateSplit.otherFee > 0 && (
-                      <div>
-                        {row("Khoản khác", null, `+${fmt(lateSplit.otherFee)}`, "text-[var(--warning)]")}
-                        {noteLines.length > 0 && (
-                          <div className="px-3.5 pb-2.5 -mt-1 space-y-0.5">
-                            {noteLines.map((l, i) => (
-                              <p key={i} className="text-[11px] italic text-[var(--text-faint)]">
-                                • {l}
-                              </p>
-                            ))}
-                          </div>
-                        )}
+                      <div className="p-2.5">
+                        <OtherFeeCard amount={lateSplit.otherFee} lines={noteLines} />
                       </div>
                     )}
 
-                    {bet !== 0 &&
-                      row(
-                        bet > 0 ? "🏸 Thua độ" : "🏸 Thắng độ",
-                        bet > 0 ? null : "được giảm",
-                        `${bet > 0 ? "+" : "−"}${fmt(Math.abs(bet))}`,
-                        bet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]",
-                      )}
-
-                    {myGuests.map((g: any) =>
-                      row(
-                        `+ ${g.users?.full_name ?? g.guest_full_name ?? "Khách"}`,
-                        "đi cùng",
-                        fmt(g.amount_override ?? 0),
-                      ),
+                    {bet !== 0 && (
+                      <div className="p-2.5">
+                        <BetCostBlock total={bet} />
+                      </div>
                     )}
+
+                    {myGuests.map((g: any) => {
+                      const gFee = splitFee(g);
+                      const gBet: number = g.bet_adjustment ?? 0;
+                      const gTotal: number = g.amount_override ?? 0;
+                      const gBase: number =
+                        g.base_amount ??
+                        Math.max(0, gTotal - gFee.otherFee - gFee.lateTotal - gBet);
+                      return (
+                        <div key={g.id} className="bg-[var(--surface-muted)]">
+                          <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
+                            <div className="min-w-0">
+                              <span className="font-semibold text-[var(--text)]">
+                                + {g.users?.full_name ?? g.guest_full_name ?? "Khách"}
+                              </span>
+                              <span className="ml-1.5 text-[11px] text-[var(--text-faint)]">đi cùng</span>
+                            </div>
+                            <span className="flex-shrink-0 font-bold tabular-nums text-[var(--text)]">
+                              {fmt(gTotal)}
+                            </span>
+                          </div>
+                          <div className="space-y-2 px-3.5 pb-3">
+                            <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                              <span>Tiền sân + cầu</span>
+                              <span className="tabular-nums">{fmt(gBase)}</span>
+                            </div>
+                            {gFee.lateTotal > 0 && <LateFeeCard reg={g} compact />}
+                            {gFee.otherFee > 0 && (
+                              <OtherFeeCard compact amount={gFee.otherFee} lines={gFee.otherLines} />
+                            )}
+                            {gBet !== 0 && <BetCostBlock compact total={gBet} />}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
 
                   <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-900 dark:bg-[var(--surface-muted)] dark:border dark:border-[var(--border)] px-4 py-3.5">

@@ -5,7 +5,7 @@ import { Loader2, Users, X, CalendarDays, ArrowDownToLine, ShoppingCart, PlusCir
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { eventsAdminApi, registrationsAdminApi, walletAdminApi, sessionBetsAdminApi } from '@/lib/api';
-import { betBreakdown, betSummaryNote, buildBetLineMaps, pickBetLines, type BetLineMaps } from '@/lib/bet-lines';
+import { betBreakdown, buildBetLineMaps, pickBetLines, type BetLineMaps } from '@/lib/bet-lines';
 import toast from 'react-hot-toast';
 import ReceiptPreviewModal from '@/components/admin/shared/ReceiptPreviewModal';
 import { drawReceiptBackground, ensureReceiptFonts } from '@/lib/receipt-canvas';
@@ -207,17 +207,17 @@ export default function AdminTransactionDetailModal({
 
     const betRowsUi = (d: ReturnType<typeof betBreakdown>, total: number, light: boolean) => {
         const col = (v: number) => (v > 0 ? (light ? '#dc2626' : 'var(--danger)') : (light ? '#16a34a' : 'var(--success)'));
-        const sign = (v: number) => (v > 0 ? '+' : '−');
+        const word = (v: number) => `${v > 0 ? 'Trả thêm' : 'Được giảm'} ${fmt(Math.abs(v))}`;
         if (!d) {
             return light ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: col(total), paddingLeft: 12, marginTop: 2 }}>
-                    <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ (được giảm)'}</span>
-                    <span>{sign(total)}{fmt(Math.abs(total))}</span>
+                    <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ'}</span>
+                    <span>{word(total)}</span>
                 </div>
             ) : (
                 <div className="flex justify-between text-xs mt-0.5 pl-3" style={{ color: col(total) }}>
-                    <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ (được giảm)'}</span>
-                    <span>{sign(total)}{fmt(Math.abs(total))}</span>
+                    <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ'}</span>
+                    <span>{word(total)}</span>
                 </div>
             );
         }
@@ -226,12 +226,12 @@ export default function AdminTransactionDetailModal({
                 {d.rows.map((r, i) => (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: col(r.bet), marginTop: 2 }}>
                         <span>🏸 {r.label}</span>
-                        <span>{sign(r.bet)}{fmt(Math.abs(r.bet))}</span>
+                        <span>{word(r.bet)}</span>
                     </div>
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: col(d.total), marginTop: 4, paddingTop: 4, borderTop: `1px dashed ${light ? '#e5e7eb' : 'var(--border)'}` }}>
-                    <span>Tổng tiền độ · {betSummaryNote(d)}</span>
-                    <span>{sign(d.total)}{fmt(Math.abs(d.total))}</span>
+                    <span>Tổng tiền độ · Thắng {d.won} · Thua {d.lost} trận</span>
+                    <span>{word(d.total)}</span>
                 </div>
             </div>
         );
@@ -240,14 +240,14 @@ export default function AdminTransactionDetailModal({
     const pushBetRows = (payRows: any[], d: ReturnType<typeof betBreakdown>, total: number, sub?: string, solo?: boolean) => {
         if (!total) return;
         if (!d) {
-            payRows.push({ amount: 0, bet: total, label: total > 0 ? 'Thua độ' : 'Thắng độ (được giảm)', sub, solo });
+            payRows.push({ amount: 0, bet: total, label: total > 0 ? 'Thua độ' : 'Thắng độ', sub, solo });
             return;
         }
         // 1 khối duy nhất: tổng bên phải, từng trận liệt kê gọn bên trong
         payRows.push({
             amount: 0, bet: total, label: 'Tiền độ', sub, solo,
-            detail: d.rows.map((r) => ({ label: r.label.replace(' độ', ''), value: r.bet })),
-            note: betSummaryNote(d),
+            detail: d.rows.map((r) => ({ label: `${r.label.replace(' độ', '')} · cược ${fmt(Math.abs(r.bet))}`, value: r.bet })),
+            note: `Thắng ${d.won} · Thua ${d.lost} trận`,
         });
     };
 
@@ -609,21 +609,25 @@ export default function AdminTransactionDetailModal({
                             yy += 20;
                         }
                         detail.forEach((d) => {
-                            text(d.label, tx0, yy + 8, { size: 12, color: SOFT });
-                            text(`${d.value > 0 ? '+' : '−'}${fmt(Math.abs(d.value))}`, W - PAD - 110, yy + 8, {
-                                size: 12, weight: 600, align: 'right',
-                                color: d.value > 0 ? '#dc2626' : '#16a34a',
-                            });
+                            // chỉ in tên trận + mức cược; số cộng/trừ chỉ hiện 1 lần ở bên phải
+                            text(d.label, tx0, yy + 8, { size: 12, weight: 500, color: d.value > 0 ? '#b91c1c' : '#15803d' });
                             yy += 16;
                         });
                         noteLines.forEach((ln) => {
                             text(ln, tx0, yy + 7, { size: 11, italic: true, color: SOFT });
                             yy += 14;
                         });
-                        text(r.bet ? `${r.bet > 0 ? '+' : '−'}${fmt(Math.abs(r.bet))}` : fmt(r.amount), W - PAD, cy, {
-                            size: 19, weight: 500, family: ROWNUM, align: 'right',
-                            color: r.bet ? (r.bet > 0 ? '#dc2626' : '#16a34a') : r.amber ? AMBER : NAVY,
-                        });
+                        if (r.bet) {
+                            // thua: "Trả thêm" / thắng: "Được giảm" + số tiền (không dùng dấu +/−)
+                            const betColor = r.bet > 0 ? '#dc2626' : '#16a34a';
+                            text(r.bet > 0 ? 'Trả thêm' : 'Được giảm', W - PAD, cy - 11, { size: 11, weight: 700, align: 'right', color: betColor });
+                            text(fmt(Math.abs(r.bet)), W - PAD, cy + 7, { size: 19, weight: 500, family: ROWNUM, align: 'right', color: betColor });
+                        } else {
+                            text(fmt(r.amount), W - PAD, cy, {
+                                size: 19, weight: 500, family: ROWNUM, align: 'right',
+                                color: r.amber ? AMBER : NAVY,
+                            });
+                        }
                         y += h;
                     });
 

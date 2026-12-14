@@ -560,7 +560,7 @@ export async function buildGuestReceipt({
                 payRows.push({
                     amount: 0,
                     bet: total,
-                    label: total > 0 ? "Thua độ" : "Thắng độ (được giảm)",
+                    label: total > 0 ? "Thua độ" : "Thắng độ",
                     sub,
                     solo,
                 });
@@ -575,12 +575,10 @@ export async function buildGuestReceipt({
                 sub,
                 solo,
                 detail: lines.map((l) => ({
-                    label: `Trận ${String(l.index).padStart(2, "0")} · ${l.won ? "Thắng" : "Thua"}`,
+                    label: `Trận ${String(l.index).padStart(2, "0")} · ${l.won ? "Thắng" : "Thua"} · cược ${formatVnd(l.amount)}`,
                     value: l.won ? -l.amount : l.amount,
                 })),
-                note: `Thắng ${w} · Thua ${lines.length - w} trận${
-                    total > 0 ? " → trả thêm" : " → được giảm"
-                }`,
+                note: `Thắng ${w} · Thua ${lines.length - w} trận`,
             });
         };
 
@@ -702,12 +700,11 @@ export async function buildGuestReceipt({
                 yy += 20;
             }
             r.detail.forEach((d) => {
-                text(d.label, tx, yy + 8, { size: 12, color: MUTED });
-                text(`${d.value > 0 ? "+" : "−"}${formatVnd(Math.abs(d.value))}`, W - PAD - 110, yy + 8, {
+                // chỉ in tên trận + mức cược; số tiền cộng/trừ chỉ hiện 1 lần ở bên phải
+                text(d.label, tx, yy + 8, {
                     size: 12,
-                    weight: 600,
-                    align: "right",
-                    color: d.value > 0 ? "#dc2626" : "#16a34a",
+                    weight: 500,
+                    color: d.value > 0 ? "#b91c1c" : "#15803d",
                 });
                 yy += 16;
             });
@@ -716,26 +713,31 @@ export async function buildGuestReceipt({
                 yy += 14;
             });
 
-            text(
-                r.bet
-                    ? `${r.bet > 0 ? "+" : "−"}${formatVnd(Math.abs(r.bet))}`
-                    : formatVnd(r.amount),
-                W - PAD,
-                cy,
-                {
+            if (r.bet) {
+                // thua: "Trả thêm" / thắng: "Được giảm" + số tiền (không dùng dấu +/−)
+                const betColor = r.bet > 0 ? "#dc2626" : "#16a34a";
+                text(r.bet > 0 ? "Trả thêm" : "Được giảm", W - PAD, cy - 11, {
+                    size: 11,
+                    weight: 700,
+                    align: "right",
+                    color: betColor,
+                });
+                text(formatVnd(Math.abs(r.bet)), W - PAD, cy + 7, {
                     size: 19,
                     weight: 500,
                     family: ROWNUM,
                     align: "right",
-                    color: r.bet
-                        ? r.bet > 0
-                            ? "#dc2626"
-                            : "#16a34a"
-                        : r.amber
-                          ? "#b45309"
-                          : NAVY,
-                },
-            );
+                    color: betColor,
+                });
+            } else {
+                text(formatVnd(r.amount), W - PAD, cy, {
+                    size: 19,
+                    weight: 500,
+                    family: ROWNUM,
+                    align: "right",
+                    color: r.amber ? "#b45309" : NAVY,
+                });
+            }
             py += r.h;
         });
 

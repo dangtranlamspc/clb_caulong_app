@@ -1,6 +1,7 @@
 "use client";
 
 import { lateFeeOf } from "@/lib/late-fee";
+import { floatStyle } from "@/lib/card-float";
 
 const fmt = (n: number) =>
   Math.round(n ?? 0).toLocaleString("vi-VN") + "đ";
@@ -16,7 +17,7 @@ type Props = {
   className?: string;
 };
 
-/** Khối hiển thị riêng tiền đánh sau 22h: tổng, tỷ lệ sân/cầu và từng khoản. */
+/** Khối hiển thị riêng tiền đánh sau 22h: tổng và từng khoản (sân / cầu). */
 export default function LateFeeCard({ reg, compact = false, className = "" }: Props) {
   const { court, shuttle, total } = lateFeeOf(reg);
   if (total <= 0) return null;
@@ -26,7 +27,6 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
       key: "court",
       icon: "🏸",
       label: "Tiền sân sau 22h",
-      hint: "tính riêng từng người",
       amount: court,
       color: NIGHT,
     },
@@ -34,21 +34,15 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
       key: "shuttle",
       icon: "🪶",
       label: "Tiền cầu sau 22h",
-      hint: "chia đều cho người chơi muộn",
       amount: shuttle,
       color: SHUTTLE,
     },
   ].filter((r) => r.amount > 0);
 
-  const pct = (n: number) => Math.round((n / total) * 100);
-
   return (
     <div
       className={`overflow-hidden rounded-xl border ${className}`}
-      style={{
-        borderColor: `color-mix(in srgb, ${NIGHT} 35%, transparent)`,
-        background: `color-mix(in srgb, ${NIGHT} 8%, transparent)`,
-      }}
+      style={floatStyle(NIGHT)}
     >
       {/* Header */}
       <div className={`flex items-center gap-2.5 ${compact ? "px-3 py-2" : "px-3.5 py-3"}`}>
@@ -68,27 +62,7 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
             </p>
           )}
         </div>
-        <span
-          className={`flex-shrink-0 font-black tabular-nums ${compact ? "text-sm" : "text-base"}`}
-          style={{ color: NIGHT }}
-        >
-          +{fmt(total)}
-        </span>
       </div>
-
-      {/* Thanh tỷ lệ sân / cầu */}
-      {rows.length > 1 && (
-        <div className={compact ? "px-3 pb-2" : "px-3.5 pb-2.5"}>
-          <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-muted)]">
-            {rows.map((r) => (
-              <div
-                key={r.key}
-                style={{ width: `${pct(r.amount)}%`, background: r.color }}
-              />
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Chi tiết từng khoản */}
       <div
@@ -114,23 +88,35 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
                 <span className="mr-1">{r.icon}</span>
                 {r.label}
               </p>
-              {!compact && (
-                <p className="text-[11px] italic text-[var(--text-faint)]">{r.hint}</p>
-              )}
             </div>
             <div className="flex-shrink-0 text-right">
               <p className={`font-semibold tabular-nums text-[var(--text)] ${compact ? "text-xs" : "text-sm"}`}>
                 {fmt(r.amount)}
               </p>
-              {rows.length > 1 && (
-                <p className="text-[10px] tabular-nums text-[var(--text-faint)]">
-                  {pct(r.amount)}%
-                </p>
-              )}
             </div>
           </div>
         ))}
       </div>
+
+      {/* Tổng đặt dưới các khoản sân / cầu (chỉ khi có 2 khoản, tránh lặp số) */}
+      {rows.length > 1 && (
+        <div
+          className={`flex items-center justify-between gap-3 ${compact ? "px-3 py-2" : "px-3.5 py-2.5"}`}
+          style={{
+            borderTop: `1px solid color-mix(in srgb, ${NIGHT} 30%, transparent)`,
+          }}
+        >
+          <span className={`font-bold text-[var(--text)] ${compact ? "text-xs" : "text-[13px]"}`}>
+            Tổng sau 22h
+          </span>
+          <span
+            className={`font-black tabular-nums ${compact ? "text-sm" : "text-base"}`}
+            style={{ color: NIGHT }}
+          >
+            +{fmt(total)}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

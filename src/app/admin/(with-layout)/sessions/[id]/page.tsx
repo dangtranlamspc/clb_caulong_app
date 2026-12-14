@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, useCallback } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
@@ -63,6 +63,9 @@ import { useNavLoadingStore } from "@/store/nav-loading.store";
 import { BADGE_BASE, BADGE_TONE, GENDER_META } from "@/components/member/badges";
 import { splitFee, lateFeeOf } from "@/lib/late-fee";
 import LateFeeCard from "@/components/member/sessions/LateFeeCard";
+import BetCostBlock from "@/components/bet/BetCostBlock";
+import OtherFeeCard from "@/components/member/sessions/OtherFeeCard";
+import { betBreakdown, buildBetLineMaps, pickBetLines, type BetLineMaps } from "@/lib/bet-lines";
 
 
 const STATUS_CONFIG: Record<string, { label: string; tone: Tone; icon: any }> = {
@@ -220,9 +223,17 @@ export default function SessionDetailPage() {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [showBetModal, setShowBetModal] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{
-    key: "checkinAll" | "closeList" | "completeSession";
+    key:
+      | "checkinAll"
+      | "closeList"
+      | "completeSession"
+      | "absent"
+      | "rejectReg"
+      | "confirmBehalf";
     title: string;
     message: ReactNode;
+    /** hành động riêng cho các modal xác nhận từng dòng */
+    run?: () => void;
   } | null>(null);
 
   const [expandedHosts, setExpandedHosts] = useState<Set<string>>(new Set());
@@ -248,6 +259,21 @@ export default function SessionDetailPage() {
   const startNavLoading = useNavLoadingStore((s) => s.start);
 
   const closeConfirmModal = () => setConfirmModal(null);
+
+  // Chi tiết từng trận độ để hiện trong chi phí của từng người
+  const [betMaps, setBetMaps] = useState<BetLineMaps | null>(null);
+  const loadBetMaps = useCallback(async () => {
+    if (!id) return;
+    try {
+      const { data } = await sessionBetsAdminApi.list(id as string);
+      setBetMaps(buildBetLineMaps(data.bets));
+    } catch {
+      setBetMaps(null);
+    }
+  }, [id]);
+  useEffect(() => {
+    loadBetMaps();
+  }, [loadBetMaps, session?.status]);
 
   const toggleHostGuests = (hostId: string) => {
     setExpandedHosts((prev) => {
@@ -454,29 +480,45 @@ export default function SessionDetailPage() {
     );
 
   const handleRejectRegistration = (regId: string, displayName: string) => {
-    if (!confirm(`Từ chối đăng ký của ${displayName}?`)) return;
-    runAction(
-      `${regId}:rejectReg`,
-      regId,
-      () => registrationsAdminApi.rejectRegistrationRequest(regId),
-      "Đã từ chối đăng ký",
-      "Thao tác thất bại",
-    );
+    setConfirmModal({
+      key: "rejectReg",
+      title: "Từ chối đăng ký?",
+      message: `Từ chối đăng ký của ${displayName}?`,
+      run: () =>
+        runAction(
+          `${regId}:rejectReg`,
+          regId,
+          () => registrationsAdminApi.rejectRegistrationRequest(regId),
+          "Đã từ chối đăng ký",
+          "Thao tác thất bại",
+        ),
+    });
   };
 
   const handleConfirm = (regId: string) => {
     const reg = registrations.find((r) => r.id === regId);
     const behalf = onBehalfOf(regId);
+    const doConfirm = () =>
+      runAction(
+        `${regId}:confirm`,
+        regId,
+        () => registrationsAdminApi.confirm(regId),
+        "Xác nhận thành công — đã cộng 1 cầu lông!",
+        "Xác nhận thất bại",
+      );
     if (behalf.length > 0) {
       const names = behalf.map(nameOfReg).join(", ");
       const total = (reg?.amount_override ?? 0) +
         behalf.reduce((s, b) => s + (b.amount_override ?? 0), 0);
-      if (!confirm(`Xác nhận ${formatVnd(total)} cho ${nameOfReg(reg)} và thanh toán hộ ${names}?`)) return;
+      setConfirmModal({
+        key: "confirmBehalf",
+        title: "Xác nhận thanh toán hộ?",
+        message: `Xác nhận ${formatVnd(total)} cho ${nameOfReg(reg)} và thanh toán hộ ${names}?`,
+        run: doConfirm,
+      });
+      return;
     }
-    runAction(`${regId}:confirm`, regId,
-      () => registrationsAdminApi.confirm(regId),
-      "Xác nhận thành công — đã cộng 1 cầu lông!",
-      "Xác nhận thất bại");
+    doConfirm();
   };
 
   const handleReject = (regId: string) =>
@@ -499,15 +541,19 @@ export default function SessionDetailPage() {
     );
 
   const handleCheckinAbsent = (regId: string, displayName: string) => {
-    if (!confirm(`Đánh dấu vắng mặt và xoá ${displayName} khỏi buổi này?`))
-      return;
-    runAction(
-      `${regId}:absent`,
-      regId,
-      () => registrationsAdminApi.checkinAbsent(regId),
-      "Đã đánh dấu vắng mặt",
-      "Thao tác thất bại",
-    );
+    setConfirmModal({
+      key: "absent",
+      title: "Đánh dấu vắng mặt?",
+      message: `${displayName} sẽ bị đánh dấu vắng mặt và xoá khỏi buổi này. Hành động này không thể hoàn tác.`,
+      run: () =>
+        runAction(
+          `${regId}:absent`,
+          regId,
+          () => registrationsAdminApi.checkinAbsent(regId),
+          "Đã đánh dấu vắng mặt",
+          "Thao tác thất bại",
+        ),
+    });
   };
 
   const runCheckinAllPresent = async () => {
@@ -1571,7 +1617,9 @@ export default function SessionDetailPage() {
   const hasBreakdownOf = (reg: any) =>
     reg.amount_override != null &&
     reg.base_amount != null &&
-    ((reg.other_fee_amount ?? 0) > 0 || lateFeeOf(reg).total > 0);
+    ((reg.other_fee_amount ?? 0) > 0 ||
+      lateFeeOf(reg).total > 0 ||
+      (reg.bet_adjustment ?? 0) !== 0);
 
   const renderRowContent = (
     reg: any,
@@ -1655,6 +1703,7 @@ export default function SessionDetailPage() {
       const amount = r.amount_override ?? 0;
       const fee = r.other_fee_amount ?? 0;
       const lateTotal = lateFeeOf(r).total;
+      const bet = r.bet_adjustment ?? 0;
       return {
         key: r.id,
         isSelf,
@@ -1662,7 +1711,8 @@ export default function SessionDetailPage() {
         amount,
         fee,
         lateTotal,
-        base: r.base_amount ?? Math.max(0, amount - fee - lateTotal),
+        bet,
+        base: r.base_amount ?? Math.max(0, amount - fee - lateTotal - bet),
         note: r.other_fee_note as string | null,
         reg: r,
       };
@@ -1921,21 +1971,25 @@ export default function SessionDetailPage() {
                       <dt>Sân + cầu</dt>
                       <dd className="tabular-nums">{formatVnd(p.base)}</dd>
                     </div>
-                    {(p.fee > 0 || p.lateTotal > 0) &&
-                      feeItems(p.reg).map((it, i) => (
-                        <div
-                          key={i}
-                          className="flex items-center justify-between gap-3 text-[var(--warning)]"
-                        >
-                          <dt className="min-w-0 truncate">{it.label}</dt>
-                          <dd className="shrink-0 tabular-nums">
-                            {it.amount != null ? formatVnd(it.amount) : ""}
-                          </dd>
-                        </div>
-                      ))}
                   </dl>
                   {p.lateTotal > 0 && (
                     <LateFeeCard reg={p.reg} compact className="mt-2" />
+                  )}
+                  {p.fee > 0 && (
+                    <OtherFeeCard
+                      compact
+                      className="mt-2"
+                      amount={p.fee}
+                      items={feeItems(p.reg)}
+                    />
+                  )}
+                  {p.bet !== 0 && (
+                    <BetCostBlock
+                      compact
+                      className="mt-2"
+                      total={p.bet}
+                      detail={betBreakdown(pickBetLines(betMaps, p.reg.id, p.name), p.bet)}
+                    />
                   )}
                 </div>
               ))}
@@ -1970,19 +2024,16 @@ export default function SessionDetailPage() {
                   <>
                     {split.lateTotal > 0 && <LateFeeCard reg={reg} className="mb-1" />}
                     {split.otherFee > 0 && (
-                      <div>
-                        <div className="flex items-center justify-between gap-3">
-                          <dt className="text-[var(--text-muted)]">Khoản khác</dt>
-                          <dd className="text-base font-semibold tabular-nums text-[var(--warning)]">
-                            {formatVnd(split.otherFee)}
-                          </dd>
-                        </div>
-                        {split.otherLines.map((line, i) => (
-                          <p key={i} className="mt-0.5 text-xs italic text-[var(--text-faint)]">
-                            {line}
-                          </p>
-                        ))}
-                      </div>
+                      <OtherFeeCard amount={split.otherFee} lines={split.otherLines} />
+                    )}
+                    {(reg.bet_adjustment ?? 0) !== 0 && (
+                      <BetCostBlock
+                        total={reg.bet_adjustment}
+                        detail={betBreakdown(
+                          pickBetLines(betMaps, reg.id, nameOfReg(reg)),
+                          reg.bet_adjustment,
+                        )}
+                      />
                     )}
                   </>
                 );
@@ -2105,9 +2156,9 @@ export default function SessionDetailPage() {
       host.amount_override != null &&
       (session.status === "waiting_payment" ||
         session.status === "completed");
-    const groupedGuestsForHost = guests.filter(
-      (g) => g.payment_method === "grouped_with_host",
-    );
+    // Bill của host phải gồm MỌI người đi cùng được gộp thanh toán
+    // (gộp tiền thường, trừ ví host, hoặc đang chờ xác nhận ví) — không chỉ "grouped_with_host"
+    const groupedGuestsForHost = groupedGuestsAll;
     const hostDisplayName =
       host.users?.full_name ?? host.guest_full_name ?? "?";
     const isHostMember = Boolean(host.user_id) && !host.is_guest;
@@ -2875,7 +2926,7 @@ export default function SessionDetailPage() {
               <>
                 <ModalHeader
                   icon={
-                    k === "closeList" ? (
+                    k === "closeList" || k === "absent" || k === "rejectReg" ? (
                       <UserX className="h-4 w-4" />
                     ) : k === "completeSession" ? (
                       <CheckCircle2 className="h-4 w-4" />
@@ -2883,7 +2934,7 @@ export default function SessionDetailPage() {
                       <UserCheck className="h-4 w-4" />
                     )
                   }
-                  tone={k === "closeList" ? "danger" : "success"}
+                  tone={k === "closeList" || k === "absent" || k === "rejectReg" ? "danger" : "success"}
                   title={confirmModal.title}
                   onClose={close}
                 />
@@ -2900,14 +2951,18 @@ export default function SessionDetailPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() =>
-                      k === "closeList"
-                        ? runCloseList()
-                        : k === "completeSession"
-                          ? runCompleteSession()
-                          : runCheckinAllPresent()
-                    }
-                    className={`h-10 rounded-xl px-4 text-sm font-semibold text-white transition-colors ${k === "closeList"
+                    onClick={() => {
+                      if (confirmModal.run) {
+                        const fn = confirmModal.run;
+                        closeConfirmModal();
+                        fn();
+                        return;
+                      }
+                      if (k === "closeList") runCloseList();
+                      else if (k === "completeSession") runCompleteSession();
+                      else runCheckinAllPresent();
+                    }}
+                    className={`h-10 rounded-xl px-4 text-sm font-semibold text-white transition-colors ${k === "closeList" || k === "absent" || k === "rejectReg"
                       ? "bg-red-500 hover:bg-red-600"
                       : "bg-emerald-600 hover:bg-emerald-700"
                       }`}
