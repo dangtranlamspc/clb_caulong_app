@@ -21,6 +21,7 @@ import {
   type SessionBetPlayer,
   type SessionBetsData,
 } from "@/lib/api";
+import BetFormatTabs, { type BetSize } from "@/components/bet/BetFormatTabs";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import { Avatar, formatVnd } from "@/components/admin/sessions/session-ui";
 
@@ -172,16 +173,32 @@ export default function BetModal({
   const [a2, setA2] = useState("");
   const [b1, setB1] = useState("");
   const [b2, setB2] = useState("");
+  const [a3, setA3] = useState("");
+  const [b3, setB3] = useState("");
+  const [size, setSize] = useState<BetSize>(2);
   const [preset, setPreset] = useState<number | null>(5000);
   const [custom, setCustom] = useState("");
   const [creating, setCreating] = useState(false);
 
+  // Thể thức vượt quá số người đã điểm danh -> hạ về mức tối đa chọn được
+  useEffect(() => {
+    const max = Math.min(3, Math.floor(participants.length / 2));
+    if (max >= 1 && size > max) setSize(max as BetSize);
+  }, [participants.length, size]);
+
   const stake = custom ? parseMoney(custom) : (preset ?? 0);
   const stakeInvalid = stake < MIN_STAKE || stake > MAX_STAKE;
-  const allPicked = Boolean(a1 && a2 && b1 && b2);
+  const allPicked = Boolean(
+    a1 && b1 && (size < 2 || (a2 && b2)) && (size < 3 || (a3 && b3)),
+  );
   const canCreate = allPicked && !stakeInvalid && !creating && !readOnly;
 
-  const taken = [a1, a2, b1, b2];
+  const taken = [
+    a1,
+    b1,
+    ...(size >= 2 ? [a2, b2] : []),
+    ...(size >= 3 ? [a3, b3] : []),
+  ];
   // Người chơi = tất cả người đã điểm danh trong buổi (không cần chọn danh sách riêng)
   const optionsFor = (self: string) =>
     participants
@@ -199,16 +216,18 @@ export default function BetModal({
     try {
       await sessionBetsAdminApi.create(sessionId, {
         team_a_p1: a1,
-        team_a_p2: a2,
         team_b_p1: b1,
-        team_b_p2: b2,
+        ...(size >= 2 ? { team_a_p2: a2, team_b_p2: b2 } : {}),
+        ...(size === 3 ? { team_a_p3: a3, team_b_p3: b3 } : {}),
         stake_per_player: stake,
       });
-      toast.success("Đã ghép cặp và gửi thông báo cho 4 người chơi");
+      toast.success(`Đã ghép ${size}v${size} và gửi thông báo cho ${size * 2} người chơi`);
       setA1("");
       setA2("");
       setB1("");
       setB2("");
+      setA3("");
+      setB3("");
       await afterChange();
       setTab("matches");
     } catch {
@@ -425,6 +444,12 @@ export default function BetModal({
                         setA2={setA2}
                         setB1={setB1}
                         setB2={setB2}
+                        a3={a3}
+                        b3={b3}
+                        setA3={setA3}
+                        setB3={setB3}
+                        size={size}
+                        setSize={setSize}
                         optionsFor={optionsFor}
                         preset={preset}
                         setPreset={setPreset}
@@ -719,6 +744,12 @@ function PairPanel(props: {
   setA2: (v: string) => void;
   setB1: (v: string) => void;
   setB2: (v: string) => void;
+  a3: string;
+  b3: string;
+  setA3: (v: string) => void;
+  setB3: (v: string) => void;
+  size: BetSize;
+  setSize: (v: BetSize) => void;
   optionsFor: (self: string) => {
     value: string;
     label: string;
@@ -757,12 +788,12 @@ function PairPanel(props: {
     );
   }
 
-  if (participants.length < 4) {
+  if (participants.length < 2) {
     return (
       <EmptyState
         icon={<Users className="h-6 w-6" />}
         title="Chưa đủ người để ghép độ"
-        text={`Mới có ${participants.length}/4 người đã điểm danh có mặt. Hãy điểm danh thêm người chơi.`}
+        text={`Mới có ${participants.length}/2 người đã điểm danh có mặt. Hãy điểm danh thêm người chơi.`}
       />
     );
   }
@@ -786,18 +817,27 @@ function PairPanel(props: {
     </div>
   );
 
+  const { size, setSize } = props;
+
   return (
     <div className="space-y-6">
+      <div>
+        <h3 className={`${SECTION_TITLE} mb-2`}>Thể thức</h3>
+        <BetFormatTabs value={size} onChange={setSize} available={participants.length} />
+      </div>
+
       <div className="grid gap-6 md:grid-cols-2">
         <div className="space-y-3">
           <h3 className={SECTION_TITLE}>Đội A</h3>
-          {slot("Người chơi 1", props.a1, props.setA1)}
-          {slot("Người chơi 2", props.a2, props.setA2)}
+          {slot(size === 1 ? "Người chơi" : "Người chơi 1", props.a1, props.setA1)}
+          {size >= 2 && slot("Người chơi 2", props.a2, props.setA2)}
+          {size === 3 && slot("Người chơi 3", props.a3, props.setA3)}
         </div>
         <div className="space-y-3">
           <h3 className={SECTION_TITLE}>Đội B</h3>
-          {slot("Người chơi 1", props.b1, props.setB1)}
-          {slot("Người chơi 2", props.b2, props.setB2)}
+          {slot(size === 1 ? "Người chơi" : "Người chơi 1", props.b1, props.setB1)}
+          {size >= 2 && slot("Người chơi 2", props.b2, props.setB2)}
+          {size === 3 && slot("Người chơi 3", props.b3, props.setB3)}
         </div>
       </div>
 
@@ -887,7 +927,7 @@ function PairPanel(props: {
           Xác nhận ghép cặp
         </button>
         <p className="mt-2 text-center text-xs text-[var(--text-faint)]">
-          Chọn từ những người đã điểm danh. 4 người chơi sẽ nhận thông báo ngay khi ghép cặp.
+          Chọn từ những người đã điểm danh. Những người chơi sẽ nhận thông báo ngay khi ghép cặp.
         </p>
       </div>
     </div>

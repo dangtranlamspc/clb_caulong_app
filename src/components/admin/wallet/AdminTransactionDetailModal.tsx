@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom';
 import { Loader2, Users, X, CalendarDays, ArrowDownToLine, ShoppingCart, PlusCircle, RotateCcw, Wallet, Ban, Eye, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { eventsAdminApi, registrationsAdminApi, walletAdminApi } from '@/lib/api';
+import { eventsAdminApi, registrationsAdminApi, walletAdminApi, sessionBetsAdminApi } from '@/lib/api';
+import { betBreakdown, betSummaryNote, buildBetLineMaps, pickBetLines, type BetLineMaps } from '@/lib/bet-lines';
 import toast from 'react-hot-toast';
 import ReceiptPreviewModal from '@/components/admin/shared/ReceiptPreviewModal';
 import { drawReceiptBackground, ensureReceiptFonts } from '@/lib/receipt-canvas';
@@ -185,6 +186,70 @@ export default function AdminTransactionDetailModal({
 
     const nameOf = (g: any) =>
         hasSnapshot ? g.name : (g.is_guest ? g.guest_full_name : g.users?.full_name);
+
+    // Chi tiết từng trận độ (chỉ tải khi bill có tiền độ và biết buổi đánh)
+    const betSessionId: string | undefined = reg?.sessions?.id;
+    const anyBet = displayBet !== 0 || displayGuests.some((g: any) => (g.bet_adjustment ?? 0) !== 0);
+    const [betMaps, setBetMaps] = useState<BetLineMaps | null>(null);
+    useEffect(() => {
+        if (!isSessionPayment || !betSessionId || !anyBet) return;
+        let ignore = false;
+        sessionBetsAdminApi
+            .list(betSessionId)
+            .then(({ data }) => { if (!ignore) setBetMaps(buildBetLineMaps(data.bets)); })
+            .catch(() => { if (!ignore) setBetMaps(null); });
+        return () => { ignore = true; };
+    }, [isSessionPayment, betSessionId, anyBet]);
+
+    const hostBetDetail = betBreakdown(pickBetLines(betMaps, tx.reference_id, displayHostName), displayBet);
+    const guestBetDetail = (g: any) =>
+        betBreakdown(pickBetLines(betMaps, g.id, nameOf(g)), g.bet_adjustment ?? 0);
+
+    const betRowsUi = (d: ReturnType<typeof betBreakdown>, total: number, light: boolean) => {
+        const col = (v: number) => (v > 0 ? (light ? '#dc2626' : 'var(--danger)') : (light ? '#16a34a' : 'var(--success)'));
+        const sign = (v: number) => (v > 0 ? '+' : '−');
+        if (!d) {
+            return light ? (
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: col(total), paddingLeft: 12, marginTop: 2 }}>
+                    <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ (được giảm)'}</span>
+                    <span>{sign(total)}{fmt(Math.abs(total))}</span>
+                </div>
+            ) : (
+                <div className="flex justify-between text-xs mt-0.5 pl-3" style={{ color: col(total) }}>
+                    <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ (được giảm)'}</span>
+                    <span>{sign(total)}{fmt(Math.abs(total))}</span>
+                </div>
+            );
+        }
+        return (
+            <div style={{ paddingLeft: 12, marginTop: 2 }} className={light ? undefined : 'text-xs'}>
+                {d.rows.map((r, i) => (
+                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: col(r.bet), marginTop: 2 }}>
+                        <span>🏸 {r.label}</span>
+                        <span>{sign(r.bet)}{fmt(Math.abs(r.bet))}</span>
+                    </div>
+                ))}
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: col(d.total), marginTop: 4, paddingTop: 4, borderTop: `1px dashed ${light ? '#e5e7eb' : 'var(--border)'}` }}>
+                    <span>Tổng tiền độ · {betSummaryNote(d)}</span>
+                    <span>{sign(d.total)}{fmt(Math.abs(d.total))}</span>
+                </div>
+            </div>
+        );
+    };
+
+    const pushBetRows = (payRows: any[], d: ReturnType<typeof betBreakdown>, total: number, sub?: string, solo?: boolean) => {
+        if (!total) return;
+        if (!d) {
+            payRows.push({ amount: 0, bet: total, label: total > 0 ? 'Thua độ' : 'Thắng độ (được giảm)', sub, solo });
+            return;
+        }
+        // 1 khối duy nhất: tổng bên phải, từng trận liệt kê gọn bên trong
+        payRows.push({
+            amount: 0, bet: total, label: 'Tiền độ', sub, solo,
+            detail: d.rows.map((r) => ({ label: r.label.replace(' độ', ''), value: r.bet })),
+            note: betSummaryNote(d),
+        });
+    };
 
 
     const receiptRef = useRef<HTMLDivElement>(null);
@@ -473,32 +538,54 @@ export default function AdminTransactionDetailModal({
                 if (isSessionPayment) {
                     section('CHI TIẾT THANH TOÁN');
 
-                    type PayRow = { amount: number; label: string; sub?: string; solo?: boolean; amber?: boolean; note?: string; bet?: number };
+                    type PayRow = { amount: number; label: string; sub?: string; solo?: boolean; amber?: boolean; note?: string; bet?: number; header?: boolean; detail?: { label: string; value: number }[] };
                     const payRows: PayRow[] = [];
-                    displayGuests.forEach((g: any) => {
-                        const gName = nameOf(g) ?? '?';
-                        payRows.push({ amount: g.base_amount ?? 0, label: 'Tiền sân + cầu', sub: `${gName} (đi cùng)` });
-                        lateFeeOf(g).items.forEach((it) =>
-                            payRows.push({ amount: it.amount, label: it.label, sub: `${gName} (đi cùng)`, amber: true }),
+                    // Có người đi cùng -> chia bill theo từng người (tên + tổng riêng)
+                    const grouped = displayGuests.length > 0;
+                    const people: any[] = [
+                        {
+                            name: displayHostName ?? '?', host: true,
+                            base: displayBase, late: lateFeeOf(feeSrc).items,
+                            other: displayOtherFee, otherNote: displayOtherFeeNote,
+                            bet: displayBet, betDetail: hostBetDetail,
+                        },
+                        ...displayGuests.map((g: any) => ({
+                            name: `${nameOf(g) ?? '?'} (đi cùng)`, host: false,
+                            base: g.base_amount ?? 0, late: lateFeeOf(g).items,
+                            other: g.other_fee_amount ?? 0, otherNote: g.other_fee_note,
+                            bet: g.bet_adjustment ?? 0, betDetail: guestBetDetail(g),
+                        })),
+                    ];
+                    people.forEach((pp) => {
+                        const headerIdx = payRows.length;
+                        if (grouped) payRows.push({ amount: 0, label: pp.name, header: true, solo: pp.host });
+                        payRows.push({ amount: pp.base, label: 'Tiền sân + cầu', solo: true });
+                        pp.late.forEach((it: any) =>
+                            payRows.push({ amount: it.amount, label: it.label, solo: true, amber: true }),
                         );
-                        if ((g.other_fee_amount ?? 0) > 0)
-                            payRows.push({ amount: g.other_fee_amount, label: 'Khoản khác', sub: `${gName} (đi cùng)`, amber: true, note: g.other_fee_note });
-                        if (g.bet_adjustment)
-                            payRows.push({ amount: 0, bet: g.bet_adjustment, label: g.bet_adjustment > 0 ? 'Thua độ' : 'Thắng độ (được giảm)', sub: `${gName} (đi cùng)` });
+                        if (pp.other > 0)
+                            payRows.push({ amount: pp.other, label: 'Khoản khác', solo: true, amber: true, note: pp.otherNote });
+                        pushBetRows(payRows, pp.betDetail, pp.bet, undefined, true);
+                        if (grouped) {
+                            payRows[headerIdx].amount =
+                                pp.base + pp.late.reduce((n: number, it: any) => n + it.amount, 0) + pp.other + pp.bet;
+                        }
                     });
-                    const hostSub = displayGuests.length > 0 ? (displayHostName ?? undefined) : undefined;
-                    payRows.push({ amount: displayBase, label: 'Tiền sân + cầu', sub: hostSub, solo: true });
-                    lateFeeOf(feeSrc).items.forEach((it) =>
-                        payRows.push({ amount: it.amount, label: it.label, sub: hostSub, solo: true, amber: true }),
-                    );
-                    if (displayOtherFee > 0)
-                        payRows.push({ amount: displayOtherFee, label: 'Khoản khác', sub: hostSub, solo: true, amber: true, note: displayOtherFeeNote });
-                    if (displayBet)
-                        payRows.push({ amount: 0, bet: displayBet, label: displayBet > 0 ? 'Thua độ' : 'Thắng độ (được giảm)', sub: hostSub, solo: true });
 
                     payRows.forEach((r, i) => {
+                        if (r.header) {
+                            const hh = 46;
+                            if (i > 0) dline(PAD, W - PAD, y);
+                            const hcy = y + hh / 2;
+                            icon(r.solo ? icUser : icUsers, PAD, hcy, 18);
+                            text(r.label, PAD + 28, hcy, { size: 15, weight: 700 });
+                            text(fmt(r.amount), W - PAD, hcy, { size: 16, weight: 700, family: ROWNUM, align: 'right', color: NAVY });
+                            y += hh;
+                            return;
+                        }
                         const noteLines = splitNote(r.note);
-                        const blockH = 22 + (r.sub ? 20 : 0) + noteLines.length * 14;
+                        const detail = r.detail ?? [];
+                        const blockH = 22 + (r.sub ? 20 : 0) + detail.length * 16 + noteLines.length * 14;
                         const h = Math.max(60, blockH + 22);
                         if (i > 0) dline(PAD, W - PAD, y);
                         const cy = y + h / 2;
@@ -521,6 +608,14 @@ export default function AdminTransactionDetailModal({
                             text(r.sub, tx0 + 20, yy + 10, { size: 12, color: SOFT });
                             yy += 20;
                         }
+                        detail.forEach((d) => {
+                            text(d.label, tx0, yy + 8, { size: 12, color: SOFT });
+                            text(`${d.value > 0 ? '+' : '−'}${fmt(Math.abs(d.value))}`, W - PAD - 110, yy + 8, {
+                                size: 12, weight: 600, align: 'right',
+                                color: d.value > 0 ? '#dc2626' : '#16a34a',
+                            });
+                            yy += 16;
+                        });
                         noteLines.forEach((ln) => {
                             text(ln, tx0, yy + 7, { size: 11, italic: true, color: SOFT });
                             yy += 14;
@@ -915,13 +1010,8 @@ export default function AdminTransactionDetailModal({
                                         )}
 
                                         {displayBet !== 0 && (
-                                            <div className="flex justify-between px-4 py-2.5 text-sm">
-                                                <span className={displayBet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}>
-                                                    🏸 {displayBet > 0 ? "Thua độ" : "Thắng độ (được giảm)"}
-                                                </span>
-                                                <span className={`font-medium ${displayBet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}>
-                                                    {displayBet > 0 ? "+" : "−"}{fmt(Math.abs(displayBet))}
-                                                </span>
+                                            <div className="px-4 py-2.5">
+                                                {betRowsUi(hostBetDetail, displayBet, false)}
                                             </div>
                                         )}
 
@@ -947,12 +1037,7 @@ export default function AdminTransactionDetailModal({
                                                                 <span>Tiền sân + cầu</span>
                                                                 <span>{fmt(gBase)}</span>
                                                             </div>
-                                                            {gBet !== 0 && (
-                                                                <div className={`flex justify-between text-xs mt-0.5 pl-3 ${gBet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}>
-                                                                    <span>🏸 {gBet > 0 ? "Thua độ" : "Thắng độ (được giảm)"}</span>
-                                                                    <span>{gBet > 0 ? "+" : "−"}{fmt(Math.abs(gBet))}</span>
-                                                                </div>
-                                                            )}
+                                                            {gBet !== 0 && betRowsUi(guestBetDetail(g), gBet, false)}
                                                             {lateFeeOf(g).total > 0 && (
                                                                 <LateFeeCard reg={g} compact className="mt-1.5 ml-3" />
                                                             )}
@@ -1172,9 +1257,8 @@ export default function AdminTransactionDetailModal({
                                 )}
 
                                 {displayBet !== 0 && (
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 16px', borderTop: '1px solid #f3f4f6', fontSize: 13 }}>
-                                        <span style={{ color: displayBet > 0 ? '#dc2626' : '#16a34a' }}>🏸 {displayBet > 0 ? 'Thua độ' : 'Thắng độ (được giảm)'}</span>
-                                        <span style={{ fontWeight: 600, color: displayBet > 0 ? '#dc2626' : '#16a34a' }}>{displayBet > 0 ? '+' : '−'}{fmt(Math.abs(displayBet))}</span>
+                                    <div style={{ padding: '10px 16px', borderTop: '1px solid #f3f4f6' }}>
+                                        {betRowsUi(hostBetDetail, displayBet, true)}
                                     </div>
                                 )}
 
@@ -1199,12 +1283,7 @@ export default function AdminTransactionDetailModal({
                                                         <span>Tiền sân + cầu</span>
                                                         <span>{fmt(gBase)}</span>
                                                     </div>
-                                                    {gBet !== 0 && (
-                                                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: gBet > 0 ? '#dc2626' : '#16a34a', paddingLeft: 12, marginTop: 2 }}>
-                                                            <span>🏸 {gBet > 0 ? 'Thua độ' : 'Thắng độ (được giảm)'}</span>
-                                                            <span>{gBet > 0 ? '+' : '−'}{fmt(Math.abs(gBet))}</span>
-                                                        </div>
-                                                    )}
+                                                    {gBet !== 0 && betRowsUi(guestBetDetail(g), gBet, true)}
                                                     <LateBoxLight reg={g} indent />
                                                     {gOtherFee > 0 && (
                                                         <div style={{ paddingLeft: 12, marginTop: 4 }}>

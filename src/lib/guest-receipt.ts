@@ -533,6 +533,10 @@ export async function buildGuestReceipt({
             note?: string;
             /** dòng tiền độ: hiện dấu +/− và màu đỏ/xanh */
             bet?: number;
+            /** dòng tiêu đề của từng người khi bill có người đi cùng (amount = tổng của người đó) */
+            header?: boolean;
+            /** chi tiết từng trận độ, in gọn bên trong 1 khối "Tiền độ" */
+            detail?: { label: string; value: number }[];
         };
         const payRows: PayRow[] = [];
 
@@ -562,78 +566,75 @@ export async function buildGuestReceipt({
                 });
                 return;
             }
-            lines.forEach((l) =>
-                payRows.push({
-                    amount: 0,
-                    bet: l.won ? -l.amount : l.amount,
-                    label: `Trận ${String(l.index).padStart(2, "0")} · ${l.won ? "Thắng độ" : "Thua độ"}`,
-                    sub,
-                    solo,
-                }),
-            );
             const w = lines.filter((l) => l.won).length;
+            // 1 khối duy nhất: tổng bên phải, từng trận liệt kê gọn bên trong
             payRows.push({
                 amount: 0,
                 bet: total,
-                label: "Tổng tiền độ",
+                label: "Tiền độ",
                 sub,
                 solo,
+                detail: lines.map((l) => ({
+                    label: `Trận ${String(l.index).padStart(2, "0")} · ${l.won ? "Thắng" : "Thua"}`,
+                    value: l.won ? -l.amount : l.amount,
+                })),
                 note: `Thắng ${w} · Thua ${lines.length - w} trận${
                     total > 0 ? " → trả thêm" : " → được giảm"
                 }`,
             });
         };
 
-        guestsList.forEach((g) => {
-            payRows.push({
-                amount: g.baseAmount,
-                label: "Tiền sân + cầu",
-                sub: `${g.name} (đi cùng)`,
-            });
-            g.lateItems.forEach((it) =>
-                payRows.push({
-                    amount: it.amount,
-                    label: it.label,
-                    sub: `${g.name} (đi cùng)`,
-                    amber: true,
-                }),
+        // Có người đi cùng -> chia bill theo từng người (tên + tổng riêng), mỗi người gồm
+        // tiền sân + cầu, đánh sau 22h, khoản khác, tiền độ.
+        const grouped = guestsList.length > 0;
+        const people = [
+            {
+                id: reg.id as string,
+                name: displayName,
+                host: true,
+                base: hostBaseAmount,
+                late: hostLateItems,
+                other: hostOtherFeeAmount,
+                otherNote: hostOtherFeeNote,
+                bet: hostBet,
+            },
+            ...guestsList.map((g) => ({
+                id: g.id,
+                name: `${g.name} (đi cùng)`,
+                host: false,
+                base: g.baseAmount,
+                late: g.lateItems,
+                other: g.otherFeeAmount,
+                otherNote: g.otherFeeNote,
+                bet: g.bet,
+            })),
+        ];
+        people.forEach((pp) => {
+            const headerIdx = payRows.length;
+            if (grouped) {
+                payRows.push({ amount: 0, label: pp.name, header: true, solo: pp.host });
+            }
+            payRows.push({ amount: pp.base, label: "Tiền sân + cầu", solo: true });
+            pp.late.forEach((it) =>
+                payRows.push({ amount: it.amount, label: it.label, solo: true, amber: true }),
             );
-            if (g.otherFeeAmount > 0)
+            if (pp.other > 0)
                 payRows.push({
-                    amount: g.otherFeeAmount,
+                    amount: pp.other,
                     label: "Khoản khác",
-                    sub: `${g.name} (đi cùng)`,
+                    solo: true,
                     amber: true,
-                    note: g.otherFeeNote,
+                    note: pp.otherNote,
                 });
-            pushBetRows(g.id, g.bet, `${g.name} (đi cùng)`);
+            pushBetRows(pp.id, pp.bet, undefined, true);
+            if (grouped) {
+                payRows[headerIdx].amount =
+                    pp.base +
+                    pp.late.reduce((n, it) => n + it.amount, 0) +
+                    pp.other +
+                    pp.bet;
+            }
         });
-        const hostSub = guestsList.length > 0 ? displayName : undefined;
-        payRows.push({
-            amount: hostBaseAmount,
-            label: "Tiền sân + cầu",
-            sub: hostSub,
-            solo: true,
-        });
-        hostLateItems.forEach((it) =>
-            payRows.push({
-                amount: it.amount,
-                label: it.label,
-                sub: hostSub,
-                solo: true,
-                amber: true,
-            }),
-        );
-        if (hostOtherFeeAmount > 0)
-            payRows.push({
-                amount: hostOtherFeeAmount,
-                label: "Khoản khác",
-                sub: hostSub,
-                solo: true,
-                amber: true,
-                note: hostOtherFeeNote,
-            });
-        pushBetRows(reg.id, hostBet, hostSub, true);
 
         // dining: chỉ 1 dòng "Tiền ăn uống"
         if (isDining) {
@@ -642,14 +643,19 @@ export async function buildGuestReceipt({
         }
 
         const payLayout = payRows.map((r) => {
+            if (r.header) {
+                return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 46 };
+            }
             const noteLines = r.note
                 ? r.note
                     .split("\n")
                     .map((l) => l.trim())
                     .filter(Boolean)
                 : [];
-            const blockH = 22 + (r.sub ? 20 : 0) + noteLines.length * 14;
-            return { ...r, noteLines, blockH, h: Math.max(60, blockH + 22) };
+            const detail = r.detail ?? [];
+            const blockH =
+                22 + (r.sub ? 20 : 0) + detail.length * 16 + noteLines.length * 14;
+            return { ...r, noteLines, detail, blockH, h: Math.max(60, blockH + 22) };
         });
 
         const rowsTop = secCy + 16;
@@ -658,6 +664,20 @@ export async function buildGuestReceipt({
             if (i > 0) dline(PAD, W - PAD, py);
             const cy = py + r.h / 2;
             const top = cy - r.blockH / 2;
+
+            if (r.header) {
+                icon(r.solo ? icUser : icUsers, PAD, cy, 18);
+                text(r.label, PAD + 28, cy, { size: 15, weight: 700, color: NAVY });
+                text(formatVnd(r.amount), W - PAD, cy, {
+                    size: 16,
+                    weight: 700,
+                    family: ROWNUM,
+                    align: "right",
+                    color: NAVY,
+                });
+                py += r.h;
+                return;
+            }
 
             if (isDining) {
                 icon(icUtensils, PAD + 23, cy, 28);
@@ -681,6 +701,16 @@ export async function buildGuestReceipt({
                 text(r.sub, tx + 20, yy + 10, { size: 12, color: MUTED });
                 yy += 20;
             }
+            r.detail.forEach((d) => {
+                text(d.label, tx, yy + 8, { size: 12, color: MUTED });
+                text(`${d.value > 0 ? "+" : "−"}${formatVnd(Math.abs(d.value))}`, W - PAD - 110, yy + 8, {
+                    size: 12,
+                    weight: 600,
+                    align: "right",
+                    color: d.value > 0 ? "#dc2626" : "#16a34a",
+                });
+                yy += 16;
+            });
             r.noteLines.forEach((ln) => {
                 text(ln, tx, yy + 7, { size: 11, italic: true, color: MUTED });
                 yy += 14;

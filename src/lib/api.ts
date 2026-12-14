@@ -439,8 +439,9 @@ export type SessionBet = {
   stake_per_player: number;
   created_at: string;
   finished_at: string | null;
-  team_a: [SessionBetPerson, SessionBetPerson];
-  team_b: [SessionBetPerson, SessionBetPerson];
+  /** 2 người (2v2) hoặc 3 người (3v3) */
+  team_a: SessionBetPerson[];
+  team_b: SessionBetPerson[];
 };
 
 export type SessionBetLedgerRow = {
@@ -496,8 +497,8 @@ export type MyBetMatch = {
   stake_per_player: number;
   created_at: string;
   is_mine: boolean;
-  team_a: [string, string];
-  team_b: [string, string];
+  team_a: string[];
+  team_b: string[];
 };
 
 export const sessionBetsAdminApi = {
@@ -507,9 +508,11 @@ export const sessionBetsAdminApi = {
     sessionId: string,
     data: {
       team_a_p1: string;
-      team_a_p2: string;
+      team_a_p2?: string;
       team_b_p1: string;
-      team_b_p2: string;
+      team_b_p2?: string;
+      team_a_p3?: string;
+      team_b_p3?: string;
       stake_per_player: number;
     },
   ) => api.post(`/sessions/${sessionId}/bets`, data),
@@ -548,9 +551,11 @@ export const sessionBetsMemberApi = {
     sessionId: string,
     data: {
       team_a_p1: string;
-      team_a_p2: string;
+      team_a_p2?: string;
       team_b_p1: string;
-      team_b_p2: string;
+      team_b_p2?: string;
+      team_a_p3?: string;
+      team_b_p3?: string;
       stake_per_player: number;
       winner: "A" | "B";
     },

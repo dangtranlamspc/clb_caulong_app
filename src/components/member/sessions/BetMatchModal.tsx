@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, Loader2, Swords, Trophy, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
+import BetFormatTabs, { type BetSize } from "@/components/bet/BetFormatTabs";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import {
   sessionBetsMemberApi,
@@ -57,6 +58,9 @@ export default function BetMatchModal({
   const [a2, setA2] = useState("");
   const [b1, setB1] = useState("");
   const [b2, setB2] = useState("");
+  const [a3, setA3] = useState("");
+  const [b3, setB3] = useState("");
+  const [size, setSize] = useState<BetSize>(2);
   const [preset, setPreset] = useState<number | null>(5000);
   const [custom, setCustom] = useState("");
   const [winner, setWinner] = useState<"A" | "B" | null>(null);
@@ -97,10 +101,16 @@ export default function BetMatchModal({
     load();
   }, [load]);
 
+  // Thể thức vượt quá số người đã điểm danh -> hạ về mức tối đa chọn được
+  useEffect(() => {
+    const max = Math.min(3, Math.floor(players.length / 2));
+    if (max >= 1 && size > max) setSize(max as BetSize);
+  }, [players.length, size]);
+
   const stake = custom ? parseMoney(custom) : (preset ?? 0);
   const stakeInvalid = stake < MIN_STAKE || stake > MAX_STAKE;
   const canSubmit =
-    !!me && !!a2 && !!b1 && !!b2 && !!winner && !stakeInvalid && !busy;
+    !!me && !!b1 && (size < 2 || (!!a2 && !!b2)) && (size < 3 || (!!a3 && !!b3)) && !!winner && !stakeInvalid && !busy;
 
   const nameOf = useMemo(() => {
     const m = new Map(players.map((p) => [p.registration_id, p.full_name]));
@@ -108,7 +118,12 @@ export default function BetMatchModal({
   }, [players]);
 
   const optionsFor = (self: string) => {
-    const taken = [me, a2, b1, b2];
+    const taken = [
+      me,
+      b1,
+      ...(size >= 2 ? [a2, b2] : []),
+      ...(size >= 3 ? [a3, b3] : []),
+    ];
     return players.filter(
       (p) => p.registration_id === self || !taken.includes(p.registration_id),
     );
@@ -140,9 +155,9 @@ export default function BetMatchModal({
     try {
       await sessionBetsMemberApi.createMatch(sessionId, {
         team_a_p1: me,
-        team_a_p2: a2,
         team_b_p1: b1,
-        team_b_p2: b2,
+        ...(size >= 2 ? { team_a_p2: a2, team_b_p2: b2 } : {}),
+        ...(size === 3 ? { team_a_p3: a3, team_b_p3: b3 } : {}),
         stake_per_player: stake,
         winner,
       });
@@ -150,6 +165,8 @@ export default function BetMatchModal({
       setA2("");
       setB1("");
       setB2("");
+      setA3("");
+      setB3("");
       setWinner(null);
       await load();
     } catch (e: any) {
@@ -211,12 +228,17 @@ export default function BetMatchModal({
             <div className="flex justify-center py-12 text-[var(--text-faint)]">
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
-          ) : players.length < 4 ? (
+          ) : players.length < 2 ? (
             <p className="rounded-xl border border-dashed border-[var(--border)] px-4 py-8 text-center text-xs text-[var(--text-muted)]">
-              Chưa đủ 4 người đã điểm danh trong buổi để tạo trận.
+              Chưa đủ người đã điểm danh trong buổi để tạo trận (tối thiểu 2).
             </p>
           ) : (
             <>
+              <div>
+                <p className="mb-2 text-sm font-semibold text-[var(--text)]">Thể thức</p>
+                <BetFormatTabs value={size} onChange={setSize} available={players.length} />
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--text)]">
@@ -224,20 +246,22 @@ export default function BetMatchModal({
                   </p>
                   <div>
                     <label className="mb-1 block text-xs text-[var(--text-muted)]">
-                      Người chơi 1 (bạn)
+                      {size === 1 ? "Người chơi (bạn)" : "Người chơi 1 (bạn)"}
                     </label>
                     <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-3 py-2.5 text-sm font-semibold text-[var(--text)]">
                       {nameOf(me)}
                     </div>
                   </div>
-                  {slot("Người chơi 2", a2, setA2)}
+                  {size >= 2 && slot("Người chơi 2", a2, setA2)}
+                  {size === 3 && slot("Người chơi 3", a3, setA3)}
                 </div>
                 <div className="space-y-2">
                   <p className="text-[13px] font-bold uppercase tracking-wide text-[var(--text)]">
                     Đội B
                   </p>
-                  {slot("Người chơi 1", b1, setB1)}
-                  {slot("Người chơi 2", b2, setB2)}
+                  {slot(size === 1 ? "Người chơi" : "Người chơi 1", b1, setB1)}
+                  {size >= 2 && slot("Người chơi 2", b2, setB2)}
+                  {size === 3 && slot("Người chơi 3", b3, setB3)}
                 </div>
               </div>
 
