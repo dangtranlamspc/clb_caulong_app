@@ -4,10 +4,12 @@ import { Toaster } from "react-hot-toast";
 import { GlobalNavLoading } from "@/components/common/GlobalNavLoading";
 import { THEME_CSS, THEME_INIT_SCRIPT, ThemeProvider } from "@/lib/theme";
 import "./globals.css";
+import localFont from "next/font/local";
 
-const nunito = Nunito({
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "500", "600", "700", "800"],
+const nunito = localFont({
+  src: "../../public/fonts/Nunito-VariableFont.ttf",
+  weight: "200 1000",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
