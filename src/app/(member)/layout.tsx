@@ -455,7 +455,8 @@ export default function MemberLayout({
 
                         <div className="flex items-center gap-2 flex-shrink-0">
                             <NotificationBell />
-                            <ThemeSwitch />
+                            {/* Admin: nút gạt theme nằm trong drawer; thành viên thường không có drawer nên giữ ở header */}
+                            {!isAdmin && <ThemeSwitch />}
                         </div>
                     </div>
                 </div>

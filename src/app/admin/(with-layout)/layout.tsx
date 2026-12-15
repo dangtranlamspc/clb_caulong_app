@@ -11,7 +11,6 @@ import {
 } from "@/components/admin/AdminMenuDrawer";
 import { authApi } from "@/lib/api";
 import { AdminNotificationBell } from "@/components/admin/notifications/AdminNotificationBell";
-import { ThemeSwitch } from "@/components/common/ThemeSwitch";
 
 function BadmintonLogo({ size = 72 }: { size?: number }) {
     return (
@@ -161,7 +160,6 @@ export default function AdminLayout({
 
                         <div className="flex items-center gap-2 flex-shrink-0">
                             <AdminNotificationBell />
-                            <ThemeSwitch />
                         </div>
                     </div>
                 </div>

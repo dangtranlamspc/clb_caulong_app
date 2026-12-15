@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { authApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
+import { ThemeSwitch } from '@/components/common/ThemeSwitch';
 
 type AdminMenuChild = { href: string; label: string };
 type AdminMenuItem = {
@@ -133,7 +134,7 @@ export function AdminMenuDrawer({
                 onClick={onClose}
             />
             <div
-                className={`absolute top-0 left-0 h-full bg-[var(--bg)] shadow-2xl overflow-y-auto drawer-scroll rounded-r-3xl ${closing ? 'animate-slide-out-left' : 'animate-slide-in-left'
+                className={`absolute top-0 left-0 h-full bg-[var(--bg)] shadow-2xl overflow-y-auto drawer-scroll rounded-r-3xl flex flex-col ${closing ? 'animate-slide-out-left' : 'animate-slide-in-left'
                     }`}
                 style={{ width: 'min(85vw, 360px)' }}
             >
@@ -142,15 +143,8 @@ export function AdminMenuDrawer({
                     style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }}
                 >
                     <h2 className="font-bold text-[var(--text)] text-sm">⚙️ Khu vực quản trị</h2>
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                        <button
-                            onClick={handleLogout}
-                            title="Đăng xuất"
-                            aria-label="Đăng xuất"
-                            className="w-8 h-8 rounded-full bg-[var(--danger-soft)] text-[var(--danger)] flex items-center justify-center active:scale-95 transition-transform"
-                        >
-                            <LogOut className="w-4 h-4" />
-                        </button>
+                    <div className="flex items-center gap-2.5 flex-shrink-0">
+                        <ThemeSwitch />
                         <button
                             onClick={onClose}
                             aria-label="Đóng menu"
@@ -161,7 +155,7 @@ export function AdminMenuDrawer({
                     </div>
                 </div>
 
-                <div className="p-4 space-y-2.5">
+                <div className="p-4 space-y-2.5 flex-1">
                     {ADMIN_MENU.map(({ href, icon: Icon, label, desc, iconBg, children }, idx) => {
                         if (children) {
                             const childActive = isChildActive(children, pathname);
@@ -252,6 +246,21 @@ export function AdminMenuDrawer({
                             </div>
                         );
                     })}
+                </div>
+
+                {/* Đăng xuất: luôn nằm dưới cùng drawer */}
+                <div
+                    className="px-4 pt-2"
+                    style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}
+                >
+                    <div className="h-px bg-[var(--border-strong)] mb-3" />
+                    <button
+                        onClick={handleLogout}
+                        className="w-full rounded-2xl p-3.5 flex items-center justify-center gap-2 bg-[var(--danger-soft)] text-[var(--danger)] text-sm font-bold border border-[color-mix(in_srgb,var(--danger)_25%,transparent)] active:scale-[0.98] transition-transform"
+                    >
+                        <LogOut className="w-4 h-4" />
+                        Đăng xuất
+                    </button>
                 </div>
             </div>
 
