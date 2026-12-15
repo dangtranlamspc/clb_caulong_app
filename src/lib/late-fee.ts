@@ -14,8 +14,8 @@ export function lateFeeOf(reg: any): {
   const court = Math.max(0, Math.round(reg?.late_court_amount ?? 0));
   const shuttle = Math.max(0, Math.round(reg?.late_shuttle_amount ?? 0));
   const items: LateFeeItem[] = [];
-  if (court > 0) items.push({ label: "Đánh sau 22h", amount: court });
-  if (shuttle > 0) items.push({ label: "Cầu sau 22h", amount: shuttle });
+  if (court > 0) items.push({ label: "Tiền sân đánh thêm", amount: court });
+  if (shuttle > 0) items.push({ label: "Tiền cầu đánh thêm", amount: shuttle });
   return { court, shuttle, total: court + shuttle, items };
 }
 
@@ -92,11 +92,11 @@ export function lateBoxHtml(
     <div style="padding:${pad};${opts.indent ? "" : "border-top:1px solid #f3f4f6;"}">
       <div style="border:1px solid #ddd6fe;background:#f5f3ff;border-radius:10px;padding:8px 10px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <span style="font-size:13px;font-weight:700;color:#6d28d9;">🌙 Đánh sau 22h</span>
+          <span style="font-size:13px;font-weight:700;color:#6d28d9;">🌙 Đánh thêm</span>
           <span style="font-size:13px;font-weight:700;color:#6d28d9;">${fmtMoney(total)}</span>
         </div>
-        ${court > 0 ? row("🏸", "Tiền sân sau 22h", court) : ""}
-        ${shuttle > 0 ? row("🪶", "Tiền cầu sau 22h", shuttle) : ""}
+        ${court > 0 ? row("🏸", "Tiền sân đánh thêm", court) : ""}
+        ${shuttle > 0 ? row("🪶", "Tiền cầu đánh thêm", shuttle) : ""}
       </div>
     </div>`;
 }

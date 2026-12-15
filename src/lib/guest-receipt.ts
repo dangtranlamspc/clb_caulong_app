@@ -535,6 +535,8 @@ export async function buildGuestReceipt({
             bet?: number;
             /** dòng tiêu đề của từng người khi bill có người đi cùng (amount = tổng của người đó) */
             header?: boolean;
+            /** dòng tổng của từng người, đặt dưới các khoản chi tiết */
+            subtotal?: boolean;
             /** chi tiết từng trận độ, in gọn bên trong 1 khối "Tiền độ" */
             detail?: { label: string; value: number }[];
         };
@@ -608,7 +610,6 @@ export async function buildGuestReceipt({
             })),
         ];
         people.forEach((pp) => {
-            const headerIdx = payRows.length;
             if (grouped) {
                 payRows.push({ amount: 0, label: pp.name, header: true, solo: pp.host });
             }
@@ -625,12 +626,20 @@ export async function buildGuestReceipt({
                     note: pp.otherNote,
                 });
             pushBetRows(pp.id, pp.bet, undefined, true);
-            if (grouped) {
-                payRows[headerIdx].amount =
-                    pp.base +
-                    pp.late.reduce((n, it) => n + it.amount, 0) +
-                    pp.other +
-                    pp.bet;
+            // Chỉ hiện dòng tổng khi người đó có thêm khoản ngoài tiền sân + cầu
+            const hasExtra = pp.late.length > 0 || pp.other > 0 || !!pp.bet;
+            if (grouped && hasExtra) {
+                // Tổng của từng người đặt dưới các khoản chi tiết
+                payRows.push({
+                    amount:
+                        pp.base +
+                        pp.late.reduce((n, it) => n + it.amount, 0) +
+                        pp.other +
+                        pp.bet,
+                    label: `Tổng của ${pp.name.replace(/\s*\(đi cùng\)$/, "")}`,
+                    subtotal: true,
+                    solo: pp.host,
+                });
             }
         });
 
@@ -643,6 +652,9 @@ export async function buildGuestReceipt({
         const payLayout = payRows.map((r) => {
             if (r.header) {
                 return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 46 };
+            }
+            if (r.subtotal) {
+                return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 58 };
             }
             const noteLines = r.note
                 ? r.note
@@ -666,8 +678,14 @@ export async function buildGuestReceipt({
             if (r.header) {
                 icon(r.solo ? icUser : icUsers, PAD, cy, 18);
                 text(r.label, PAD + 28, cy, { size: 15, weight: 700, color: NAVY });
+                py += r.h;
+                return;
+            }
+
+            if (r.subtotal) {
+                text(r.label, PAD + 28, cy, { size: 14, weight: 700, color: MUTED });
                 text(formatVnd(r.amount), W - PAD, cy, {
-                    size: 16,
+                    size: 26,
                     weight: 700,
                     family: ROWNUM,
                     align: "right",
@@ -723,7 +741,7 @@ export async function buildGuestReceipt({
                     color: betColor,
                 });
                 text(formatVnd(Math.abs(r.bet)), W - PAD, cy + 7, {
-                    size: 19,
+                    size: 16,
                     weight: 500,
                     family: ROWNUM,
                     align: "right",
@@ -731,7 +749,7 @@ export async function buildGuestReceipt({
                 });
             } else {
                 text(formatVnd(r.amount), W - PAD, cy, {
-                    size: 19,
+                    size: 16,
                     weight: 500,
                     family: ROWNUM,
                     align: "right",
@@ -745,7 +763,7 @@ export async function buildGuestReceipt({
         const totalY = py + 2;
         hline(PAD, W - PAD, totalY, "rgba(16,41,74,0.28)");
         const totalCy = totalY + 32;
-        text("Tổng cộng", PAD, totalCy, {
+        text("Tổng phải trả", PAD, totalCy, {
             size: 15,
             weight: 500,
             family: HEAD,

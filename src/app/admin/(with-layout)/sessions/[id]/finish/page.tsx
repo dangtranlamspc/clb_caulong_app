@@ -703,7 +703,7 @@ export default function SessionFinishPage() {
   const handleSubmit = async () => {
     if (!id) return;
     if (lateCourtFee + lateShuttleFee > 0 && totalLate <= 0) {
-      toast.error("Đã nhập chi phí sau 22h nhưng chưa bấm nút 🌙 ở người nào để chia");
+      toast.error("Đã nhập chi phí đánh thêm nhưng chưa bấm nút 🌙 ở người nào để chia");
       return;
     }
     setSubmitPhase("loading");
@@ -837,7 +837,7 @@ export default function SessionFinishPage() {
         }`}
       >
         <div className="flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
-          <Moon className="w-3 h-3" /> Sau 22h
+          <Moon className="w-3 h-3" /> Đánh thêm
           {lateOf(regId) > 0 && (
             <span className="ml-auto font-semibold text-[var(--warning)]">
               +{fmt(lateOf(regId))}
@@ -892,7 +892,7 @@ export default function SessionFinishPage() {
       <button
         type="button"
         onClick={() => toggleLateId(regId)}
-        title={active ? "Bỏ chia chi phí sau 22h" : "Chia chi phí sau 22h cho người này"}
+        title={active ? "Bỏ chia chi phí đánh thêm" : "Chia chi phí đánh thêm cho người này"}
         className={`flex-shrink-0 ${small ? "h-7 px-2" : "h-10 w-12 sm:h-8 sm:w-auto sm:px-3"} rounded-lg flex items-center justify-center gap-1.5 border-2 transition-all ${
           active
             ? "bg-indigo-600 border-indigo-600 text-white"
@@ -1226,11 +1226,11 @@ export default function SessionFinishPage() {
 
         <div className="card space-y-3">
           <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
-            🌙 Chi phí đánh sau 22h
+            🌙 Chi phí đánh thêm
           </p>
           <div>
             <label className="block text-xs text-[var(--text-muted)] mb-1">
-              Tiền sân sau 22h
+              Tiền sân đánh thêm
             </label>
             <input
               type="text"
@@ -1279,11 +1279,11 @@ export default function SessionFinishPage() {
             </div>
           </div>
           <div className="flex justify-between text-xs text-[var(--text-muted)]">
-            <span>Tiền cầu sau 22h</span>
+            <span>Tiền cầu đánh thêm</span>
             <span>{fmt(lateShuttleFee)}</span>
           </div>
           <div className="flex justify-between text-sm font-bold border-t border-[var(--border)] pt-2">
-            <span>Tổng sau 22h</span>
+            <span>Tổng tiền đánh thêm</span>
             <span>{fmt(lateCourtFee + lateShuttleFee)}</span>
           </div>
           <p className="text-xs text-[var(--text-faint)]">

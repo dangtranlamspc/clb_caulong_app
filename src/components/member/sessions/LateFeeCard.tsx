@@ -26,14 +26,14 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
     {
       key: "court",
       icon: "🏸",
-      label: "Tiền sân sau 22h",
+      label: "Tiền sân đánh thêm",
       amount: court,
       color: NIGHT,
     },
     {
       key: "shuttle",
       icon: "🪶",
-      label: "Tiền cầu sau 22h",
+      label: "Tiền cầu đánh thêm",
       amount: shuttle,
       color: SHUTTLE,
     },
@@ -54,7 +54,7 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
         </span>
         <div className="min-w-0 flex-1">
           <p className={`font-bold text-[var(--text)] ${compact ? "text-[13px]" : "text-sm"}`}>
-            Đánh sau 22h
+            Đánh thêm
           </p>
           {!compact && (
             <p className="text-[11px] text-[var(--text-faint)] leading-snug">
@@ -107,7 +107,7 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
           }}
         >
           <span className={`font-bold text-[var(--text)] ${compact ? "text-xs" : "text-[13px]"}`}>
-            Tổng sau 22h
+            Tổng tiền đánh thêm
           </span>
           <span
             className={`font-black tabular-nums ${compact ? "text-sm" : "text-base"}`}

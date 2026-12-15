@@ -25,11 +25,11 @@ function LateBoxLight({ reg, indent = false }: { reg: any; indent?: boolean }) {
         <div style={indent ? { paddingLeft: 12, marginTop: 4 } : { padding: '10px 16px', borderTop: '1px solid #f3f4f6' }}>
             <div style={{ border: '1px solid #ddd6fe', background: '#f5f3ff', borderRadius: 10, padding: '8px 10px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: '#6d28d9' }}>🌙 Đánh sau 22h</span>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: '#6d28d9' }}>🌙 Đánh thêm</span>
                     <span style={{ fontSize: 13, fontWeight: 700, color: '#6d28d9' }}>{fmt(total)}</span>
                 </div>
-                {court > 0 && line('🏸', 'Tiền sân sau 22h', court)}
-                {shuttle > 0 && line('🪶', 'Tiền cầu sau 22h', shuttle)}
+                {court > 0 && line('🏸', 'Tiền sân đánh thêm', court)}
+                {shuttle > 0 && line('🪶', 'Tiền cầu đánh thêm', shuttle)}
             </div>
         </div>
     );
@@ -538,7 +538,7 @@ export default function AdminTransactionDetailModal({
                 if (isSessionPayment) {
                     section('CHI TIẾT THANH TOÁN');
 
-                    type PayRow = { amount: number; label: string; sub?: string; solo?: boolean; amber?: boolean; note?: string; bet?: number; header?: boolean; detail?: { label: string; value: number }[] };
+                    type PayRow = { subtotal?: boolean; amount: number; label: string; sub?: string; solo?: boolean; amber?: boolean; note?: string; bet?: number; header?: boolean; detail?: { label: string; value: number }[] };
                     const payRows: PayRow[] = [];
                     // Có người đi cùng -> chia bill theo từng người (tên + tổng riêng)
                     const grouped = displayGuests.length > 0;
@@ -557,8 +557,7 @@ export default function AdminTransactionDetailModal({
                         })),
                     ];
                     people.forEach((pp) => {
-                        const headerIdx = payRows.length;
-                        if (grouped) payRows.push({ amount: 0, label: pp.name, header: true, solo: pp.host });
+                                                if (grouped) payRows.push({ amount: 0, label: pp.name, header: true, solo: pp.host });
                         payRows.push({ amount: pp.base, label: 'Tiền sân + cầu', solo: true });
                         pp.late.forEach((it: any) =>
                             payRows.push({ amount: it.amount, label: it.label, solo: true, amber: true }),
@@ -566,9 +565,14 @@ export default function AdminTransactionDetailModal({
                         if (pp.other > 0)
                             payRows.push({ amount: pp.other, label: 'Khoản khác', solo: true, amber: true, note: pp.otherNote });
                         pushBetRows(payRows, pp.betDetail, pp.bet, undefined, true);
-                        if (grouped) {
-                            payRows[headerIdx].amount =
-                                pp.base + pp.late.reduce((n: number, it: any) => n + it.amount, 0) + pp.other + pp.bet;
+                        // Chỉ hiện dòng tổng khi người đó có thêm khoản ngoài tiền sân + cầu
+                        const hasExtra = pp.late.length > 0 || pp.other > 0 || !!pp.bet;
+                        if (grouped && hasExtra) {
+                            // Tổng của từng người đặt dưới các khoản chi tiết
+                            payRows.push({
+                                subtotal: true, label: `Tổng của ${String(pp.name).replace(/\s*\(đi cùng\)$/, '')}`, solo: pp.host,
+                                amount: pp.base + pp.late.reduce((n: number, it: any) => n + it.amount, 0) + pp.other + pp.bet,
+                            });
                         }
                     });
 
@@ -579,8 +583,16 @@ export default function AdminTransactionDetailModal({
                             const hcy = y + hh / 2;
                             icon(r.solo ? icUser : icUsers, PAD, hcy, 18);
                             text(r.label, PAD + 28, hcy, { size: 15, weight: 700 });
-                            text(fmt(r.amount), W - PAD, hcy, { size: 16, weight: 700, family: ROWNUM, align: 'right', color: NAVY });
                             y += hh;
+                            return;
+                        }
+                        if (r.subtotal) {
+                            const sh = 58;
+                            dline(PAD, W - PAD, y);
+                            const scy = y + sh / 2;
+                            text(r.label, PAD + 28, scy, { size: 14, weight: 700, color: SOFT });
+                            text(fmt(r.amount), W - PAD, scy, { size: 26, weight: 700, family: ROWNUM, align: 'right', color: NAVY });
+                            y += sh;
                             return;
                         }
                         const noteLines = splitNote(r.note);
@@ -621,17 +633,17 @@ export default function AdminTransactionDetailModal({
                             // thua: "Trả thêm" / thắng: "Được giảm" + số tiền (không dùng dấu +/−)
                             const betColor = r.bet > 0 ? '#dc2626' : '#16a34a';
                             text(r.bet > 0 ? 'Trả thêm' : 'Được giảm', W - PAD, cy - 11, { size: 11, weight: 700, align: 'right', color: betColor });
-                            text(fmt(Math.abs(r.bet)), W - PAD, cy + 7, { size: 19, weight: 500, family: ROWNUM, align: 'right', color: betColor });
+                            text(fmt(Math.abs(r.bet)), W - PAD, cy + 7, { size: 16, weight: 500, family: ROWNUM, align: 'right', color: betColor });
                         } else {
                             text(fmt(r.amount), W - PAD, cy, {
-                                size: 19, weight: 500, family: ROWNUM, align: 'right',
+                                size: 16, weight: 500, family: ROWNUM, align: 'right',
                                 color: r.amber ? AMBER : NAVY,
                             });
                         }
                         y += h;
                     });
 
-                    totalRow('Tổng đã trả', fmt(displayTotal));
+                    totalRow('Tổng phải trả', fmt(displayTotal));
                 }
 
                 else if (isShirtOrder && shirtItems.length > 0) {
