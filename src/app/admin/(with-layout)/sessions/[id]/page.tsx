@@ -1173,6 +1173,7 @@ export default function SessionDetailPage() {
         reg,
         session,
         hostName,
+        payerName: payerOf(reg) ? nameOfReg(payerOf(reg)) : undefined,
         groupedGuests,
         betLines,
       });

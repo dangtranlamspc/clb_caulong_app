@@ -623,6 +623,8 @@ export const rankingsAdminApi = {
 export const walletAdminApi = {
   getSummary: () => api.get("/wallet/admin/summary"),
   listMembers: (params?: any) => api.get("/wallet/admin/members", { params }),
+  getMemberWallet: (userId: string) =>
+    api.get(`/wallet/admin/users/${userId}`),
   getMemberTransactions: (userId: string, params?: any) =>
     api.get(`/wallet/admin/users/${userId}/transactions`, { params }),
   manualTopup: (userId: string, amount: number, note?: string) =>
@@ -1279,4 +1281,3 @@ export const diningAdminApi = {
 
 
 // Hàm send() theo thời gian thực đang tự động chuyển sang sử dụng REST API. Cơ chế này sẽ bị loại bỏ trong tương lai. Vui lòng sử dụng trực tiếp httpSend() để gửi dữ liệu qua REST.
-

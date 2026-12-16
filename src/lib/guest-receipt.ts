@@ -18,6 +18,8 @@ interface BuildArgs {
     reg: any;
     session: any;
     hostName?: string;
+    /** tên người thanh toán hộ (nếu có) */
+    payerName?: string;
     groupedGuests?: any[];
     /** "session" (mặc định): buổi đánh. "dining": buổi ăn uống. */
     variant?: "session" | "dining";
@@ -28,6 +30,7 @@ export async function buildGuestReceipt({
     reg,
     session,
     hostName,
+    payerName,
     groupedGuests,
     variant = "session",
     betLines,
@@ -130,6 +133,7 @@ export async function buildGuestReceipt({
         clock: `<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>`,
         users: `<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5"/><path d="M16 5a3.2 3.2 0 0 1 0 6M18 14.8c1.8.7 3 2.3 3 5.2"/>`,
         card: `<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/>`,
+        wallet: `<path d="M20 8V6a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H5a2 2 0 0 1-2-2V7"/><path d="M16 14h.01"/>`,
         bank: `<path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>`,
         chat: `<path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.5A8 8 0 1 1 21 12z"/>`,
         copy: `<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>`,
@@ -145,6 +149,7 @@ export async function buildGuestReceipt({
         icBank,
         icChat,
         icCopy,
+        icWallet,
         icUtensils,
         icCourt,
         qrImg,
@@ -159,6 +164,7 @@ export async function buildGuestReceipt({
         svgImg(P.bank, ICON, 22),
         svgImg(P.chat, ICON, 22),
         svgImg(P.copy, "#2563eb", 16),
+        svgImg(P.wallet, ICON, 22),
         svgImg(P.utensils, ICON, 28),
         svgImg(
             // icon sân (xanh) như mẫu
@@ -445,18 +451,40 @@ export async function buildGuestReceipt({
             align: "center",
         });
 
-        // ── badge: phương thức ──
-        const isBank = reg.payment_method === "bank_transfer";
-        const chipTxt = isDining
-            ? isBank
-                ? "Chuyển khoản"
-                : "Tiền mặt"
-            : `Chuyển khoản${isGroupedGuest ? " (tự thanh toán)" : ""}`;
+        // ── badge: phương thức (khớp với badge ở danh sách trong chi tiết buổi) ──
+        const getMethodChip = () => {
+            const method: string = reg.payment_method;
+            if (isDining)
+                return method === "bank_transfer"
+                    ? { label: "Chuyển khoản", img: icBank }
+                    : { label: "Tiền mặt", img: icCard };
+            if (method === "cash") return { label: "Tiền mặt", img: icCard };
+            if (method !== "bank_transfer") {
+                if (payerName)
+                    return { label: `${payerName} thanh toán hộ`, img: icWallet };
+                if (method?.startsWith("wallet")) {
+                    const pending = method === "wallet_pending_confirm";
+                    let label = "Ví BNB";
+                    if (isGroupedGuest) {
+                        if (pending) label = `Chờ ${hostName ?? "host"} quyết định`;
+                        else if (method === "wallet_grouped")
+                            label = `Ví BNB của ${hostName ?? "host"}`;
+                        else label = `Ví BNB của ${displayName}`;
+                    } else if (pending) label = "Ví BNB (chờ xác nhận)";
+                    return { label, img: icWallet };
+                }
+            }
+            return {
+                label: `Chuyển khoản${isGroupedGuest ? " (tự thanh toán)" : ""}`,
+                img: icBank,
+            };
+        };
+        const { label: chipTxt, img: chipIcon } = getMethodChip();
         const chipW = measure(chipTxt, { size: 12, weight: 500 }) + 52;
         const chipY = 200;
         const chipX = W / 2 - chipW / 2;
         fillRR(chipX, chipY, chipW, 26, 13, "rgba(205,218,236,0.75)");
-        icon(isDining && !isBank ? icCard : icBank, chipX + 12, chipY + 13, 15);
+        icon(chipIcon, chipX + 12, chipY + 13, 15);
         text(chipTxt, chipX + 34, chipY + 13, {
             size: 12,
             weight: 500,

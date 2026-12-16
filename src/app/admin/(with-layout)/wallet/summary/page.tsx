@@ -28,6 +28,9 @@ import {
   Send,
   ArrowLeftRight,
   Info,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  AlertCircle,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
@@ -582,8 +585,8 @@ function PayOnBehalfSheet({
                 onChange={(e) => setAmountDisplay(formatThousands(e.target.value, false))}
                 placeholder="0"
                 className={`w-full pl-3 pr-8 py-2.5 text-base sm:text-sm font-semibold rounded-xl border bg-[var(--surface)] text-[var(--text)] focus:outline-none focus:ring-2 ${notEnough
-                    ? "border-[var(--danger)] focus:ring-red-100"
-                    : "border-[var(--border)] focus:border-[var(--purple)] focus:ring-[color-mix(in_srgb,var(--purple)_25%,transparent)]"
+                  ? "border-[var(--danger)] focus:ring-red-100"
+                  : "border-[var(--border)] focus:border-[var(--purple)] focus:ring-[color-mix(in_srgb,var(--purple)_25%,transparent)]"
                   }`}
               />
               <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-[var(--text-faint)]">đ</span>
@@ -1034,6 +1037,11 @@ function MemberPanel({
   const [submitting, setSubmitting] = useState(false);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [loadingTx, setLoadingTx] = useState(true);
+  const [walletStats, setWalletStats] = useState<{
+    total_topup: number;
+    total_spent: number;
+    debt: number;
+  } | null>(null);
 
   const [selectedTxIds, setSelectedTxIds] = useState<Set<string>>(new Set());
   const [deleting, setDeleting] = useState(false);
@@ -1098,6 +1106,11 @@ function MemberPanel({
     } finally {
       setLoadingTx(false);
     }
+    // Tổng nạp / tổng chi / công nợ: lỗi thì giữ số cũ, không chặn danh sách giao dịch
+    try {
+      const { data: w } = await walletAdminApi.getMemberWallet(member.id);
+      if (w?.summary) setWalletStats(w.summary);
+    } catch { }
   }, [member.id, onTransactionsLoaded]);
 
   useEffect(() => {
@@ -1685,6 +1698,57 @@ function MemberPanel({
         >
           {fmt(member.balance)}
         </p>
+
+        <div className="grid grid-cols-3 gap-2 mt-3">
+          {[
+            {
+              label: "Tổng nạp",
+              value: walletStats?.total_topup,
+              Icon: ArrowDownToLine,
+              cls: "bg-[var(--success-soft)] text-[var(--success)]",
+              valueCls: "text-[var(--text)]",
+            },
+            {
+              label: "Tổng chi",
+              value: walletStats?.total_spent,
+              Icon: ArrowUpFromLine,
+              cls: "bg-[var(--danger-soft)] text-[var(--danger)]",
+              valueCls: "text-[var(--text)]",
+            },
+            {
+              label: "Công nợ",
+              value: walletStats?.debt,
+              Icon: AlertCircle,
+              cls:
+                (walletStats?.debt ?? 0) > 0
+                  ? "bg-[var(--danger-soft)] text-[var(--danger)]"
+                  : "bg-[var(--surface-muted)] text-[var(--text-faint)]",
+              valueCls:
+                (walletStats?.debt ?? 0) > 0
+                  ? "text-[var(--danger)]"
+                  : "text-[var(--text)]",
+            },
+          ].map(({ label, value, Icon, cls, valueCls }) => (
+            <div
+              key={label}
+              className="rounded-xl bg-[var(--surface-muted)] px-2.5 py-2 min-w-0"
+            >
+              <div className="flex items-center gap-1.5 mb-1">
+                <span
+                  className={`w-5 h-5 rounded-md flex items-center justify-center flex-shrink-0 ${cls}`}
+                >
+                  <Icon className="w-3 h-3" />
+                </span>
+                <span className="text-[10px] sm:text-[11px] text-[var(--text-faint)] truncate">
+                  {label}
+                </span>
+              </div>
+              <p className={`text-xs sm:text-sm font-bold truncate ${valueCls}`}>
+                {value == null ? "—" : fmt(value)}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="border-b border-[var(--border)] flex-shrink-0">
@@ -2509,6 +2573,8 @@ export default function WalletAdminSummaryPage() {
 
   const [panelMember, setPanelMember] = useState<any | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
+  // Modal chi tiết giao dịch đang mở -> trên mobile, modal ví lùi ra sau (thu nhỏ) kiểu iOS
+  const [txSheetVisible, setTxSheetVisible] = useState(false);
 
   const [selectedTx, setSelectedTx] = useState<any>(null);
 
@@ -3116,11 +3182,13 @@ export default function WalletAdminSummaryPage() {
                 <div
                   ref={panelRef}
                   className={`pointer-events-auto bg-[var(--surface)] shadow-xl overflow-hidden flex flex-col transform-gpu overscroll-contain
-          transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform
-          w-full h-[85dvh] max-h-[85dvh] rounded-t-2xl
-          lg:w-[480px] lg:h-[85vh] lg:max-h-[720px] lg:rounded-2xl
+          transition-[transform,opacity,filter] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] will-change-transform
+          w-full h-[85dvh] max-h-[85dvh] rounded-t-2xl origin-top
+          lg:w-[480px] lg:h-[85vh] lg:max-h-[720px] lg:rounded-2xl lg:origin-center
           ${panelOpen
-                      ? "translate-y-0 opacity-100 lg:scale-100"
+                      ? txSheetVisible
+                        ? "translate-y-0 opacity-100 max-lg:scale-[0.93] max-lg:brightness-[0.85] lg:scale-100"
+                        : "translate-y-0 opacity-100 lg:scale-100"
                       : "translate-y-full opacity-0 lg:translate-y-0 lg:scale-95"
                     }`}
                 >
@@ -3153,6 +3221,7 @@ export default function WalletAdminSummaryPage() {
             <AdminTransactionDetailModal
               tx={selectedTx}
               onClose={() => setSelectedTx(null)}
+              onVisibleChange={setTxSheetVisible}
               transactions={memberTransactions}
               onDeleted={() => {
                 fetchMembers();
