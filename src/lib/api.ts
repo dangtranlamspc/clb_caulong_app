@@ -623,6 +623,12 @@ export const rankingsAdminApi = {
 export const walletAdminApi = {
   getSummary: () => api.get("/wallet/admin/summary"),
   listMembers: (params?: any) => api.get("/wallet/admin/members", { params }),
+  getMemberTopups: (userId: string) =>
+    api.get(`/wallet/admin/users/${userId}/topups`),
+  getTopupTotals: (params?: any) =>
+    api.get("/wallet/admin/topup-totals", { params }),
+  exportMemberReport: (userId: string) =>
+    api.get(`/wallet/admin/users/${userId}/export`, { responseType: "blob" }),
   getMemberWallet: (userId: string) =>
     api.get(`/wallet/admin/users/${userId}`),
   getMemberTransactions: (userId: string, params?: any) =>

@@ -1084,6 +1084,7 @@ function MemberPanel({
 
   const receiptRef = useRef<HTMLDivElement>(null);
   const [sharing, setSharing] = useState<null | "all" | "selected">(null);
+  const [exportingExcel, setExportingExcel] = useState(false);
   const [receiptTxs, setReceiptTxs] = useState<any[] | null>(null);
   const receiptList = receiptTxs ?? transactions; // null = chia sẻ tất cả
 
@@ -1163,6 +1164,39 @@ function MemberPanel({
     });
   };
 
+
+  const handleExportExcel = async () => {
+    if (exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      const { data } = await walletAdminApi.exportMemberReport(member.id);
+      const blob = new Blob([data], {
+        type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      });
+      const url = URL.createObjectURL(blob);
+      const slug =
+        String(member.full_name ?? "thanh-vien")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/đ/g, "d")
+          .replace(/Đ/g, "D")
+          .replace(/[^a-zA-Z0-9]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .toLowerCase() || "thanh-vien";
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bao-cao-vi-${slug}-${format(new Date(), "yyyy-MM-dd")}.xlsx`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast.success("Đã xuất báo cáo Excel");
+    } catch (err: any) {
+      toast.error("Xuất báo cáo thất bại");
+    } finally {
+      setExportingExcel(false);
+    }
+  };
 
   const handleShareImage = async (kind: "all" | "selected") => {
     if (sharing) return;
@@ -1669,6 +1703,19 @@ function MemberPanel({
           </div>
         </div>
         <div className="flex items-center gap-1.5 flex-shrink-0">
+          <button
+            onClick={handleExportExcel}
+            disabled={exportingExcel}
+            className="flex items-center gap-1.5 px-3 h-7 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-transform duration-150 active:scale-95 disabled:opacity-50"
+            title="Xuất báo cáo Excel chi tiết ví"
+          >
+            {exportingExcel ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Download className="w-3.5 h-3.5" />
+            )}
+            <span className="hidden sm:inline">Excel</span>
+          </button>
           <button
             onClick={() => handleShareImage("all")}
             disabled={!!sharing}
@@ -2282,6 +2329,405 @@ function StatMembersModal({
   );
 }
 
+function MemberTopupsModal({
+  member,
+  onClose,
+  isMobile,
+}: {
+  member: any;
+  onClose: () => void;
+  isMobile: boolean;
+}) {
+  const [visible, setVisible] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<any[]>([]);
+  const [summary, setSummary] = useState<any>(null);
+
+  useEffect(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)));
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    walletAdminApi
+      .getMemberTopups(member.id)
+      .then(({ data }) => {
+        if (cancelled) return;
+        setItems(data.data ?? []);
+        setSummary(data.summary ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Không tải được các lần nạp");
+      })
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [member.id]);
+
+  const handleClose = () => {
+    setVisible(false);
+    setTimeout(onClose, isMobile ? 320 : 200);
+  };
+
+  return (
+    <div
+      className={`fixed inset-0 z-[10000] flex justify-center ${isMobile ? "items-end" : "items-center p-4"}`}
+      style={{
+        background: visible ? "var(--overlay)" : "rgba(0,0,0,0)",
+        backdropFilter: !isMobile && visible ? "blur(2px)" : "none",
+        transition: isMobile ? "background 320ms ease-out" : "background .2s ease",
+      }}
+      onClick={handleClose}
+    >
+      <div
+        className={`w-full bg-[var(--surface)] shadow-xl overflow-hidden relative flex flex-col ${isMobile ? "rounded-t-2xl" : "max-w-md rounded-2xl"}`}
+        style={
+          isMobile
+            ? {
+              height: "82dvh",
+              maxHeight: "82dvh",
+              transform: visible ? "translateY(0)" : "translateY(100%)",
+              transition: "transform 380ms cubic-bezier(0.32,0.72,0,1)",
+              willChange: "transform",
+            }
+            : {
+              height: "80vh",
+              maxHeight: 640,
+              transform: visible ? "scale(1) translateY(0)" : "scale(0.95) translateY(12px)",
+              opacity: visible ? 1 : 0,
+              transition: "transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease",
+            }
+        }
+        onClick={(e) => e.stopPropagation()}
+      >
+        {isMobile && (
+          <div className="flex justify-center pt-2 pb-1 flex-shrink-0">
+            <span className="w-10 h-1 rounded-full bg-[var(--border-strong)]" />
+          </div>
+        )}
+        <button
+          onClick={handleClose}
+          className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-[var(--surface-muted)] hover:bg-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)] shadow-sm"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        <div className="flex-shrink-0 px-5 pt-4 pb-3 border-b border-[var(--border)]">
+          <div className="flex items-center gap-3 pr-8">
+            <div className="w-11 h-11 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-base font-bold text-white flex-shrink-0 overflow-hidden">
+              {member.avatar_url ? (
+                <img src={member.avatar_url} alt={member.full_name} className="w-full h-full object-cover" />
+              ) : (
+                member.full_name?.[0]
+              )}
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-[var(--text)] truncate">{member.full_name}</h2>
+              <p className="text-xs text-[var(--text-faint)] truncate">
+                Lịch sử nạp tiền{member.phone ? ` · ${member.phone}` : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 mt-3">
+            {[
+              { label: "Tổng đã nạp", value: summary?.total_topup, cls: "text-[var(--success)]" },
+              { label: "Tự nạp", value: summary?.self_topup, cls: "text-[var(--text)]" },
+              { label: "Admin nạp giúp", value: summary?.admin_topup, cls: "text-[var(--text)]" },
+            ].map((k) => (
+              <div key={k.label} className="rounded-xl bg-[var(--surface-muted)] px-2.5 py-2 min-w-0">
+                <p className="text-[10px] sm:text-[11px] text-[var(--text-faint)] truncate">{k.label}</p>
+                <p className={`text-xs sm:text-sm font-bold truncate ${k.cls}`}>
+                  {k.value == null ? "—" : fmt(k.value)}
+                </p>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-[var(--text-faint)] mt-2">
+            {summary?.topup_count ?? 0} lần nạp
+          </p>
+        </div>
+
+        <div className="flex-1 min-h-0 overflow-y-auto" style={{ overscrollBehavior: "contain" }}>
+          {loading ? (
+            <div className="px-5 py-4 space-y-2">
+              {[...Array(5)].map((_, i) => (
+                <div key={i} className="h-16 bg-[var(--surface-muted)] rounded-xl animate-pulse" />
+              ))}
+            </div>
+          ) : items.length === 0 ? (
+            <div className="px-5 py-16 text-center text-[var(--text-faint)] text-sm">
+              Chưa có lần nạp nào
+            </div>
+          ) : (
+            <div className="px-3 py-3 space-y-1">
+              {items.map((t) => (
+                <div
+                  key={t.id}
+                  className="flex items-start gap-3 px-3 py-3 rounded-xl hover:bg-[var(--surface-hover)] transition-colors"
+                >
+                  <span className="w-9 h-9 rounded-full bg-[var(--success-soft)] text-[var(--success)] flex items-center justify-center flex-shrink-0">
+                    <ArrowDownToLine className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-semibold text-[var(--text)] truncate">
+                        {t.title || "Nạp tiền"}
+                      </p>
+                      <span
+                        className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${t.source === "self"
+                          ? "bg-[var(--success-soft)] text-[var(--success)]"
+                          : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
+                          }`}
+                      >
+                        {t.source === "self" ? "Tự nạp" : "Admin nạp giúp"}
+                      </span>
+                    </div>
+                    {t.description ? (
+                      <p className="text-[11px] text-[var(--text-faint)] mt-0.5 break-words">
+                        {t.description}
+                      </p>
+                    ) : null}
+                    <p className="text-[11px] text-[var(--text-faint)] mt-0.5">
+                      {format(new Date(t.created_at), "HH:mm dd/MM/yyyy")}
+                      {t.by_name
+                        ? ` · ${t.source === "self" ? "Duyệt bởi" : "Nạp bởi"} ${t.by_name}`
+                        : ""}
+                    </p>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-sm font-bold text-[var(--success)] whitespace-nowrap">
+                      +{fmt(t.amount)}
+                    </p>
+                    <p className="text-[10px] text-[var(--text-faint)] whitespace-nowrap">
+                      Sau nạp: {fmt(t.balance_after)}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function TopupTotalsModal({ onClose }: { onClose: () => void }) {
+  const [visible, setVisible] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [rows, setRows] = useState<any[]>([]);
+  const [meta, setMeta] = useState<any>({ total: 0, total_pages: 0 });
+  const [summary, setSummary] = useState<any>(null);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [debounced, setDebounced] = useState("");
+  const [detailMember, setDetailMember] = useState<any | null>(null);
+  const [isMobile] = useState(
+    () => typeof window !== "undefined" && !window.matchMedia("(min-width: 640px)").matches,
+  );
+  const perPage = 10;
+
+  useEffect(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)));
+  }, []);
+
+  const handleClose = () => {
+    setVisible(false);
+    setTimeout(onClose, 200);
+  };
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebounced(search.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    walletAdminApi
+      .getTopupTotals({ search: debounced || undefined, page, limit: perPage })
+      .then(({ data }) => {
+        if (cancelled) return;
+        setRows(data.data ?? []);
+        setMeta(data.meta ?? {});
+        setSummary(data.summary ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) toast.error("Không tải được danh sách tổng nạp");
+      })
+      .finally(() => !cancelled && setLoading(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [debounced, page]);
+
+  const totalPages = meta.total_pages ?? 0;
+
+  return (
+    <>
+      <div
+        className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+        style={{
+          background: visible ? "var(--overlay)" : "rgba(0,0,0,0)",
+          backdropFilter: visible ? "blur(2px)" : "none",
+          transition: "background .2s ease, backdrop-filter .2s ease",
+        }}
+        onClick={handleClose}
+      >
+        <div
+          className="w-full max-w-lg bg-[var(--surface)] rounded-2xl shadow-xl h-[80vh] sm:h-[85vh] overflow-hidden relative flex flex-col"
+          style={
+            isMobile && detailMember
+              ? {
+                // Mobile: modal lùi ra sau (thu nhỏ) khi mở chi tiết, kiểu iOS
+                transform: "scale(0.93)",
+                transformOrigin: "top center",
+                filter: "brightness(0.85)",
+                transition: "transform 380ms cubic-bezier(0.32,0.72,0,1), filter 380ms ease",
+              }
+              : {
+                transform: visible ? "scale(1) translateY(0)" : "scale(0.95) translateY(12px)",
+                opacity: visible ? 1 : 0,
+                filter: "none",
+                transition: "transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease, filter 380ms ease",
+              }
+          }
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            onClick={handleClose}
+            className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-[var(--surface-muted)] hover:bg-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)] shadow-sm"
+          >
+            <X className="w-4 h-4" />
+          </button>
+
+          <div className="flex-shrink-0 px-5 pt-5 pb-3 border-b border-[var(--border)]">
+            <h2 className="text-lg font-bold text-[var(--text)] pr-8">Tổng nạp</h2>
+            <p className="text-xs text-[var(--text-faint)] mt-0.5">
+              Tổng tiền đã nạp của từng thành viên từ trước đến nay
+            </p>
+
+            <div className="grid grid-cols-3 gap-2 mt-3">
+              {[
+                { label: "Tổng đã nạp", value: summary?.total_topup, cls: "text-[var(--success)]" },
+                { label: "Tự nạp", value: summary?.self_topup, cls: "text-[var(--text)]" },
+                { label: "Admin nạp giúp", value: summary?.admin_topup, cls: "text-[var(--text)]" },
+              ].map((k) => (
+                <div key={k.label} className="rounded-xl bg-[var(--surface-muted)] px-2.5 py-2 min-w-0">
+                  <p className="text-[10px] sm:text-[11px] text-[var(--text-faint)] truncate">{k.label}</p>
+                  <p className={`text-xs sm:text-sm font-bold truncate ${k.cls}`}>
+                    {k.value == null ? "—" : fmt(k.value)}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div className="relative mt-3">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-faint)]" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm kiếm thành viên..."
+                className="w-full pl-8 pr-3 py-2 text-sm bg-[var(--surface-muted)] border border-[var(--border)] rounded-lg focus:outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_25%,transparent)]"
+              />
+            </div>
+            <p className="text-xs text-[var(--text-faint)] mt-2">
+              {meta.total ?? 0} thành viên đã nạp
+            </p>
+          </div>
+
+          <div className="flex-1 min-h-0 overflow-y-auto">
+            {loading ? (
+              <div className="px-5 py-4 space-y-2">
+                {[...Array(6)].map((_, i) => (
+                  <div key={i} className="h-14 bg-[var(--surface-muted)] rounded-xl animate-pulse" />
+                ))}
+              </div>
+            ) : rows.length === 0 ? (
+              <div className="px-5 py-16 text-center text-[var(--text-faint)] text-sm">
+                Chưa có thành viên nào nạp tiền
+              </div>
+            ) : (
+              <div className="px-3 py-3 space-y-1">
+                {rows.map((m, i) => (
+                  <button
+                    key={m.id}
+                    onClick={() => setDetailMember(m)}
+                    className="w-full flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-[var(--surface-hover)] active:bg-[var(--surface-muted)] transition-colors text-left"
+                  >
+                    <span className="w-5 text-center text-xs font-semibold text-[var(--text-faint)] flex-shrink-0">
+                      {(page - 1) * perPage + i + 1}
+                    </span>
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-sm font-bold text-white flex-shrink-0 overflow-hidden">
+                      {m.avatar_url ? (
+                        <img src={m.avatar_url} alt={m.full_name} className="w-full h-full object-cover" />
+                      ) : (
+                        m.full_name[0]
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-semibold text-[var(--text)] truncate text-sm">{m.full_name}</p>
+                      <p className="text-[11px] text-[var(--text-faint)] truncate">
+                        Tự nạp {fmt(m.self_topup)}
+                        {m.admin_topup > 0 ? ` · Admin nạp ${fmt(m.admin_topup)}` : ""}
+                      </p>
+                      <p className="text-[11px] text-[var(--text-faint)]">
+                        {m.topup_count} lần
+                        {m.last_topup_at
+                          ? ` · gần nhất ${format(new Date(m.last_topup_at), "dd/MM/yyyy")}`
+                          : ""}
+                      </p>
+                    </div>
+                    <span className="text-sm font-bold whitespace-nowrap text-[var(--success)]">
+                      {fmt(m.total_topup)}
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-[var(--text-faint)] flex-shrink-0" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex-shrink-0 flex items-center justify-center gap-1 px-5 py-3 border-t border-[var(--border)]">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="w-7 h-7 rounded-md border border-[var(--border)] flex items-center justify-center disabled:opacity-40 hover:bg-[var(--surface-hover)]"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <span className="text-xs text-[var(--text-muted)] px-2">
+                {page} / {totalPages}
+              </span>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="w-7 h-7 rounded-md border border-[var(--border)] flex items-center justify-center disabled:opacity-40 hover:bg-[var(--surface-hover)]"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {detailMember && (
+        <MemberTopupsModal
+          member={detailMember}
+          isMobile={isMobile}
+          onClose={() => setDetailMember(null)}
+        />
+      )}
+    </>
+  );
+}
+
 function TopupRequestsModal({
   onClose,
   onProcessed,
@@ -2583,6 +3029,7 @@ export default function WalletAdminSummaryPage() {
 
   const [pendingTopupCount, setPendingTopupCount] = useState(0);
   const [showTopupModal, setShowTopupModal] = useState(false);
+  const [showTopupTotals, setShowTopupTotals] = useState(false);
 
   const [remindingId, setRemindingId] = useState<string | null>(null);
 
@@ -2841,7 +3288,7 @@ export default function WalletAdminSummaryPage() {
           <Wallet className="w-5 h-5 text-[var(--primary)]" />
           <span className="font-bold text-[var(--text)] text-base sm:text-lg">Ví BNB</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-end">
           <button
             onClick={() => setShowTopupModal(true)}
             className="relative flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--border)] text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
@@ -2853,6 +3300,13 @@ export default function WalletAdminSummaryPage() {
                 {pendingTopupCount > 99 ? "99+" : pendingTopupCount}
               </span>
             )}
+          </button>
+          <button
+            onClick={() => setShowTopupTotals(true)}
+            className="order-first flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--border)] text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
+          >
+            <ArrowDownToLine className="w-4 h-4 text-[var(--success)]" />
+            <span>Tổng nạp</span>
           </button>
           <button
             onClick={handleExportReport}
@@ -3237,6 +3691,10 @@ export default function WalletAdminSummaryPage() {
               onClose={() => setStatModal(null)}
               onSelectMember={(m) => setSelectedMember(m)}
             />
+          )}
+
+          {showTopupTotals && (
+            <TopupTotalsModal onClose={() => setShowTopupTotals(false)} />
           )}
 
           {showTopupModal && (
