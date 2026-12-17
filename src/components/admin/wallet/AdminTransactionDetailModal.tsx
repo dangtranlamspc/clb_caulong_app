@@ -10,6 +10,7 @@ import toast from 'react-hot-toast';
 import ReceiptPreviewModal from '@/components/admin/shared/ReceiptPreviewModal';
 import { drawReceiptBackground, ensureReceiptFonts } from '@/lib/receipt-canvas';
 import { normalizeFee, lateFeeOf } from '@/lib/late-fee';
+import { useScrollReveal } from '@/hooks/useScrollReveal';
 import LateFeeCard from '@/components/member/sessions/LateFeeCard';
 
 function LateBoxLight({ reg, indent = false }: { reg: any; indent?: boolean }) {
@@ -77,6 +78,7 @@ export default function AdminTransactionDetailModal({
 
     const [detail, setDetail] = useState<any>(null);
     const [loadingDetail, setLoadingDetail] = useState(false);
+    const scroll = useScrollReveal<HTMLDivElement>();
     const [visible, setVisible] = useState(false);
     // Mobile (<1024px): hiển thị dạng bottom sheet chồng lên modal bên dưới kiểu iOS
     const [isMobile] = useState(
@@ -220,7 +222,7 @@ export default function AdminTransactionDetailModal({
     const guestBetDetail = (g: any) =>
         betBreakdown(pickBetLines(betMaps, g.id, nameOf(g)), g.bet_adjustment ?? 0);
 
-    const betRowsUi = (d: ReturnType<typeof betBreakdown>, total: number, light: boolean) => {
+    const betRowsUi = (d: ReturnType<typeof betBreakdown>, total: number, light: boolean, indent = true) => {
         const col = (v: number) => (v > 0 ? (light ? '#dc2626' : 'var(--danger)') : (light ? '#16a34a' : 'var(--success)'));
         const word = (v: number) => `${v > 0 ? 'Trả thêm' : 'Được giảm'} ${fmt(Math.abs(v))}`;
         if (!d) {
@@ -230,14 +232,14 @@ export default function AdminTransactionDetailModal({
                     <span>{word(total)}</span>
                 </div>
             ) : (
-                <div className="flex justify-between text-xs mt-0.5 pl-3" style={{ color: col(total) }}>
+                <div className={`flex justify-between text-xs mt-0.5 ${indent ? 'pl-3' : ''}`} style={{ color: col(total) }}>
                     <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ'}</span>
                     <span>{word(total)}</span>
                 </div>
             );
         }
         return (
-            <div style={{ paddingLeft: 12, marginTop: 2 }} className={light ? undefined : 'text-xs'}>
+            <div style={{ paddingLeft: indent ? 12 : 0, marginTop: 2 }} className={light ? undefined : 'text-xs'}>
                 {d.rows.map((r, i) => (
                     <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: col(r.bet), marginTop: 2 }}>
                         <span>🏸 {r.label}</span>
@@ -895,15 +897,6 @@ export default function AdminTransactionDetailModal({
                             <span className="w-10 h-1 rounded-full bg-[var(--border-strong)]" />
                         </div>
                     )}
-                    <style jsx>{`
-                    .hide-scrollbar {
-                        scrollbar-width: none;
-                        -ms-overflow-style: none;
-                    }
-                    .hide-scrollbar::-webkit-scrollbar {
-                        display: none;
-                    }
-                `}</style>
 
                     <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--border)] flex-shrink-0" id="tx-modal-header">
                         <p className="text-sm font-bold text-[var(--text)]">Chi tiết giao dịch</p>
@@ -943,7 +936,9 @@ export default function AdminTransactionDetailModal({
 
                     <div className="relative flex-1 min-h-0">
                         <div
-                            className={`px-5 pt-5 pb-10 space-y-5 overflow-y-auto hide-scrollbar ${showReversedOverlay ? 'blur-[1px] select-none pointer-events-none' : ''}`}
+                            ref={scroll.ref}
+                            onScroll={scroll.onScroll}
+                            className={`px-5 pt-5 pb-10 space-y-5 overflow-y-auto scroll-autohide ${showReversedOverlay ? 'blur-[1px] select-none pointer-events-none' : ''}`}
                             style={{
                                 WebkitOverflowScrolling: 'touch',
                                 overscrollBehavior: 'contain',
@@ -1014,7 +1009,7 @@ export default function AdminTransactionDetailModal({
 
                                             {displayLate > 0 && (
                                                 <div className="p-2.5">
-                                                    <LateFeeCard reg={feeSrc} compact />
+                                                    <LateFeeCard reg={feeSrc} compact plainRows />
                                                 </div>
                                             )}
 
@@ -1060,6 +1055,17 @@ export default function AdminTransactionDetailModal({
                                                 </div>
                                             )}
 
+                                            {displayGuests.length > 0 && (
+                                                <div className="flex justify-between px-4 py-2.5 text-sm">
+                                                    <span className="font-semibold text-[var(--text)]">
+                                                        Tổng của {displayHostName || "người này"}
+                                                    </span>
+                                                    <span className="font-bold text-[var(--text)]">
+                                                        {fmt(displayBase + displayOtherFee + displayLate + displayBet)}
+                                                    </span>
+                                                </div>
+                                            )}
+
                                             {displayGuests.length > 0 ? (
                                                 <div className="px-4 py-2.5">
                                                     <p className="text-xs text-[var(--purple)] font-medium mb-1.5 flex items-center gap-1">
@@ -1071,27 +1077,28 @@ export default function AdminTransactionDetailModal({
                                                         const gOtherFee = g.other_fee_amount ?? 0;
                                                         const gBet: number = g.bet_adjustment ?? 0;
                                                         const gTotal = gBase + gOtherFee + lateFeeOf(g).total + gBet;
+                                                        const boxCls = "rounded-lg border border-[var(--border)] px-2.5 py-1.5";
+                                                        const warnBoxCls = "rounded-lg border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] px-2.5 py-1.5";
 
                                                         return (
                                                             <div key={g.id ?? idx} className="py-1.5 border-t border-[var(--border)] first:border-t-0">
-                                                                <div className="flex justify-between text-sm">
-                                                                    <span className="text-[var(--text-muted)]">+ {gName}</span>
-                                                                    <span className="font-medium text-[var(--text)]">{fmt(gTotal)}</span>
-                                                                </div>
-                                                                <div className="flex justify-between text-xs text-[var(--text-faint)] mt-0.5 pl-3">
-                                                                    <span>Tiền sân + cầu</span>
-                                                                    <span>{fmt(gBase)}</span>
-                                                                </div>
-                                                                {gBet !== 0 && betRowsUi(guestBetDetail(g), gBet, false)}
-                                                                {lateFeeOf(g).total > 0 && (
-                                                                    <LateFeeCard reg={g} compact className="mt-1.5 ml-3" />
-                                                                )}
-                                                                {gOtherFee > 0 && (
-                                                                    <div className="mt-0.5 pl-3 text-xs">
-                                                                        {g.other_fee_note ? (
-                                                                            <div className="space-y-1">
+                                                                <div className="text-sm text-[var(--text-muted)]">+ {gName}</div>
+
+                                                                <div className="mt-1.5 pl-3 space-y-1.5">
+                                                                    <div className={`flex justify-between text-xs text-[var(--text-faint)] ${boxCls}`}>
+                                                                        <span>Tiền sân + cầu</span>
+                                                                        <span>{fmt(gBase)}</span>
+                                                                    </div>
+
+                                                                    {lateFeeOf(g).total > 0 && (
+                                                                        <LateFeeCard reg={g} compact plainRows />
+                                                                    )}
+
+                                                                    {gOtherFee > 0 && (
+                                                                        g.other_fee_note ? (
+                                                                            <div className="space-y-1 text-xs">
                                                                                 <span className="text-[var(--warning)]">Khoản khác</span>
-                                                                                <div className="flex items-center justify-between gap-3 rounded-lg border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] px-2.5 py-1.5">
+                                                                                <div className={`flex items-center justify-between gap-3 ${warnBoxCls}`}>
                                                                                     <div className="flex-1 min-w-0 space-y-0.5">
                                                                                         {g.other_fee_note
                                                                                             .split("\n")
@@ -1109,13 +1116,24 @@ export default function AdminTransactionDetailModal({
                                                                                 </div>
                                                                             </div>
                                                                         ) : (
-                                                                            <div className="flex items-center justify-between">
+                                                                            <div className={`flex items-center justify-between text-xs ${warnBoxCls}`}>
                                                                                 <span className="text-[var(--warning)]">Khoản khác</span>
                                                                                 <span className="text-[var(--warning)] font-medium">{fmt(gOtherFee)}</span>
                                                                             </div>
-                                                                        )}
-                                                                    </div>
-                                                                )}
+                                                                        )
+                                                                    )}
+
+                                                                    {gBet !== 0 && (
+                                                                        <div className={boxCls}>
+                                                                            {betRowsUi(guestBetDetail(g), gBet, false, false)}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+
+                                                                <div className="flex justify-between text-sm mt-2 pt-2 border-t border-dashed border-[var(--border)]">
+                                                                    <span className="font-semibold text-[var(--text)]">Tổng của {gName}</span>
+                                                                    <span className="font-bold text-[var(--text)]">{fmt(gTotal)}</span>
+                                                                </div>
                                                             </div>
                                                         );
                                                     })}

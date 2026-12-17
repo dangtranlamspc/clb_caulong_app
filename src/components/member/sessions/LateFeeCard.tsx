@@ -15,10 +15,17 @@ type Props = {
   /** Gọn hơn, dùng trong danh sách người tham gia */
   compact?: boolean;
   className?: string;
+  /** Ẩn icon + chấm màu ở đầu mỗi dòng (sân / cầu đánh thêm) */
+  plainRows?: boolean;
 };
 
 /** Khối hiển thị riêng tiền đánh sau 22h: tổng và từng khoản (sân / cầu). */
-export default function LateFeeCard({ reg, compact = false, className = "" }: Props) {
+export default function LateFeeCard({
+  reg,
+  compact = false,
+  className = "",
+  plainRows = false,
+}: Props) {
   const { court, shuttle, total } = lateFeeOf(reg);
   if (total <= 0) return null;
 
@@ -77,7 +84,7 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
             className={`flex items-center gap-2.5 ${compact ? "px-3 py-1.5" : "px-3.5 py-2.5"}`}
             style={{ borderColor: `color-mix(in srgb, ${NIGHT} 15%, transparent)` }}
           >
-            {rows.length > 1 && (
+            {!plainRows && rows.length > 1 && (
               <span
                 className="h-2 w-2 flex-shrink-0 rounded-full"
                 style={{ background: r.color }}
@@ -85,7 +92,7 @@ export default function LateFeeCard({ reg, compact = false, className = "" }: Pr
             )}
             <div className="min-w-0 flex-1">
               <p className={`text-[var(--text)] ${compact ? "text-xs" : "text-[13px]"}`}>
-                <span className="mr-1">{r.icon}</span>
+                {!plainRows && <span className="mr-1">{r.icon}</span>}
                 {r.label}
               </p>
             </div>

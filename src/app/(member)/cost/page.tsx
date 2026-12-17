@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { sessionsApi } from "../../../lib/api";
 import { RefreshCw, Wallet, X, Loader2, Users, TrendingUp, TrendingDown, ChevronDown, CalendarDays, Scale } from "lucide-react";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
+import { floatStyle } from "@/lib/card-float";
 
 function fmt(n: number) {
   const val = n ?? 0;
@@ -73,50 +74,145 @@ function FadeIn({
  *    sessionsApi, fmtFull. Props của modal không đổi.
  */
 
-function FeeRow({
-  name,
-  amount,
-  note,
-  nested,
+type CostRowData = { label: string; hint?: string | null; value: number };
+
+/** Một nhóm chi phí: thẻ riêng, nổi sẵn, các dòng ngăn cách nhẹ + dòng tổng nhóm. */
+function CostGroup({
+  title,
+  tone,
+  rows,
 }: {
-  name: string;
-  amount: number;
-  note?: string | null;
-  nested?: boolean;
+  title: string;
+  tone: string;
+  rows: CostRowData[];
 }) {
-  const lines = (note ?? "")
+  const total = rows.reduce((n, r) => n + r.value, 0);
+  return (
+    <div className="overflow-hidden rounded-2xl border" style={floatStyle(tone)}>
+      <p
+        className="px-4 pb-1 pt-3.5 text-[11px] font-bold uppercase tracking-[0.12em]"
+        style={{ color: tone }}
+      >
+        {title}
+      </p>
+      <div className="px-4">
+        {rows.map((r, i) => (
+          <div
+            key={i}
+            className={`flex items-center justify-between gap-3 py-2.5 ${i > 0 ? "border-t" : ""}`}
+            style={{ borderColor: `color-mix(in srgb, ${tone} 18%, transparent)` }}
+          >
+            <div className="min-w-0">
+              <p className="text-sm text-[var(--text)]">{r.label}</p>
+              {r.hint && (
+                <p className="mt-0.5 text-xs italic text-[var(--text-faint)]">{r.hint}</p>
+              )}
+            </div>
+            <span className="shrink-0 text-sm font-semibold tabular-nums text-[var(--text)]">
+              {fmtFull(r.value)}
+            </span>
+          </div>
+        ))}
+      </div>
+      {rows.length > 1 && (
+        <div
+          className="mt-1 flex items-center justify-between gap-3 border-t border-dashed px-4 py-2.5"
+          style={{ borderColor: `color-mix(in srgb, ${tone} 30%, transparent)` }}
+        >
+          <span className="text-xs font-medium text-[var(--text-muted)]">Tổng nhóm</span>
+          <span className="text-sm font-bold tabular-nums" style={{ color: tone }}>
+            {fmtFull(total)}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type PersonPart = {
+  name?: string;
+  amount: number;
+  base: number;
+  other: number;
+  otherNote?: string | null;
+  lateCourt: number;
+  lateShuttle: number;
+  bet: number;
+};
+
+/** Chuẩn hoá chi tiết tiền của 1 dòng paid_list (kể cả API cũ chưa có `people`). */
+function partsOfPaid(p: any): PersonPart[] {
+  if (Array.isArray(p.people) && p.people.length > 0) {
+    return p.people.map((x: any) => ({
+      name: x.full_name,
+      amount: x.amount ?? 0,
+      base: x.base_amount ?? 0,
+      other: x.other_amount ?? 0,
+      otherNote: x.other_note,
+      lateCourt: x.late_court ?? 0,
+      lateShuttle: x.late_shuttle ?? 0,
+      bet: x.bet ?? 0,
+    }));
+  }
+  const other = p.other_only_amount ?? p.other_fee_amount ?? 0;
+  const late = p.late_amount ?? 0;
+  const bet = p.bet_adjustment ?? 0;
+  return [
+    {
+      name: p.full_name,
+      amount: p.total_amount ?? 0,
+      base: Math.max(0, (p.total_amount ?? 0) - other - late - bet),
+      other,
+      otherNote: null,
+      lateCourt: late,
+      lateShuttle: 0,
+      bet,
+    },
+  ];
+}
+
+const noteLines = (n?: string | null) =>
+  (n ?? "")
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
 
+function DetailLine({
+  label,
+  value,
+  tone = "default",
+  notes,
+}: {
+  label: string;
+  value: string;
+  tone?: "default" | "warning" | "danger" | "success";
+  notes?: string | null;
+}) {
+  const colorVar =
+    tone === "warning"
+      ? "var(--warning)"
+      : tone === "danger"
+        ? "var(--danger)"
+        : tone === "success"
+          ? "var(--success)"
+          : "var(--primary)";
+  const valueColor = tone === "default" ? "var(--text)" : colorVar;
   return (
     <div
-      className={
-        nested
-          ? "ml-1 border-l-2 border-[color-mix(in_srgb,var(--warning)_30%,transparent)] pl-3"
-          : ""
-      }
+      className="rounded-xl border px-3 py-2.5"
+      style={floatStyle(colorVar)}
     >
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <span className="min-w-0 text-[13px] text-[var(--text-muted)]">{label}</span>
         <span
-          className={`min-w-0 truncate text-sm text-[var(--text)] ${nested ? "" : "font-semibold"}`}
+          className="shrink-0 text-[13px] font-semibold tabular-nums"
+          style={{ color: valueColor }}
         >
-          {name}
-          {nested && (
-            <span className="ml-1.5 text-[11px] font-normal text-[var(--text-faint)]">
-              đi cùng
-            </span>
-          )}
-        </span>
-        <span className="min-w-4 flex-1 -translate-y-[3px] border-b border-dotted border-[color-mix(in_srgb,var(--warning)_30%,transparent)]" />
-        <span
-          className={`shrink-0 text-sm tabular-nums text-[var(--warning)] ${nested ? "font-medium" : "font-semibold"}`}
-        >
-          {fmtFull(amount)}
+          {value}
         </span>
       </div>
-      {lines.map((l, i) => (
-        <p key={i} className="mt-0.5 text-xs italic text-[var(--text-muted)]">
+      {noteLines(notes).map((l, i) => (
+        <p key={i} className="mt-0.5 text-[11px] italic text-[var(--text-faint)]">
           {l}
         </p>
       ))}
@@ -124,125 +220,170 @@ function FeeRow({
   );
 }
 
-function CostLine({
-  label,
-  value,
-  hint,
-  accent,
-}: {
-  label: string;
-  value: number;
-  hint?: string;
-  accent?: boolean;
-}) {
+/** Số dòng chi phí hiển thị của một người (sân + cầu luôn có). */
+const lineCountOf = (part: PersonPart) =>
+  1 +
+  (part.other > 0 ? 1 : 0) +
+  (part.lateCourt > 0 ? 1 : 0) +
+  (part.lateShuttle > 0 ? 1 : 0) +
+  (part.bet !== 0 ? 1 : 0);
+
+function PersonBreakdown({ part }: { part: PersonPart }) {
   return (
-    <div className="flex items-baseline gap-2 text-sm">
-      <span className="min-w-0 shrink text-[var(--text-muted)]">
-        {label}
-        {hint && (
-          <span className="ml-1.5 text-xs italic text-[var(--text-faint)]">
-            {hint}
-          </span>
-        )}
-      </span>
-      <span className="min-w-4 flex-1 -translate-y-[3px] border-b border-dotted border-[var(--border-strong)]" />
-      <span
-        className={`shrink-0 font-semibold tabular-nums ${accent ? "text-[var(--warning)]" : "text-[var(--text)]"}`}
-      >
-        {fmtFull(value)}
-      </span>
+    <div className="space-y-2.5 pb-1">
+      <DetailLine label="Tiền sân + cầu" value={fmtFull(part.base)} />
+      {part.other > 0 && (
+        <DetailLine
+          label="Khoản khác"
+          value={fmtFull(part.other)}
+          tone="warning"
+          notes={part.otherNote}
+        />
+      )}
+      {part.lateCourt > 0 && (
+        <DetailLine
+          label="Tiền sân đánh thêm"
+          value={fmtFull(part.lateCourt)}
+          tone="warning"
+        />
+      )}
+      {part.lateShuttle > 0 && (
+        <DetailLine
+          label="Tiền cầu đánh thêm"
+          value={fmtFull(part.lateShuttle)}
+          tone="warning"
+        />
+      )}
+      {part.bet !== 0 && (
+        <DetailLine
+          label={part.bet > 0 ? "Tiền độ (thua)" : "Tiền độ (thắng)"}
+          value={`${part.bet > 0 ? "+" : "−"}${fmtFull(Math.abs(part.bet))}`}
+          tone={part.bet > 0 ? "danger" : "success"}
+        />
+      )}
     </div>
   );
 }
 
-type FeePersonRow = { name: string; amount: number; note?: string | null };
-
-/** Khối thu gọn: danh sách từng người cho một loại khoản (khoản khác / đánh thêm / tiền độ). */
-function FeeSection({
-  title,
-  total,
-  rows,
+/** Một người trong danh sách thu tiền: đóng chỉ hiện tổng, mở ra hiện chi tiết cost. */
+function PaidPersonItem({
+  p,
+  open,
+  onToggle,
 }: {
-  title: string;
-  total: number;
-  rows: FeePersonRow[];
+  p: any;
+  open: boolean;
+  onToggle: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  if (rows.length === 0) return null;
+  const groupedNames: string[] = p.guest_names ?? [];
+  const initial = p.full_name?.trim()?.[0]?.toUpperCase() ?? "?";
+  const parts = partsOfPaid(p);
+  const multi = parts.length > 1;
+
   return (
-    <section className="overflow-hidden rounded-2xl border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)]">
+    <li className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-md shadow-black/20">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        onClick={onToggle}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
+        className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
       >
-        <span className="text-sm font-semibold text-[var(--text)]">
-          {title}
-          <span className="ml-1.5 text-xs font-normal text-[var(--text-muted)]">
-            {rows.length} mục
-          </span>
+        <span
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.is_guest ? "bg-[var(--surface-muted)] text-[var(--text-muted)]" : "bg-[var(--primary-soft)] text-[var(--primary)]"}`}
+        >
+          {initial}
         </span>
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-[var(--text)]">
+            {p.full_name}
+            {p.is_guest && (
+              <span className="ml-1.5 rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                Khách
+              </span>
+            )}
+          </p>
+          {groupedNames.length > 0 && (
+            <div className="mt-1 flex flex-wrap items-center gap-1">
+              <span className="text-[11px] text-[var(--text-faint)]">Gộp cùng</span>
+              {groupedNames.map((n, i) => (
+                <span
+                  key={i}
+                  className="rounded-full bg-[var(--purple-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--purple)]"
+                >
+                  {n}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
         <span className="flex shrink-0 items-center gap-2">
-          <span className="text-sm font-bold tabular-nums text-[var(--warning)]">
-            {fmtFull(total)}
+          <span
+            className={`overflow-hidden whitespace-nowrap text-sm font-bold tabular-nums text-[var(--text)] transition-all duration-300 ${open && multi ? "max-w-0 opacity-0" : "max-w-[160px] opacity-100"
+              }`}
+          >
+            {fmtFull(p.total_amount)}
           </span>
           <ChevronDown
             className={`h-4 w-4 text-[var(--text-muted)] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
           />
         </span>
       </button>
+
       <div
-        className="grid transition-[grid-template-rows] duration-300 ease-in-out"
-        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
+        className="grid transition-[grid-template-rows,opacity] duration-300 ease-in-out"
+        style={{ gridTemplateRows: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}
       >
         <div className="overflow-hidden">
-          <div className="space-y-2 border-t border-[color-mix(in_srgb,var(--warning)_30%,transparent)] p-3">
-            {rows.map((r, i) => (
-              <div
-                key={i}
-                className="overflow-hidden rounded-xl border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--surface)] px-3 py-2.5"
-              >
-                <FeeRow name={r.name} amount={r.amount} note={r.note} />
-              </div>
-            ))}
+          <div className="space-y-2.5 border-t border-dashed border-[var(--border-strong)] bg-[var(--surface-muted)] px-3.5 pb-3.5 pt-3">
+            {multi ? (
+              <>
+                {parts.map((part, i) => (
+                  <div
+                    key={i}
+                    className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5"
+                  >
+                    <div className="mb-2 flex items-baseline gap-1.5">
+                      <span className="truncate text-sm font-semibold text-[var(--text)]">
+                        {part.name}
+                      </span>
+                      {i > 0 && (
+                        <span className="shrink-0 text-[11px] font-normal text-[var(--text-faint)]">
+                          đi cùng
+                        </span>
+                      )}
+                    </div>
+                    <PersonBreakdown part={part} />
+                    {lineCountOf(part) > 1 && (
+                      <div className="mt-1 flex items-center justify-between gap-3 border-t border-dashed border-[var(--border-strong)] pt-2.5">
+                        <span className="text-sm font-semibold text-[var(--text)]">
+                          Tổng của {part.name}
+                        </span>
+                        <span className="text-sm font-bold tabular-nums text-[var(--text)]">
+                          {fmtFull(part.amount)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                <div className="flex items-center justify-between gap-3 border-t border-[var(--border-strong)] pt-2.5">
+                  <span className="min-w-0 text-sm font-semibold text-[var(--text)]">
+                    Tổng của {parts.map((x) => x.name).filter(Boolean).join(" + ")}
+                  </span>
+                  <span className="shrink-0 text-sm font-bold tabular-nums text-[var(--primary)]">
+                    {fmtFull(p.total_amount)}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <PersonBreakdown part={parts[0]} />
+            )}
           </div>
         </div>
       </div>
-    </section>
+    </li>
   );
-}
-
-/** Tách danh sách theo người (kể cả người đi cùng) thành 3 nhóm riêng. */
-function splitFeeRows(feeList: any[]) {
-  const other: FeePersonRow[] = [];
-  const late: FeePersonRow[] = [];
-  const bet: FeePersonRow[] = [];
-  const visit = (p: any, name: string) => {
-    // API cũ chưa có trường tách riêng -> dùng amount/note gộp như trước
-    const legacy = p.other_amount === undefined;
-    const otherAmt = legacy ? (p.amount ?? 0) : p.other_amount;
-    if (otherAmt > 0)
-      other.push({ name, amount: otherAmt, note: legacy ? p.note : p.other_note });
-    if ((p.late_total ?? 0) > 0) {
-      const lines: string[] = [];
-      if (p.late_court > 0) lines.push(`Tiền sân đánh thêm: ${fmtFull(p.late_court)}`);
-      if (p.late_shuttle > 0) lines.push(`Tiền cầu đánh thêm: ${fmtFull(p.late_shuttle)}`);
-      late.push({ name, amount: p.late_total, note: lines.join("\n") });
-    }
-    if ((p.bet ?? 0) !== 0)
-      bet.push({
-        name,
-        amount: Math.abs(p.bet),
-        note: p.bet > 0 ? "Trả thêm (thua độ)" : "Được giảm (thắng độ)",
-      });
-  };
-  for (const item of feeList) {
-    visit(item, item.name);
-    for (const g of item.guests ?? []) visit(g, `${g.name} (đi cùng)`);
-  }
-  const sum = (rows: FeePersonRow[]) => rows.reduce((n, r) => n + r.amount, 0);
-  return { other, late, bet, otherTotal: sum(other), lateTotal: sum(late), betLossTotal: bet.filter((r) => r.note?.startsWith("Trả thêm")).reduce((n, r) => n + r.amount, 0) };
 }
 
 function SummaryCell({
@@ -283,6 +424,8 @@ function SessionCostDetailModal({
   const [detail, setDetail] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [visible, setVisible] = useState(false);
+  // Accordion: chỉ mở 1 người trong danh sách thu tiền
+  const [openPaidId, setOpenPaidId] = useState<string | null>(null);
 
   useEffect(() => {
     const raf = requestAnimationFrame(() => setVisible(true));
@@ -322,8 +465,6 @@ function SessionCostDetailModal({
 
   const chiPhi = detail?.chi_phi;
   const paidList: any[] = detail?.paid_list ?? [];
-  const feeList: any[] = chiPhi?.other_fee_list ?? [];
-  const feeRows = splitFeeRows(feeList);
   // Khoản khác thuần (API mới) hoặc tổng gộp cũ
   const otherOnly: number = chiPhi?.other_fee_only ?? chiPhi?.other_fee ?? 0;
   const lateCourtTotal: number = chiPhi?.late_court_total ?? 0;
@@ -457,77 +598,60 @@ function SessionCostDetailModal({
                 <h3 className="mb-2 text-sm font-semibold text-[var(--text)]">
                   Chi phí buổi đánh
                 </h3>
-                <div className="overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]">
-                  {/* Chi phí chính */}
-                  <div className="px-4 pb-3 pt-3.5">
-                    <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-faint)]">
-                      Chi phí chính
-                    </p>
-                    <div className="space-y-2.5">
-                      <CostLine label="Tiền sân" value={chiPhi.court_fee} />
-                      {chiPhi.shuttle_count > 0 && (
-                        <CostLine
-                          label="Tiền cầu"
-                          hint={`${chiPhi.shuttle_count} × ${fmtFull(chiPhi.shuttle_price)}`}
-                          value={chiPhi.shuttle_cost}
-                        />
-                      )}
-                    </div>
-                  </div>
+                <div className="space-y-3">
+                  <CostGroup
+                    title="Chi phí chính"
+                    tone="var(--primary)"
+                    rows={[
+                      { label: "Tiền sân", value: chiPhi.court_fee },
+                      ...(chiPhi.shuttle_count > 0
+                        ? [
+                          {
+                            label: "Tiền cầu",
+                            hint: `${chiPhi.shuttle_count} × ${fmtFull(chiPhi.shuttle_price)}`,
+                            value: chiPhi.shuttle_cost,
+                          },
+                        ]
+                        : []),
+                    ]}
+                  />
 
-                  {/* Phát sinh */}
                   {(otherOnly > 0 || lateCourtTotal > 0 || lateShuttleTotal > 0) && (
-                    <div className="border-t border-dashed border-[var(--border-strong)] px-4 pb-3 pt-3">
-                      <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--text-faint)]">
-                        Phát sinh
-                      </p>
-                      <div className="space-y-2.5">
-                        {otherOnly > 0 && (
-                          <CostLine
-                            label="Khoản khác"
-                            hint={chiPhi.other_fee_note || undefined}
-                            value={otherOnly}
-                            accent
-                          />
-                        )}
-                        {lateCourtTotal > 0 && (
-                          <CostLine label="Tiền sân đánh thêm" value={lateCourtTotal} accent />
-                        )}
-                        {lateShuttleTotal > 0 && (
-                          <CostLine label="Tiền cầu đánh thêm" value={lateShuttleTotal} accent />
-                        )}
-                      </div>
-                    </div>
+                    <CostGroup
+                      title="Phát sinh"
+                      tone="var(--warning)"
+                      rows={[
+                        ...(otherOnly > 0
+                          ? [
+                            {
+                              label: "Khoản khác",
+                              hint: chiPhi.other_fee_note || null,
+                              value: otherOnly,
+                            },
+                          ]
+                          : []),
+                        ...(lateCourtTotal > 0
+                          ? [{ label: "Tiền sân đánh thêm", value: lateCourtTotal }]
+                          : []),
+                        ...(lateShuttleTotal > 0
+                          ? [{ label: "Tiền cầu đánh thêm", value: lateShuttleTotal }]
+                          : []),
+                      ]}
+                    />
                   )}
 
                   {/* Tổng chi */}
-                  <div className="flex items-center justify-between gap-3 border-t border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3">
-                    <span className="text-sm font-semibold text-[var(--text)]">
-                      Tổng chi
-                    </span>
-                    <span className="text-lg font-bold tabular-nums text-[var(--text)]">
+                  <div
+                    className="rounded-2xl border px-4 py-3.5"
+                    style={floatStyle("var(--primary)", true)}
+                  >
+                    <p className="text-xs font-medium text-[var(--text-muted)]">Tổng chi</p>
+                    <p className="mt-0.5 text-2xl font-black tabular-nums text-[var(--text)]">
                       {fmtFull(totalCost)}
-                    </span>
+                    </p>
                   </div>
                 </div>
               </section>
-
-              {/* Từng loại khoản theo người (thu gọn mặc định) */}
-              <FeeSection
-                title="Khoản khác theo người"
-                total={feeRows.otherTotal}
-                rows={feeRows.other}
-              />
-              <FeeSection
-                title="Tiền đánh thêm theo người"
-                total={feeRows.lateTotal}
-                rows={feeRows.late}
-              />
-              <FeeSection
-                title="Tiền độ theo người"
-                total={feeRows.betLossTotal}
-                rows={feeRows.bet}
-              />
 
               {/* Danh sách thu tiền */}
               <section>
@@ -551,73 +675,19 @@ function SessionCostDetailModal({
                     </p>
                   </div>
                 ) : (
-                  <ul className="divide-y divide-[var(--border)] overflow-hidden rounded-2xl border border-[var(--border)]">
-                    {paidList.map((p: any) => {
-                      const groupedNames: string[] = p.guest_names ?? [];
-                      const initial =
-                        p.full_name?.trim()?.[0]?.toUpperCase() ?? "?";
-                      return (
-                        <li
-                          key={p.registration_id}
-                          className="flex items-center gap-3 px-3.5 py-2.5"
-                        >
-                          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${p.is_guest ? "bg-[var(--surface-muted)] text-[var(--text-muted)]" : "bg-[var(--primary-soft)] text-[var(--primary)]"}`}>
-                            {initial}
-                          </span>
-
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-[var(--text)]">
-                              {p.full_name}
-                              {p.is_guest && (
-                                <span className="ml-1.5 rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
-                                  Khách
-                                </span>
-                              )}
-                            </p>
-
-                            {groupedNames.length > 0 && (
-                              <div className="mt-1 flex flex-wrap items-center gap-1">
-                                <span className="text-[11px] text-[var(--text-faint)]">
-                                  Gộp cùng
-                                </span>
-                                {groupedNames.map((n, i) => (
-                                  <span
-                                    key={i}
-                                    className="rounded-full bg-[var(--purple-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--purple)]"
-                                  >
-                                    {n}
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-
-                            {(p.other_only_amount ?? p.other_fee_amount ?? 0) > 0 && (
-                              <p className="mt-0.5 text-[11px] text-[var(--warning)]">
-                                Gồm khoản khác{" "}
-                                {fmtFull(p.other_only_amount ?? p.other_fee_amount)}
-                              </p>
-                            )}
-                            {(p.late_amount ?? 0) > 0 && (
-                              <p className="mt-0.5 text-[11px] text-[var(--warning)]">
-                                Gồm tiền đánh thêm {fmtFull(p.late_amount)}
-                              </p>
-                            )}
-                            {(p.bet_adjustment ?? 0) !== 0 && (
-                              <p
-                                className={`mt-0.5 text-[11px] ${p.bet_adjustment > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
-                              >
-                                {p.bet_adjustment > 0 ? "Trả thêm tiền độ" : "Được giảm tiền độ"}{" "}
-                                {fmtFull(Math.abs(p.bet_adjustment))}
-                              </p>
-                            )}
-                          </div>
-
-                          <span className="shrink-0 text-sm font-bold tabular-nums text-[var(--text)]">
-                            {fmtFull(p.total_amount)}
-                          </span>
-                        </li>
-                      );
-                    })}
+                  <ul className="space-y-2.5">
+                    {paidList.map((p: any) => (
+                      <PaidPersonItem
+                        key={p.registration_id}
+                        p={p}
+                        open={openPaidId === p.registration_id}
+                        onToggle={() =>
+                          setOpenPaidId((cur) =>
+                            cur === p.registration_id ? null : p.registration_id,
+                          )
+                        }
+                      />
+                    ))}
                   </ul>
                 )}
               </section>

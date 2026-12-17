@@ -7,6 +7,7 @@ import { activitiesApi, registrationsApi, fundApi } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { smt, txIcon } from "@/lib/wallet-helpers";
+import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 const TX_TYPE_LABEL: Record<string, string> = {
   topup: "Nạp tiền",
@@ -35,6 +36,7 @@ export function TransactionDetailModal({
   const isPositive = tx.amount > 0;
   const { Icon, cls } = txIcon(tx);
 
+  const scroll = useScrollReveal<HTMLDivElement>();
   const [detail, setDetail] = useState<any>(null);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [penaltyGone, setPenaltyGone] = useState(false);
@@ -134,10 +136,10 @@ export function TransactionDetailModal({
     isPenaltyPayment && (Boolean(tx.metadata?.penalty_cancelled) || penaltyGone);
   const penalty = isPenaltyPayment
     ? (penaltySnapshot ??
-        detail ??
-        (penaltyGone
-          ? { title: tx.title, description: tx.description, amount: Math.abs(Number(tx.amount)) }
-          : null))
+      detail ??
+      (penaltyGone
+        ? { title: tx.title, description: tx.description, amount: Math.abs(Number(tx.amount)) }
+        : null))
     : null;
 
   const isRefunded = isSessionPayment && transactions.some((t: any) =>
@@ -408,7 +410,9 @@ export function TransactionDetailModal({
       onClick={(e) => e.target === e.currentTarget && handleClose()}
     >
       <div
-        className="w-full bg-[var(--surface)] rounded-t-2xl transition-transform ease-out hide-scrollbar"
+        ref={scroll.ref}
+        onScroll={scroll.onScroll}
+        className="w-full bg-[var(--surface)] rounded-t-2xl transition-transform ease-out scroll-autohide"
         style={{
           maxHeight: "90vh",
           overflowY: "auto",
@@ -418,15 +422,6 @@ export function TransactionDetailModal({
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <style jsx>{`
-          .hide-scrollbar {
-            scrollbar-width: none;
-            -ms-overflow-style: none;
-          }
-          .hide-scrollbar::-webkit-scrollbar {
-            display: none;
-          }
-        `}</style>
 
         <div className="sticky top-0 z-20 bg-[var(--surface)] rounded-t-2xl">
           <div className="flex justify-center pt-3 pb-1">

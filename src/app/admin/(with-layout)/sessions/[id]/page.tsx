@@ -63,6 +63,7 @@ import { useNavLoadingStore } from "@/store/nav-loading.store";
 import { BADGE_BASE, BADGE_TONE, GENDER_META } from "@/components/member/badges";
 import { splitFee, lateFeeOf } from "@/lib/late-fee";
 import LateFeeCard from "@/components/member/sessions/LateFeeCard";
+import { floatStyle } from "@/lib/card-float";
 import BetCostBlock from "@/components/bet/BetCostBlock";
 import OtherFeeCard from "@/components/member/sessions/OtherFeeCard";
 import { betBreakdown, buildBetLineMaps, pickBetLines, type BetLineMaps } from "@/lib/bet-lines";
@@ -141,6 +142,87 @@ const META_BADGE_TONE = {
   female: "border-pink-500/30 bg-pink-500/10 text-pink-400",
 } as const;
 
+/** Khung "nổi" cho dòng Sân + cầu (luôn nổi, không cần hover) */
+function BaseCostBox({
+  label = "Tiền sân + cầu",
+  amount,
+  compact = false,
+}: {
+  label?: string;
+  amount: number;
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={`flex items-center justify-between gap-3 rounded-xl border ${compact ? "px-3 py-2" : "px-3.5 py-3"
+        }`}
+      style={floatStyle("var(--primary)")}
+    >
+      <span
+        className={`text-[var(--text-muted)] ${compact ? "text-xs" : "text-sm"}`}
+      >
+        {label}
+      </span>
+      <span
+        className={`font-semibold tabular-nums text-[var(--text)] ${compact ? "text-xs" : "text-base"
+          }`}
+      >
+        {formatVnd(amount)}
+      </span>
+    </div>
+  );
+}
+
+/** Dropdown chi phí: đóng chỉ hiện tổng phải trả, mở ra hiện chi tiết */
+function CostDropdown({
+  label = "Tổng phải trả",
+  total,
+  open,
+  onToggle,
+  children,
+}: {
+  label?: string;
+  total: number | null | undefined;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="overflow-hidden rounded-xl bg-[var(--surface-muted)]">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-[var(--surface-hover)]"
+      >
+        <span className="text-sm font-bold text-[var(--text)]">{label}</span>
+        <span className="flex items-center gap-2">
+          <span className="text-base font-bold tabular-nums text-[var(--text)]">
+            {total != null ? formatVnd(total) : "—"}
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 text-[var(--text-muted)] transition-transform duration-300 ${open ? "rotate-180" : ""
+              }`}
+          />
+        </span>
+      </button>
+      <div
+        className="grid transition-[grid-template-rows,opacity] duration-300 ease-in-out"
+        style={{
+          gridTemplateRows: open ? "1fr" : "0fr",
+          opacity: open ? 1 : 0,
+        }}
+      >
+        <div className="overflow-hidden">
+          <div className="space-y-2.5 border-t border-dashed border-[var(--border-strong)] px-3.5 pb-4 pt-3">
+            {children}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function MetaBadge({
   tone,
   children,
@@ -173,6 +255,8 @@ type Act = {
 };
 
 export default function SessionDetailPage() {
+  // Accordion: chỉ mở 1 dropdown chi phí tại 1 thời điểm
+  const [openCostId, setOpenCostId] = useState<string | null>(null);
   const params = useParams<{ id: string }>();
   const id = params?.id;
   const router = useRouter();
@@ -224,12 +308,12 @@ export default function SessionDetailPage() {
   const [showBetModal, setShowBetModal] = useState(false);
   const [confirmModal, setConfirmModal] = useState<{
     key:
-      | "checkinAll"
-      | "closeList"
-      | "completeSession"
-      | "absent"
-      | "rejectReg"
-      | "confirmBehalf";
+    | "checkinAll"
+    | "closeList"
+    | "completeSession"
+    | "absent"
+    | "rejectReg"
+    | "confirmBehalf";
     title: string;
     message: ReactNode;
     /** hành động riêng cho các modal xác nhận từng dòng */
@@ -1787,18 +1871,18 @@ export default function SessionDetailPage() {
                 </button>
               )}
               {reg.is_guest && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openEditGuest(reg);
-                }}
-                title="Sửa thông tin khách"
-                aria-label="Sửa thông tin khách"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--text-muted)] transition-colors hover:text-[var(--text)] hover:brightness-125"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEditGuest(reg);
+                  }}
+                  title="Sửa thông tin khách"
+                  aria-label="Sửa thông tin khách"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--text-muted)] transition-colors hover:text-[var(--text)] hover:brightness-125"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                </button>
               )}
             </div>
           )}
@@ -1946,12 +2030,19 @@ export default function SessionDetailPage() {
 
         {hasBehalf && (
           <div className={isNested ? "px-3 pb-3" : "px-4 pb-4"}>
-            <div className="overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[var(--surface-muted)] text-sm">
-              {personLines.map((p, idx) => (
+            <CostDropdown
+              label={`Tổng cần thu (${personLines.length} người)`}
+              total={grandTotal}
+              open={openCostId === reg.id}
+              onToggle={() =>
+                setOpenCostId((cur) => (cur === reg.id ? null : reg.id))
+              }
+            >
+              {personLines.map((p) => (
                 <div
                   key={p.key}
-                  className={`px-3.5 py-3 ${idx > 0 ? "border-t border-[var(--border-strong)]" : ""
-                    } ${p.isSelf ? "" : "border-l-2 border-l-[var(--purple)]"}`}
+                  className={`rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-3 ${p.isSelf ? "" : "border-l-2 border-l-[var(--purple)]"
+                    }`}
                 >
                   <div className="flex items-baseline justify-between gap-3">
                     <span className="flex min-w-0 items-baseline gap-1.5 font-semibold text-[var(--text)]">
@@ -1967,63 +2058,49 @@ export default function SessionDetailPage() {
                     </span>
                   </div>
 
-                  <dl className="mt-1.5 space-y-1 text-xs">
-                    <div className="flex items-center justify-between gap-3 text-[var(--text-muted)]">
-                      <dt>Sân + cầu</dt>
-                      <dd className="tabular-nums">{formatVnd(p.base)}</dd>
-                    </div>
-                  </dl>
-                  {p.lateTotal > 0 && (
-                    <LateFeeCard reg={p.reg} compact className="mt-2" />
-                  )}
-                  {p.fee > 0 && (
-                    <OtherFeeCard
-                      compact
-                      className="mt-2"
-                      amount={p.fee}
-                      items={feeItems(p.reg)}
-                    />
-                  )}
-                  {p.bet !== 0 && (
-                    <BetCostBlock
-                      compact
-                      className="mt-2"
-                      total={p.bet}
-                      detail={betBreakdown(pickBetLines(betMaps, p.reg.id, p.name), p.bet)}
-                    />
-                  )}
+                  <div className="mt-2.5 space-y-2.5 pb-1">
+                    <BaseCostBox label="Sân + cầu" amount={p.base} compact />
+                    {p.lateTotal > 0 && (
+                      <LateFeeCard reg={p.reg} compact plainRows />
+                    )}
+                    {p.fee > 0 && (
+                      <OtherFeeCard
+                        compact
+                        amount={p.fee}
+                        items={feeItems(p.reg)}
+                      />
+                    )}
+                    {p.bet !== 0 && (
+                      <BetCostBlock
+                        compact
+                        total={p.bet}
+                        detail={betBreakdown(pickBetLines(betMaps, p.reg.id, p.name), p.bet)}
+                      />
+                    )}
+                  </div>
                 </div>
               ))}
-
-              <div className="flex items-center justify-between gap-3 bg-[var(--primary-soft)] px-3.5 py-3">
-                <span className="text-sm font-bold text-[var(--text)]">
-                  Tổng cần thu{" "}
-                  <span className="text-xs font-medium text-[var(--text-muted)]">
-                    ({personLines.length} người)
-                  </span>
-                </span>
-                <span className="text-lg font-black tabular-nums text-[var(--primary)]">
-                  {formatVnd(grandTotal)}
-                </span>
-              </div>
-            </div>
+            </CostDropdown>
           </div>
         )}
 
         {hasBreakdown && !hasBehalf && (
           <div className={isNested ? "px-3 pb-3" : "px-4 pb-4"}>
-            <dl className="space-y-2 rounded-xl bg-[var(--surface-muted)] px-3.5 py-3 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <dt className="text-[var(--text-muted)]">Tiền sân + cầu</dt>
-                <dd className="text-base font-semibold tabular-nums text-[var(--text)]">
-                  {formatVnd(reg.base_amount)}
-                </dd>
-              </div>
+            <CostDropdown
+              total={totalAmount}
+              open={openCostId === reg.id}
+              onToggle={() =>
+                setOpenCostId((cur) => (cur === reg.id ? null : reg.id))
+              }
+            >
+              <BaseCostBox amount={reg.base_amount} />
               {(() => {
                 const split = splitFee(reg);
                 return (
                   <>
-                    {split.lateTotal > 0 && <LateFeeCard reg={reg} className="mb-1" />}
+                    {split.lateTotal > 0 && (
+                      <LateFeeCard reg={reg} plainRows className="mb-1" />
+                    )}
                     {split.otherFee > 0 && (
                       <OtherFeeCard amount={split.otherFee} lines={split.otherLines} />
                     )}
@@ -2039,13 +2116,7 @@ export default function SessionDetailPage() {
                   </>
                 );
               })()}
-              <div className="flex items-center justify-between gap-3 border-t border-dashed border-[var(--border-strong)] pt-2.5">
-                <dt className="text-base font-bold text-[var(--text)]">Tổng</dt>
-                <dd className="text-base font-bold tabular-nums text-[var(--text)]">
-                  {formatVnd(totalAmount)}
-                </dd>
-              </div>
-            </dl>
+            </CostDropdown>
           </div>
         )}
       </div>

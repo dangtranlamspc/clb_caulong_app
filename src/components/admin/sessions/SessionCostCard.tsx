@@ -4,18 +4,6 @@ import { ChevronDown } from "lucide-react";
 import { sessionsAdminApi } from "@/lib/api";
 import { CARD, Chip, formatVnd as fmt } from "./session-ui";
 
-function useIsMobile() {
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 1279px)");
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
-  return isMobile;
-}
-
 interface Props {
   sessionId: string;
   refreshKey?: number;
@@ -120,10 +108,169 @@ function Line({
   );
 }
 
-export default function SessionCostCard({ sessionId, refreshKey, allConfirmed = false }: Props) {
+
+/* ───── Tách khoản khác / tiền sân đánh thêm / tiền cầu đánh thêm ───── */
+type FeeRowData = { name: string; amount: number; note?: string | null; nested: boolean };
+
+const FEE_LINE_RE = /^\s*([\d.,]+)\s*đ?\s*[-–]\s*(.+)$/;
+
+/** Dữ liệu cũ: "75.000đ - Đánh sau 22h" / "Cầu sau 22h" nằm lẫn trong ghi chú khoản khác. */
+function splitLateFromNote(note?: string | null) {
+  let court = 0;
+  let shuttle = 0;
+  const rest: string[] = [];
+  for (const line of toLines(note)) {
+    const m = line.match(FEE_LINE_RE);
+    if (m && /sau\s*22h/i.test(m[2])) {
+      const amt = Number(m[1].replace(/\D/g, ""));
+      if (/cầu/i.test(m[2])) shuttle += amt;
+      else court += amt;
+    } else {
+      rest.push(line);
+    }
+  }
+  return { court, shuttle, rest };
+}
+
+function partsOf(p: any): { other: number; otherNote: string; court: number; shuttle: number } {
+  const hasSplit =
+    p?.other_amount !== undefined ||
+    p?.late_court !== undefined ||
+    p?.late_shuttle !== undefined;
+  if (hasSplit) {
+    const court = Math.max(0, Number(p.late_court) || 0);
+    const shuttle = Math.max(0, Number(p.late_shuttle) || 0);
+    const other =
+      p.other_amount !== undefined
+        ? Math.max(0, Number(p.other_amount) || 0)
+        : Math.max(0, (Number(p.amount) || 0) - court - shuttle);
+    return { other, otherNote: p.other_note ?? p.note ?? "", court, shuttle };
+  }
+  const { court, shuttle, rest } = splitLateFromNote(p?.note);
+  return {
+    other: Math.max(0, (Number(p?.amount) || 0) - court - shuttle),
+    otherNote: rest.join("\n"),
+    court,
+    shuttle,
+  };
+}
+
+function FeeBox({
+  title,
+  note,
+  color,
+  soft,
+  groups,
+  total,
+  breakdown,
+}: {
+  title: string;
+  note?: string | null;
+  color: string;
+  soft: string;
+  groups: FeeRowData[][];
+  total: number;
+  /** Các dòng tổng theo loại, hiện ngay trên dòng tổng cuối */
+  breakdown?: { label: string; value: number }[];
+}) {
+  const bd = `color-mix(in srgb, ${color} 28%, transparent)`;
+  const bdSoft = `color-mix(in srgb, ${color} 22%, transparent)`;
+  return (
+    <div className="rounded-xl border p-3" style={{ borderColor: bd, background: soft }}>
+      <p className="text-sm font-semibold" style={{ color }}>
+        {title}
+        {note && (
+          <span className="ml-1 font-normal italic text-[var(--text-faint)]">({note})</span>
+        )}
+      </p>
+
+      {groups.length > 0 && (
+        <div className="mt-2.5 space-y-2.5">
+          {groups.map((rows, i) => (
+            <div
+              key={i}
+              className="overflow-hidden rounded-lg border bg-[var(--surface)]"
+              style={{ borderColor: bdSoft }}
+            >
+              <div className="space-y-2 px-3 py-2.5">
+                {rows.map((r, ri) => (
+                  <div
+                    key={ri}
+                    className={r.nested ? "border-l-2 pl-3" : ""}
+                    style={r.nested ? { borderColor: bd } : undefined}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className={`text-sm text-[var(--text)] ${r.nested ? "" : "font-semibold"}`}>
+                          {r.name}
+                          {r.nested && (
+                            <span className="ml-1.5 text-[11px] font-normal text-[var(--text-faint)]">
+                              đi cùng
+                            </span>
+                          )}
+                        </p>
+                        {toLines(r.note).map((line, li) => (
+                          <p key={li} className="mt-0.5 text-xs italic text-[var(--text-faint)]">
+                            {line}
+                          </p>
+                        ))}
+                      </div>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums" style={{ color }}>
+                        {fmt(r.amount)}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {rows.length > 1 && (
+                <div
+                  className="flex items-center justify-between border-t border-dashed px-3 py-2"
+                  style={{ borderColor: bd, background: soft }}
+                >
+                  <span className="text-xs font-medium" style={{ color }}>
+                    Tổng nhóm
+                  </span>
+                  <span className="text-sm font-bold tabular-nums" style={{ color }}>
+                    {fmt(rows.reduce((n, r) => n + r.amount, 0))}
+                  </span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {breakdown && breakdown.length > 0 && (
+        <div className="mt-3 space-y-1.5">
+          {breakdown.map((b) => (
+            <div key={b.label} className="flex items-baseline justify-between gap-3">
+              <span className="text-sm text-[var(--text)]">{b.label}</span>
+              <span className="text-sm font-semibold tabular-nums" style={{ color }}>
+                {fmt(b.value)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div
+        className="mt-3 flex items-center justify-between border-t pt-2"
+        style={{ borderColor: bd }}
+      >
+        <span className="text-xs font-semibold" style={{ color }}>
+          Tổng {title.charAt(0).toLowerCase() + title.slice(1)}
+        </span>
+        <span className="text-sm font-bold tabular-nums" style={{ color }}>
+          {fmt(total)}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export default function SessionCostCard({ sessionId, refreshKey }: Props) {
   const [cost, setCost] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const isMobile = useIsMobile();
 
   const fetchCost = useCallback(() => {
     return sessionsAdminApi
@@ -165,6 +312,66 @@ export default function SessionCostCard({ sessionId, refreshKey, allConfirmed = 
     price_per_hour: number;
     total: number;
   }[] = Array.isArray(chi_phi.court_breakdown) ? chi_phi.court_breakdown : [];
+
+  type Key = "other" | "court" | "shuttle" | "late";
+  const buildGroups = (key: Key): FeeRowData[][] =>
+    otherFeeItems
+      .map((item) => {
+        const people = [
+          { name: item.name, isGuest: false, d: partsOf(item) },
+          ...(item.guests ?? []).map((g) => ({ name: g.name, isGuest: true, d: partsOf(g) })),
+        ];
+        return people
+          .map((p) => ({
+            ...p,
+            val: key === "late" ? p.d.court + p.d.shuttle : p.d[key],
+          }))
+          .filter((p) => p.val > 0)
+          .map((p, i) => ({
+            name: p.name,
+            amount: p.val,
+            note:
+              key === "other"
+                ? p.d.otherNote
+                : key === "late"
+                  ? [
+                    p.d.court > 0 ? `Tiền sân đánh thêm: ${fmt(p.d.court)}` : "",
+                    p.d.shuttle > 0 ? `Tiền cầu đánh thêm: ${fmt(p.d.shuttle)}` : "",
+                  ]
+                    .filter(Boolean)
+                    .join("\n")
+                  : null,
+            nested: p.isGuest && i > 0,
+          }));
+      })
+      .filter((g) => g.length > 0);
+
+  const sumGroups = (gs: FeeRowData[][]) =>
+    gs.reduce((n, g) => n + g.reduce((m, r) => m + r.amount, 0), 0);
+
+  const otherGroups = buildGroups("other");
+  const lateGroups = buildGroups("late");
+
+  const otherTotal =
+    otherFeeItems.length > 0
+      ? sumGroups(otherGroups)
+      : Number(chi_phi.other_fee_only ?? chi_phi.other_fee) || 0;
+  const sumLate = (k: "court" | "shuttle") =>
+    otherFeeItems.reduce(
+      (n, item) =>
+        n + partsOf(item)[k] + (item.guests ?? []).reduce((m, g) => m + partsOf(g)[k], 0),
+      0,
+    );
+  const courtLateTotal =
+    otherFeeItems.length > 0
+      ? sumLate("court")
+      : Number(chi_phi.late_court_total) || 0;
+  const shuttleLateTotal =
+    otherFeeItems.length > 0
+      ? sumLate("shuttle")
+      : Number(chi_phi.late_shuttle_total) || 0;
+  const lateTotal = courtLateTotal + shuttleLateTotal;
+  const otherTopNote = splitLateFromNote(chi_phi.other_fee_note).rest.join("; ");
 
   const total = Number(summary.total_cost) || 0;
   const paid = Number(summary.total_paid) || 0;
@@ -268,79 +475,38 @@ export default function SessionCostCard({ sessionId, refreshKey, allConfirmed = 
             </div>
           )}
 
-          {chi_phi.other_fee > 0 && (
-            <div className="rounded-xl border border-[color-mix(in_srgb,var(--warning)_28%,transparent)] bg-[var(--warning-soft)] p-3">
-              <p className="text-sm font-semibold text-[var(--warning)]">
-                Khoản thu khác
-                {chi_phi.other_fee_note && (
-                  <span className="ml-1 font-normal italic text-[var(--text-faint)]">
-                    ({chi_phi.other_fee_note})
-                  </span>
-                )}
-              </p>
-
-              {otherFeeItems.length > 0 && (
-                <div className="mt-2.5 space-y-2.5">
-                  {otherFeeItems.map((item, i) => {
-                    const hasGuests = (item.guests?.length ?? 0) > 0;
-                    return (
-                      <div
-                        key={i}
-                        className="overflow-hidden rounded-lg border border-[color-mix(in_srgb,var(--warning)_22%,transparent)] bg-[var(--surface)]"
-                      >
-                        <div className="space-y-2 px-3 py-2.5">
-                          <Line
-                            label={item.name}
-                            value={fmt(item.amount)}
-                            amber
-                            strong
-                            notes={item.note}
-                          />
-                          {item.guests?.map((g, gi) => (
-                            <Line
-                              key={gi}
-                              label={g.name}
-                              sub="đi cùng"
-                              value={fmt(g.amount)}
-                              amber
-                              nested
-                              notes={g.note}
-                            />
-                          ))}
-                        </div>
-                        {hasGuests && (
-                          <div className="flex items-center justify-between border-t border-dashed border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] px-3 py-2">
-                            <span className="text-xs font-medium text-[var(--warning)]">
-                              Tổng nhóm
-                            </span>
-                            <span className="text-sm font-bold tabular-nums text-[var(--warning)]">
-                              {fmt(item.total ?? item.amount)}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="mt-3 flex items-center justify-between border-t border-[color-mix(in_srgb,var(--warning)_28%,transparent)] pt-2">
-                <span className="text-xs font-semibold text-[var(--warning)]">
-                  Tổng khoản thu khác
-                </span>
-                <span className="text-sm font-bold tabular-nums text-[var(--warning)]">
-                  {fmt(chi_phi.other_fee)}
-                </span>
-              </div>
-            </div>
+          {otherTotal > 0 && (
+            <FeeBox
+              title="Khoản thu khác"
+              note={otherTopNote || null}
+              color="var(--warning)"
+              soft="var(--warning-soft)"
+              groups={otherGroups}
+              total={otherTotal}
+            />
+          )}
+          {lateTotal > 0 && (
+            <FeeBox
+              title="Tiền đánh thêm"
+              color="var(--purple)"
+              soft="var(--purple-soft)"
+              groups={lateGroups}
+              total={lateTotal}
+              breakdown={[
+                ...(courtLateTotal > 0
+                  ? [{ label: "Tiền sân đánh thêm", value: courtLateTotal }]
+                  : []),
+                ...(shuttleLateTotal > 0
+                  ? [{ label: "Tiền cầu đánh thêm", value: shuttleLateTotal }]
+                  : []),
+              ]}
+            />
           )}
         </div>
       </Section>
 
       <Section
-        key={`paid-${isMobile}`}
         title="Đã thu"
-        defaultOpen={isMobile ? allConfirmed : hasConfirmed}
         meta={
           <span className="tabular-nums">
             {hasConfirmed ? `${paid_list.length} người` : "0 người"}

@@ -29,16 +29,7 @@ export const ADMIN_MENU: AdminMenuItem[] = [
     { href: '/admin/members', icon: Users, label: 'Quản lý thành viên', desc: 'Danh sách, phân loại, VIP', iconBg: 'bg-emerald-500' },
     { href: '/admin/sessions', icon: CalendarDays, label: 'Buổi đánh', desc: 'Lịch, đăng ký, điểm danh', iconBg: 'bg-violet-500' },
     { href: '/admin/matches', icon: Swords, label: 'Trận giao hữu', desc: 'Duyệt kết quả, tính điểm rank', iconBg: 'bg-orange-500' },
-    {
-        icon: Wallet,
-        label: 'Ví / Tài chính',
-        desc: 'Nạp quỹ, thu chi, báo cáo',
-        iconBg: 'bg-amber-500',
-        children: [
-            { href: '/admin/wallet/deposits', label: 'Duyệt nạp tiền' },
-            { href: '/admin/wallet/summary', label: 'Tổng hợp' },
-        ],
-    },
+    { href: '/admin/wallet/summary', icon: Wallet, label: 'Ví', desc: 'Tổng hợp thu chi, báo cáo', iconBg: 'bg-amber-500' },
     { href: '/admin/announcements', icon: Megaphone, label: 'Thông báo', desc: 'Thông báo', iconBg: 'bg-orange-500' },
     { href: '/admin/events', icon: Megaphone, label: 'Hoạt động', desc: 'Sự kiện, giải đấu, đặt áo', iconBg: 'bg-rose-500' },
     {
