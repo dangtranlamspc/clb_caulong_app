@@ -463,12 +463,12 @@ export default function SessionDetailPage() {
     const t = setTimeout(async () => {
       setSearching(true);
       try {
-        const { data } = await membersAdminApi.searchMembers(search.trim());
+        const { data } = await membersAdminApi.searchAllMembers(search.trim());
         setSearchResults(data ?? []);
       } finally {
         setSearching(false);
       }
-    }, 300);
+    }, search.trim() ? 300 : 0);
     return () => clearTimeout(t);
   }, [search, showAddModal, addTab]);
 
@@ -2710,8 +2710,8 @@ export default function SessionDetailPage() {
                         </div>
                       )}
 
-                      <div className="max-h-64 overflow-y-auto rounded-xl border border-[var(--border)]">
-                        {searching ? (
+                      <div className="max-h-72 overflow-y-auto rounded-xl border border-[var(--border)]">
+                        {searching && searchResults.length === 0 ? (
                           <p className="py-4 text-center text-sm text-[var(--text-faint)]">
                             Đang tìm...
                           </p>

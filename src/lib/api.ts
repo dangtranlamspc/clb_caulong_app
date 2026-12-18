@@ -396,6 +396,8 @@ export const membersAdminApi = {
     api.get("/users/export", { params, responseType: "blob" }),
   searchMembers: (q: string) =>
     api.get("/users/search/members", { params: { q } }),
+  searchAllMembers: (q?: string) =>
+    api.get("/users/search/members/all", { params: { q } }),
   approve: (id: string) => api.patch(`/users/${id}/approve`),
   reject: (id: string) => api.patch(`/users/${id}/reject`),
   toggleProfileLock: (id: string) => api.patch(`/users/${id}/toggle-profile-lock`),
