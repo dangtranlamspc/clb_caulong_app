@@ -1,8 +1,9 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
-import { X, Loader2, Check, XCircle, Inbox, Landmark, Wallet2, CheckCheck, ArrowLeft } from "lucide-react";
+import { X, Loader2, Check, XCircle, Inbox, Landmark, Wallet2, CheckCheck } from "lucide-react";
 import toast from "react-hot-toast";
 import { fundApi } from "@/lib/api";
+import BackButton from "@/components/common/BackButton";
 
 const CATEGORY_LABELS: Record<string, string> = {
     phat: "Phạt",
@@ -515,13 +516,11 @@ export default function ApproveFundRequestsSheet({
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="flex items-center gap-2 px-4 py-3 border-b border-[var(--border)] flex-shrink-0">
-                            <button
-                                onClick={cancelReject}
-                                disabled={rejecting}
-                                className="w-7 h-7 rounded-full bg-[var(--surface-muted)] flex items-center justify-center flex-shrink-0 disabled:opacity-50"
-                            >
-                                <ArrowLeft className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                            </button>
+                            <BackButton
+                              onClick={cancelReject}
+                              disabled={rejecting}
+                              variant="icon"
+                            />
                             <span className="text-sm font-semibold text-[var(--text)]">Lý do từ chối</span>
                         </div>
 

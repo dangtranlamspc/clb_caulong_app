@@ -11,7 +11,7 @@ import {
     Loader2,
     UploadCloud,
     Info,
-    ChevronLeft,
+    
 } from "lucide-react";
 import { differenceInCalendarDays, format } from "date-fns";
 import { vi } from "date-fns/locale";
@@ -20,6 +20,7 @@ import { guestShirtOrderApi } from "@/lib/api";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import { createPortal } from "react-dom";
 import { BANK_DISPLAY_NAMES } from "@/constants/constants";
+import BackButton from "@/components/common/BackButton";
 
 const FORM_OPTIONS = [
     { value: "nam", label: "Nam" },
@@ -907,12 +908,7 @@ export default function GuestShirtOrderPage({
                         {step === 2 && (
                             <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-sm p-5 space-y-4">
                                 <div className="flex items-center gap-2">
-                                    <button
-                                        onClick={() => setStep(1)}
-                                        className="p-1.5 -ml-1.5 rounded-lg hover:bg-[var(--surface-hover)] text-[var(--text-faint)] hover:text-[var(--text-muted)] transition-colors"
-                                    >
-                                        <ChevronLeft className="w-4 h-4" />
-                                    </button>
+                                    <BackButton onClick={() => setStep(1)} variant="icon" />
                                     <h2 className="font-bold text-[var(--text)]">
                                         2. Thông tin đặt áo
                                     </h2>
@@ -1190,12 +1186,7 @@ export default function GuestShirtOrderPage({
                         {step === 3 && (
                             <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-sm p-5 space-y-4">
                                 <div className="flex items-center gap-2">
-                                    <button
-                                        onClick={() => setStep(1)}
-                                        className="p-1.5 -ml-1.5 rounded-lg hover:bg-[var(--surface-hover)] text-[var(--text-faint)] hover:text-[var(--text-muted)] transition-colors"
-                                    >
-                                        <ChevronLeft className="w-4 h-4" />
-                                    </button>
+                                    <BackButton onClick={() => setStep(1)} variant="icon" />
                                     <h2 className="font-bold text-[var(--text)]">
                                         3. Xác nhận sản phẩm đặt áo
                                     </h2>
@@ -1295,12 +1286,7 @@ export default function GuestShirtOrderPage({
                         {step === 4 && (
                             <div className="bg-[var(--surface)] rounded-2xl border border-[var(--border)] shadow-sm p-5 space-y-4">
                                 <div className="flex items-center gap-2">
-                                    <button
-                                        onClick={() => setStep(3)}
-                                        className="p-1.5 -ml-1.5 rounded-lg hover:bg-[var(--surface-hover)] text-[var(--text-faint)] hover:text-[var(--text-muted)] transition-colors"
-                                    >
-                                        <ChevronLeft className="w-4 h-4" />
-                                    </button>
+                                    <BackButton onClick={() => setStep(3)} variant="icon" />
                                     <h2 className="font-bold text-[var(--text)]">4. Thanh toán</h2>
                                 </div>
 

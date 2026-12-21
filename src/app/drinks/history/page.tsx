@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import {
-    ArrowLeft,
+    
     ArrowDownLeft,
     Gift,
     Minus,
@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { userDrinksApi } from "@/lib/api";
 import { useAuthStore } from "@/store/auth.store";
+import BackButton from "@/components/common/BackButton";
 
 type HistoryRow = {
     id: string;
@@ -98,13 +99,7 @@ export default function DrinkHistoryPage() {
         <div className="flex h-[100dvh] w-full flex-col overflow-hidden">
             {/* Phần đứng yên: nút back + tiêu đề */}
             <div className="flex flex-shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 pb-3 md:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
-                <Link
-                    href="/drinks/my"
-                    aria-label="Quay lại"
-                    className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-sm transition-transform hover:bg-[var(--surface-hover)] active:scale-95"
-                >
-                    <ArrowLeft className="h-5 w-5" />
-                </Link>
+                <BackButton href="/drinks/my" aria-label="Quay lại" variant="icon" />
                 <div>
                     <h1 className="text-xl font-bold text-[var(--text)]">Lịch sử nước của tôi</h1>
                     <p className="text-sm text-[var(--text-muted)]">Toàn bộ giao dịch liên quan đến kho nước của bạn</p>

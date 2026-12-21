@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Shirt, PackageOpen, Plus, ArrowLeft, Receipt } from "lucide-react";
+import { Shirt, PackageOpen, Plus, Receipt } from "lucide-react";
 import { fmt } from "@/utils/utils";
+import BackButton from "@/components/common/BackButton";
 
 const STATUS_CFG: Record<string, { label: string; cls: string }> = {
     confirmed: { label: "Đã thanh toán", cls: "bg-[var(--success-soft)] text-[var(--success)]" },
@@ -102,21 +103,15 @@ export function ShirtOrderHistorySection({
             <div
                 className="sticky top-0 z-30"
                 style={{
-                    background: "rgba(244,246,250,0.85)",
+                    background: "color-mix(in srgb, var(--surface) 85%, transparent)",
                     backdropFilter: "blur(12px)",
                     WebkitBackdropFilter: "blur(12px)",
-                    borderBottom: "1px solid rgba(0,0,0,0.05)",
+                    borderBottom: "1px solid var(--border)",
                     paddingTop: "env(safe-area-inset-top)",
                 }}
             >
                 <div className="max-w-lg lg:max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
-                    <button
-                        onClick={handleBack}
-                        aria-label="Quay lại"
-                        className="p-2 -ml-2 hover:bg-[var(--surface-hover)] active:bg-[var(--border-strong)] rounded-lg transition-colors flex-shrink-0"
-                    >
-                        <ArrowLeft className="w-5 h-5 text-[var(--text-muted)]" />
-                    </button>
+                    <BackButton onClick={handleBack} aria-label="Quay lại" variant="icon" />
                     <div className="min-w-0 flex-1">
                         <h1 className="text-base font-bold text-[var(--text)] truncate leading-tight">
                             Lịch sử mua hàng
@@ -354,11 +349,6 @@ export function ShirtOrderHistorySection({
                 </div>
             )}
 
-            {!canModify && (
-                <div className="flex items-center gap-2 bg-[var(--surface-muted)] border border-[var(--border)] rounded-xl px-4 py-2.5 text-xs text-[var(--text-muted)]">
-                    Hoạt động đã đóng đăng ký, không thể thêm hoặc hủy đơn đặt áo.
-                </div>
-            )}
         </div>
     );
 }

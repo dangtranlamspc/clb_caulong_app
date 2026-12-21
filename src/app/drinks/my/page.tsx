@@ -1,10 +1,11 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { GlassWater, SlidersHorizontal, Send, History, ArrowLeft } from "lucide-react";
+import { GlassWater, SlidersHorizontal, Send, History } from "lucide-react";
 import { userDrinksApi } from "@/lib/api";
 import { useAuthStore } from "@/store/auth.store";
 import { supabase } from "@/lib/supabase";
+import BackButton from "@/components/common/BackButton";
 
 type InventoryItem = {
     drink_id: string;
@@ -57,9 +58,7 @@ export default function MyDrinksPage() {
         <div className="mx-auto w-full max-w-screen-2xl space-y-5 p-4 md:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
             <div className="space-y-3 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0">
                 <div className="flex items-center gap-2">
-                    <Link href="/home" className="rounded-lg p-2 hover:bg-[var(--surface-hover)] flex-shrink-0">
-                        <ArrowLeft className="h-5 w-5" />
-                    </Link>
+                    <BackButton href="/home" variant="icon" />
                     <div>
                         <h1 className="text-xl font-bold text-[var(--text)]">Kho nước của tôi</h1>
                         <p className="text-sm text-[var(--text-muted)]">Số lượng nước bạn đang sở hữu.</p>

@@ -4,7 +4,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import {
-    ArrowLeft, CheckCircle2, XCircle, Hourglass,
+    CheckCircle2, XCircle, Hourglass,
     Clock, Trophy, Loader2, Gem, Ban,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -12,6 +12,8 @@ import { matchesApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import BackButton from "@/components/common/BackButton";
+import { Avatar } from "@/components/admin/sessions/session-ui";
 
 const WIN_POINTS = 5;
 const LOSE_POINTS = 2;
@@ -241,12 +243,12 @@ export default function MatchDetailPage() {
 
     return (
         <div className="space-y-4">
-            <button onClick={() => {
-                sessionStorage.setItem('activity:return-tab', 'matches');
-                router.push('/activity');
-            }} className="flex items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)] transition-colors">
-                <ArrowLeft className="w-4 h-4" /> Quay lại
-            </button>
+            <BackButton
+                onClick={() => {
+                    sessionStorage.setItem('activity:return-tab', 'matches');
+                    router.push('/activity');
+                }}
+            />
 
             <div className={`rounded-2xl px-4 py-3 border flex items-center gap-2 ${cfg.bg}`}>
                 {match.status === 'approved' && <CheckCircle2 className="w-4 h-4 text-[var(--success)] flex-shrink-0" />}
@@ -276,6 +278,7 @@ export default function MatchDetailPage() {
                         </p>
                         {[match.player_a1, match.player_a2, match.player_a3].filter(Boolean).map((p: any) => (
                             <div key={p.id} className="flex items-center gap-2 min-w-0">
+                                <Avatar url={p.avatar_url} name={p.full_name} size={36} />
                                 <div className="min-w-0">
                                     <p className="text-sm font-semibold text-[var(--text)] truncate leading-tight">{p.full_name}</p>
                                     {p.id === user?.id && <p className="text-[10px] text-[var(--primary)] leading-none mt-0.5">Bạn</p>}
@@ -320,6 +323,7 @@ export default function MatchDetailPage() {
                                     <p className="text-sm font-semibold text-[var(--text)] truncate leading-tight">{p.full_name}</p>
                                     {p.id === user?.id && <p className="text-[10px] text-[var(--primary)] leading-none mt-0.5">Bạn</p>}
                                 </div>
+                                <Avatar url={p.avatar_url} name={p.full_name} size={36} />
                             </div>
                         ))}
                     </div>

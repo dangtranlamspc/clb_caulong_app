@@ -2,13 +2,14 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Lottie, { LottieRefCurrentProps } from "lottie-react";
-import { Trash2, Loader2, CheckCircle2, XCircle, Phone, X, Wallet, ChevronLeft } from "lucide-react";
+import { Trash2, Loader2, CheckCircle2, XCircle, Phone, X, Wallet } from "lucide-react";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { walletAdminApi, registrationsAdminApi, matchesAdminApi, eventsAdminApi, userDrinksAdminApi, membersAdminApi } from "@/lib/api";
 import toast from "react-hot-toast";
 import bellAnimation from "../../../../public/lottie/noti.json";
 import { usePathname, useRouter } from "next/navigation";
 import { fmt } from "@/lib/fund-constants";
+import BackButton from "@/components/common/BackButton";
 
 const BTN = "flex-1 min-h-[44px] rounded-xl text-sm font-semibold flex items-center justify-center gap-1.5 transition active:scale-[0.98] disabled:opacity-50";
 const BTN_APPROVE = `${BTN} bg-emerald-500 hover:bg-emerald-600 border border-emerald-700 text-white`;
@@ -892,13 +893,11 @@ export function AdminNotificationBell() {
                             }}
                         >
                             <div className="flex items-center gap-2.5 min-w-0">
-                                <button
-                                    onClick={() => setOpen(false)}
-                                    aria-label="Đóng"
-                                    className="w-9 h-9 flex-shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center shadow-[0_3px_8px_-1px_rgba(15,23,42,0.22),0_1px_3px_rgba(15,23,42,0.10)] active:scale-95 active:shadow-sm transition"
-                                >
-                                    <ChevronLeft className="w-5 h-5 text-[var(--text)]" />
-                                </button>
+                                <BackButton
+                                  onClick={() => setOpen(false)}
+                                  aria-label="Đóng"
+                                  variant="icon"
+                                />
                                 <p className="text-xl font-bold text-[var(--text)] truncate">Thông báo</p>
                             </div>
 

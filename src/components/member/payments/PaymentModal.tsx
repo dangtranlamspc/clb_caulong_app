@@ -4,6 +4,7 @@ import { CheckCircle2Icon, Copy, ImagePlus, Loader2, Wallet, XIcon } from "lucid
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import toast from 'react-hot-toast';
+import BackButton from "@/components/common/BackButton";
 
 
 
@@ -199,10 +200,7 @@ export function PaymentModal({ session, reg, userFullName, onClose, onSuccess }:
                                 </div>
                             )}
                             <div className="flex gap-2">
-                                <button onClick={() => setStep('choose')}
-                                    className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                    Quay lại
-                                </button>
+                                <BackButton onClick={() => setStep('choose')} className="flex-1" />
                                 <button
                                     onClick={handlePayWallet}
                                     disabled={payingWallet || loadingWallet || (walletBalance !== null && walletBalance < amount)}
@@ -275,10 +273,7 @@ export function PaymentModal({ session, reg, userFullName, onClose, onSuccess }:
                                 <input ref={fileInputRef} type="file" accept="image/*" onChange={handlePickBill} className="hidden" />
                             </div>
                             <div className="flex gap-2">
-                                <button onClick={() => setStep('choose')}
-                                    className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                    Quay lại
-                                </button>
+                                <BackButton onClick={() => setStep('choose')} className="flex-1" />
                                 <button onClick={handleSubmitTransfer} disabled={!payRef.trim() || submitting}
                                     className="flex-1 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold disabled:opacity-40 flex items-center justify-center gap-1.5">
                                     {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
@@ -295,10 +290,7 @@ export function PaymentModal({ session, reg, userFullName, onClose, onSuccess }:
                                 <p className="text-xs text-[var(--success)]">Nhấn "Thông báo admin" để admin biết bạn sẽ trả tiền mặt. Admin sẽ xác nhận sau khi nhận tiền.</p>
                             </div>
                             <div className="flex gap-2">
-                                <button onClick={() => setStep('choose')}
-                                    className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                    Quay lại
-                                </button>
+                                <BackButton onClick={() => setStep('choose')} className="flex-1" />
                                 <button onClick={handleCash} disabled={sendingCash}
                                     className="flex-1 py-2.5 rounded-xl bg-green-500 text-white text-sm font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5">
                                     {sendingCash && <Loader2 className="w-3.5 h-3.5 animate-spin" />}

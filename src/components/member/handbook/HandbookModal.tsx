@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { X, ChevronRight, ChevronLeft, BookOpen, Smartphone, UserCheck, Feather, CalendarCheck } from "lucide-react";
+import { X, ChevronRight, BookOpen, Smartphone, UserCheck, Feather, CalendarCheck } from "lucide-react";
 import { handbookPublicApi } from "@/lib/api";
 import { LucideIconByName } from "@/components/admin/handbook/IconPicker";
 import { createPortal } from "react-dom";
+import BackButton from "@/components/common/BackButton";
 
 type HandbookItem = {
     id: string;
@@ -175,9 +176,7 @@ export function HandbookModal({ open, onClose }: { open: boolean; onClose: () =>
                     {view.screen !== "cover" && (
                         <>
                             {canGoBack ? (
-                                <button onClick={goBack} className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center text-white flex-shrink-0 shadow-sm shadow-blue-600/30">
-                                    <ChevronLeft className="w-4 h-4" strokeWidth={2.5} />
-                                </button>
+                                <BackButton onClick={goBack} variant="icon" />
                             ) : (
                                 <div className="w-8 h-8 flex items-center justify-center text-[var(--primary)] flex-shrink-0">
                                     <BookOpen className="w-4.5 h-4.5" />

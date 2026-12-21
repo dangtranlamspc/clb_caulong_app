@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { ArrowLeft, ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
+import { ChevronLeft, ChevronRight, MoreHorizontal } from "lucide-react";
 import { fundApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import {
     fmt, CATEGORY_LABELS, CATEGORY_ICONS, CATEGORY_COLORS, THU_CATEGORIES,
 } from "@/lib/fund-constants";
+import BackButton from "@/components/common/BackButton";
 
 const MONTH_NAMES_VI = [
     "Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
@@ -78,9 +79,7 @@ export default function FundThuPage() {
                 style={{ paddingTop: "env(safe-area-inset-top)" }}
             >
                 <div className="max-w-md mx-auto flex items-center justify-between px-4 py-3.5">
-                    <Link href="/fund" className="w-9 h-9 rounded-full bg-[var(--surface-muted)] flex items-center justify-center flex-shrink-0">
-                        <ArrowLeft className="w-4.5 h-4.5 text-[var(--text-muted)]" />
-                    </Link>
+                    <BackButton href="/fund" variant="icon" />
                     <h1 className="text-base font-bold text-[var(--text)]">Nguồn thu</h1>
                     <div className="w-9 h-9 flex-shrink-0" />
                 </div>

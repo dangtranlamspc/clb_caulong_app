@@ -2,10 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Home, Loader2, Trophy } from "lucide-react";
+import { Loader2, Trophy } from "lucide-react";
 import { activitiesApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { createPortal } from "react-dom";
+import BackButton from "@/components/common/BackButton";
+import HomeButton from "@/components/common/HomeButton";
 
 const HIDE_SCROLLBAR_CLASS =
     "[&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]";
@@ -81,9 +83,9 @@ function computeStandings(teams: any[], rounds: any[], adjustments: any[] = []) 
 }
 
 const RANK_ROW_STYLE: Record<number, string> = {
-    1: "border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-gradient-to-r from-amber-50 to-white",
-    2: "border-[var(--border)] bg-gradient-to-r from-gray-50 to-white",
-    3: "border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-gradient-to-r from-orange-50 to-white",
+    1: "border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)]",
+    2: "border-[var(--border)] bg-[var(--surface-muted)]",
+    3: "border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)]",
 };
 
 function RankBadge({ rank }: { rank: number }) {
@@ -199,42 +201,44 @@ function TeamStatsModal({
                 }}
             >
                 <div
-                    className={`bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-sm max-h-[88vh] overflow-hidden flex flex-col transition-all duration-200 ease-out ${visible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-2"
+                    className={`bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-sm md:max-w-5xl max-h-[88vh] overflow-hidden flex flex-col transition-all duration-200 ease-out ${visible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-2"
                         }`}
                 >
-                    <div className="px-5 pt-5 pb-4 text-center border-b border-[var(--border)] relative flex-shrink-0">
+                    <div className="px-5 pt-5 pb-4 md:pt-6 md:pb-5 text-center border-b border-[var(--border)] relative flex-shrink-0">
                         <button
                             onClick={handleClose}
-                            className="absolute right-3 top-3 w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-faint)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-muted)]"
+                            className="absolute right-3 top-3 w-8 h-8 md:right-4 md:top-4 md:w-11 md:h-11 md:text-xl rounded-lg flex items-center justify-center text-[var(--text-faint)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-muted)]"
                         >
                             ✕
                         </button>
                         <div className="flex items-center justify-center gap-2 mb-1">
-                            <RankBadge rank={rank} />
-                            <h3 className="font-black text-[var(--text)] text-lg truncate">{team.name}</h3>
+                            <span className="md:scale-125 md:mr-2">
+                                <RankBadge rank={rank} />
+                            </span>
+                            <h3 className="font-black text-[var(--text)] text-lg md:text-3xl truncate">{team.name}</h3>
                         </div>
                         {isMyTeam && (
-                            <span className="inline-block text-[10px] font-bold text-white bg-blue-600 px-1.5 py-0.5 rounded-full">
+                            <span className="inline-block text-[10px] md:text-sm md:px-3 font-bold text-white bg-blue-600 px-1.5 py-0.5 rounded-full">
                                 Đội bạn
                             </span>
                         )}
                     </div>
 
-                    <div className={`flex-1 min-h-0 overflow-y-auto p-4 space-y-4 ${HIDE_SCROLLBAR_CLASS}`}>
-                        <div className="space-y-2">
+                    <div className={`flex-1 min-h-0 overflow-y-auto p-4 space-y-4 md:p-6 md:flex md:gap-6 md:space-y-0 md:overflow-hidden ${HIDE_SCROLLBAR_CLASS}`}>
+                        <div className={`space-y-2 md:w-2/5 md:flex-shrink-0 md:min-h-0 md:overflow-y-auto ${HIDE_SCROLLBAR_CLASS}`}>
                             {rows.map((r) => (
                                 <div
                                     key={r.label}
-                                    className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[var(--surface-muted)]"
+                                    className="flex items-center justify-between px-4 py-2.5 md:px-5 md:py-4 rounded-xl bg-[var(--surface-muted)]"
                                 >
-                                    <span className="text-sm text-[var(--text-muted)]">{r.label}</span>
-                                    <span className={`text-base font-bold tabular-nums ${r.color}`}>{r.value}</span>
+                                    <span className="text-sm md:text-lg text-[var(--text-muted)]">{r.label}</span>
+                                    <span className={`text-base md:text-2xl font-bold tabular-nums ${r.color}`}>{r.value}</span>
                                 </div>
                             ))}
                         </div>
 
-                        <div>
-                            <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wide mb-2 px-1">
+                        <div className={`md:flex-1 md:min-w-0 md:min-h-0 md:overflow-y-auto ${HIDE_SCROLLBAR_CLASS}`}>
+                            <p className="md:text-base text-xs font-bold text-[var(--text-muted)] uppercase tracking-wide mb-2 px-1">
                                 Các trận đã đấu ({teamMatches.length})
                             </p>
 
@@ -245,13 +249,13 @@ function TeamStatsModal({
                             ) : (
                                 <div className="space-y-2">
                                     {teamMatches.map((m) => (
-                                        <div key={m.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 shadow-sm">
+                                        <div key={m.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 md:px-5 md:py-4 shadow-sm">
                                             <div className="flex items-center justify-between gap-2">
-                                                <span className="text-[10px] font-semibold text-[var(--text-faint)] uppercase">
+                                                <span className="text-[10px] md:text-sm font-semibold text-[var(--text-faint)] uppercase">
                                                     {m.isPlayoff ? "Tranh hạng" : `Lượt ${m.roundNumber}`}
                                                 </span>
                                                 <span
-                                                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${m.result === "win"
+                                                    className={`text-[10px] md:text-sm md:px-3 md:py-1 font-semibold px-2 py-0.5 rounded-full ${m.result === "win"
                                                         ? "bg-[var(--success-soft)] text-[var(--success)]"
                                                         : m.result === "lose"
                                                             ? "bg-[var(--danger-soft)] text-[var(--danger)]"
@@ -263,13 +267,13 @@ function TeamStatsModal({
                                             </div>
 
                                             <div className="flex items-center justify-between gap-3 mt-1.5">
-                                                <p className="text-sm truncate min-w-0">
+                                                <p className="text-sm md:text-xl truncate min-w-0">
                                                     <span className="text-[var(--text-faint)]">vs </span>
                                                     <span className={`font-semibold ${sideColor(m.opp, m.own)}`}>
                                                         {m.opponentName}
                                                     </span>
                                                 </p>
-                                                <p className="text-lg font-bold tabular-nums flex-shrink-0">
+                                                <p className="text-lg md:text-3xl font-bold tabular-nums flex-shrink-0">
                                                     <span className={sideColor(m.own, m.opp)}>{m.own}</span>
                                                     <span className="text-[var(--text-faint)] mx-1">-</span>
                                                     <span className={sideColor(m.opp, m.own)}>{m.opp}</span>
@@ -277,11 +281,11 @@ function TeamStatsModal({
                                             </div>
 
                                             {m.contentScores.length > 0 && (
-                                                <div className="flex flex-wrap gap-1 mt-2">
+                                                <div className="flex flex-wrap gap-1 md:gap-2 mt-2 md:mt-3">
                                                     {m.contentScores.map((c: any, i: number) => (
                                                         <span
                                                             key={i}
-                                                            className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[var(--surface-muted)] border border-[var(--border)] text-[var(--text-muted)]"
+                                                            className="inline-flex items-center gap-1 text-[10px] md:text-sm md:px-2.5 md:py-1 font-semibold px-1.5 py-0.5 rounded-md bg-[var(--surface-muted)] border border-[var(--border)] text-[var(--text-muted)]"
                                                         >
                                                             {c.label}
                                                             <span className="tabular-nums">
@@ -303,7 +307,7 @@ function TeamStatsModal({
                     <div className="px-5 pb-5 pt-3 border-t border-[var(--border)] flex-shrink-0">
                         <button
                             onClick={handleClose}
-                            className="w-full py-2.5 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+                            className="w-full py-2.5 md:py-3.5 rounded-xl border border-[var(--border)] text-sm md:text-lg font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
                         >
                             Đóng
                         </button>
@@ -401,29 +405,17 @@ export default function TournamentStandingsPage() {
             <div
                 className="sticky top-0 z-30"
                 style={{
-                    background: "rgba(244,246,250,0.85)",
+                    background: "color-mix(in srgb, var(--surface) 85%, transparent)",
                     backdropFilter: "blur(12px)",
                     WebkitBackdropFilter: "blur(12px)",
-                    borderBottom: "1px solid rgba(0,0,0,0.05)",
+                    borderBottom: "1px solid var(--border)",
                     paddingTop: "env(safe-area-inset-top)",
                 }}
             >
                 <div className="max-w-lg lg:max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
-                    <button
-                        onClick={() => router.back()}
-                        className="p-2 -ml-2 hover:bg-[var(--surface-hover)] active:bg-[var(--border-strong)] rounded-lg transition-colors flex-shrink-0"
-                    >
-                        <ArrowLeft className="w-5 h-5 text-[var(--text-muted)]" />
-                    </button>
+                    <BackButton onClick={() => router.back()} variant="icon" />
                     <h1 className="text-base font-bold text-[var(--text)] truncate flex-1">Bảng xếp hạng</h1>
-                    <button
-                        onClick={goToActivityEventsTab}
-                        title="Về trang hoạt động"
-                        aria-label="Về trang hoạt động"
-                        className="p-2 -mr-2 hover:bg-[var(--surface-hover)] active:bg-[var(--border-strong)] rounded-lg transition-colors flex-shrink-0"
-                    >
-                        <Home className="w-5 h-5 text-[var(--text-muted)]" />
-                    </button>
+                    <HomeButton onClick={goToActivityEventsTab} />
                 </div>
             </div>
 
@@ -464,7 +456,7 @@ export default function TournamentStandingsPage() {
                                                 key={t.id}
                                                 onClick={() => setSelectedTeam({ team: t, rank })}
                                                 className={`w-full flex items-center gap-3 px-3.5 py-3.5 rounded-2xl border shadow-sm text-left cursor-pointer hover:shadow-md active:scale-[0.99] transition-all ${isMine
-                                                    ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-gradient-to-r from-blue-50 to-white ring-1 ring-blue-200"
+                                                    ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)] ring-1 ring-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
                                                     : RANK_ROW_STYLE[rank] ?? "border-[var(--border)] bg-[var(--surface)] hover:border-[color-mix(in_srgb,var(--primary)_30%,transparent)]"
                                                     }`}
                                             >

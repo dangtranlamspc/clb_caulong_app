@@ -3,10 +3,11 @@ import { Suspense, useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
-import { CalendarDays, ChevronRight, Trophy, ArrowLeft } from 'lucide-react';
+import { CalendarDays, ChevronRight, Trophy } from 'lucide-react';
 import { registrationsApi } from '@/lib/api';
 import { STATUS_CFG, SHUTTLE_ICON } from '@/components/member/history/registrationStatus';
 import { RegistrationDetailModal } from '@/components/member/history/RegistrationDetailModal';
+import BackButton from "@/components/common/BackButton";
 
 const TABS = [
     { value: '', label: 'Tất cả' },
@@ -113,12 +114,7 @@ function HistoryList() {
                 className="flex-shrink-0 bg-[color-mix(in_srgb,var(--surface)_85%,transparent)] backdrop-blur-md border-b border-[var(--border)] px-4 md:px-6 lg:px-8 pb-3 flex items-center gap-3"
                 style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 1.25rem)' }}
             >
-                <button
-                    onClick={goBack}
-                    className="w-9 h-9 rounded-full bg-[var(--surface)] border border-[var(--border)] shadow-sm flex items-center justify-center flex-shrink-0 active:scale-95 transition-transform"
-                >
-                    <ArrowLeft className="w-4 h-4 text-[var(--text-muted)]" />
-                </button>
+                <BackButton onClick={goBack} variant="icon" />
                 <div className="min-w-0">
                     <h1 className="text-base font-bold text-[var(--text)] leading-tight">Lịch sử đăng ký</h1>
                     <p className="text-xs text-[var(--text-faint)]">Các buổi bạn đã tham gia</p>

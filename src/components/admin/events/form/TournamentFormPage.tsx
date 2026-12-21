@@ -7,6 +7,7 @@ import { Trash2, Plus, Loader2 } from "lucide-react";
 import { eventsAdminApi, uploadsAdminApi } from "@/lib/api";
 import RichTextEditor from "@/components/ui/RichTextEditor";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
+import BackButton from "@/components/common/BackButton";
 
 const genId = () => Math.random().toString(36).slice(2, 10);
 
@@ -786,13 +787,11 @@ export default function TournamentFormPage({ id }: TournamentFormPageProps) {
                 <div className="mb-5 sm:mb-6 space-y-3 md:space-y-0">
                     <div className="flex flex-wrap items-center gap-3 gap-y-2">
                         <div className="flex items-center gap-3 min-w-0">
-                            <button
-                                onClick={handleClose}
-                                className="text-[var(--text-faint)] hover:text-[var(--text-muted)] text-xl leading-none flex-shrink-0"
-                                aria-label="Quay lại"
-                            >
-                                ←
-                            </button>
+                            <BackButton
+                              onClick={handleClose}
+                              aria-label="Quay lại"
+                              variant="icon"
+                            />
                             <h1 className="text-lg font-bold text-[var(--text)] truncate">
                                 {id ? "Chỉnh sửa giải đấu" : "Tạo giải đấu"}
                             </h1>

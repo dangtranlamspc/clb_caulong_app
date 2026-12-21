@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
-import { ArrowLeft, CalendarDays, MapPin } from "lucide-react";
+import { CalendarDays, MapPin } from "lucide-react";
 import { activitiesApi } from "@/lib/api";
 
 import { TournamentHeroCard } from "./TournamentHeroCard";
@@ -16,6 +16,7 @@ import { BirthdaySection } from "./BirthdaySection";
 import { TYPE_META } from "@/constants/constants";
 import { supabase } from "@/lib/supabase";
 import { TournamentLiveHub } from "./tournament/TournamentLiveHub";
+import BackButton from "@/components/common/BackButton";
 
 export default function EventsDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -84,20 +85,15 @@ export default function EventsDetailPage() {
                 <div
                     className="sticky top-0 z-30"
                     style={{
-                        background: "rgba(244,246,250,0.85)",
+                        background: "color-mix(in srgb, var(--surface) 85%, transparent)",
                         backdropFilter: "blur(12px)",
                         WebkitBackdropFilter: "blur(12px)",
-                        borderBottom: "1px solid rgba(0,0,0,0.05)",
+                        borderBottom: "1px solid var(--border)",
                         paddingTop: "env(safe-area-inset-top)",
                     }}
                 >
                     <div className="max-w-lg lg:max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
-                        <button
-                            onClick={handleBack}
-                            className="p-2 -ml-2 hover:bg-[var(--surface-hover)] active:bg-[var(--border-strong)] rounded-lg transition-colors flex-shrink-0"
-                        >
-                            <ArrowLeft className="w-5 h-5 text-[var(--text-muted)]" />
-                        </button>
+                        <BackButton onClick={handleBack} variant="icon" />
                         <div className="h-5 bg-[var(--border-strong)] rounded w-40 animate-pulse" />
                     </div>
                 </div>
@@ -119,21 +115,21 @@ export default function EventsDetailPage() {
             <div
                 className="sticky top-0 z-30"
                 style={{
-                    background: "rgba(244,246,250,0.85)",
+                    background: "color-mix(in srgb, var(--surface) 85%, transparent)",
                     backdropFilter: "blur(12px)",
                     WebkitBackdropFilter: "blur(12px)",
-                    borderBottom: "1px solid rgba(0,0,0,0.05)",
+                    borderBottom: "1px solid var(--border)",
                     paddingTop: "env(safe-area-inset-top)",
                 }}
             >
-                <div className="max-w-lg lg:max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
-                    <button
-                        onClick={handleBack}
-                        className="p-2 -ml-2 hover:bg-[var(--surface-hover)] active:bg-[var(--border-strong)] rounded-lg transition-colors flex-shrink-0"
-                    >
-                        <ArrowLeft className="w-5 h-5 text-[var(--text-muted)]" />
-                    </button>
-                    <h1 className="text-base font-bold text-[var(--text)] truncate flex-1">{activity.title}</h1>
+                <style>{`
+                /* Chỉ mobile và thiết bị cảm ứng (iPad, tablet); desktop dùng chuột giữ nguyên */
+                @media (max-width: 699px), (pointer: coarse) { .tn-head.tn-head { max-width: none; margin: 0; zoom: 1.15; } }
+                @media (pointer: coarse) and (min-width: 700px) and (min-height: 600px) { .tn-head.tn-head { zoom: 1.4; } }
+                `}</style>
+                <div className={`px-4 h-14 flex items-center gap-3 ${activity.type === "tournament" ? "tn-head max-w-lg lg:max-w-3xl mx-auto" : "max-w-lg lg:max-w-3xl mx-auto"}`}>
+                    <BackButton onClick={handleBack} variant="icon" />
+                    <h1 className={`text-base font-bold text-[var(--text)] truncate ${activity.type === "tournament" ? "min-w-0" : "flex-1"}`}>{activity.title}</h1>
                     {activity.type === "shirt_order" && (
                         <div
                             id="shirt-cart-slot-desktop"

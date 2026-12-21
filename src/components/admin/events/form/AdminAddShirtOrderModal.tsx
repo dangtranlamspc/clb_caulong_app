@@ -13,10 +13,11 @@ import {
     ShoppingCart,
     Trash2,
     Plus,
-    ArrowLeft,
+    
 } from "lucide-react";
 import { eventsAdminApi, membersAdminApi } from "@/lib/api";
 import { notifyWalletChanged } from "@/lib/wallet-events";
+import BackButton from "@/components/common/BackButton";
 
 const COLOR_SWATCH_MAP: Record<string, string> = {
     "xanh dương": "#2563eb",
@@ -333,13 +334,7 @@ export default function AdminAddShirtOrderModal({
             <div className="flex items-center justify-between pr-8 mb-5">
                 <div className="flex items-center gap-2">
                     {step === "payment" && (
-                        <button
-                            type="button"
-                            onClick={backToBuild}
-                            className="p-1.5 -ml-1 rounded-lg hover:bg-[var(--surface-hover)] text-[var(--text-faint)] hover:text-[var(--text-muted)]"
-                        >
-                            <ArrowLeft className="w-4 h-4" />
-                        </button>
+                        <BackButton onClick={backToBuild} variant="icon" />
                     )}
                     <div>
                         <h2 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
@@ -918,13 +913,7 @@ export default function AdminAddShirtOrderModal({
                     </div>
 
                     <div className="flex gap-2 pt-1">
-                        <button
-                            type="button"
-                            onClick={backToBuild}
-                            className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
-                        >
-                            Quay lại
-                        </button>
+                        <BackButton onClick={backToBuild} className="flex-1" />
                         <button
                             type="button"
                             onClick={handleSubmitOrder}

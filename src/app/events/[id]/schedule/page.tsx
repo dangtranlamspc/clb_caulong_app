@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, CalendarDays, ChevronRight, Trophy, Home } from "lucide-react";
+import { Loader2, CalendarDays, ChevronRight, Trophy } from "lucide-react";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { activitiesApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
+import BackButton from "@/components/common/BackButton";
+import HomeButton from "@/components/common/HomeButton";
 
 const TEAM_BADGE_COLORS = [
     "#2563eb", // blue
@@ -561,29 +563,17 @@ export default function TournamentSchedulePage() {
             <div
                 className="sticky top-0 z-30"
                 style={{
-                    background: "rgba(244,246,250,0.85)",
+                    background: "color-mix(in srgb, var(--surface) 85%, transparent)",
                     backdropFilter: "blur(12px)",
                     WebkitBackdropFilter: "blur(12px)",
-                    borderBottom: "1px solid rgba(0,0,0,0.05)",
+                    borderBottom: "1px solid var(--border)",
                     paddingTop: "env(safe-area-inset-top)",
                 }}
             >
                 <div className="max-w-lg lg:max-w-3xl mx-auto px-4 h-14 flex items-center gap-3">
-                    <button
-                        onClick={() => router.back()}
-                        className="p-2 -ml-2 hover:bg-[var(--surface-hover)] active:bg-[var(--border-strong)] rounded-lg transition-colors flex-shrink-0"
-                    >
-                        <ArrowLeft className="w-5 h-5 text-[var(--text-muted)]" />
-                    </button>
+                    <BackButton onClick={() => router.back()} variant="icon" />
                     <h1 className="text-base font-bold text-[var(--text)] truncate flex-1">Lịch thi đấu</h1>
-                    <button
-                        onClick={goToActivityEventsTab}
-                        title="Về trang hoạt động"
-                        aria-label="Về trang hoạt động"
-                        className="p-2 -mr-2 hover:bg-[var(--surface-hover)] active:bg-[var(--border-strong)] rounded-lg transition-colors flex-shrink-0"
-                    >
-                        <Home className="w-5 h-5 text-[var(--text-muted)]" />
-                    </button>
+                    <HomeButton onClick={goToActivityEventsTab} />
                 </div>
             </div>
 

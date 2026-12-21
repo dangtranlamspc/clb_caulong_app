@@ -1,13 +1,14 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ArrowLeft, Save, Loader2, Camera } from 'lucide-react';
+import { Save, Loader2, Camera } from 'lucide-react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { profileApi } from '../../../../lib/api';
 import { useAuthStore } from '../../../../store/auth.store';
 import { AvatarCropModal } from '../../../../components/member/avatars/AvatarCropModal';
 import { AvatarPickerModal } from '../../../../components/member/avatars/AvatarPickerModal';
+import BackButton from "@/components/common/BackButton";
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 
@@ -191,9 +192,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <Link href="/profile" className="p-2 -ml-2 text-[var(--text-muted)] hover:text-[var(--text)] rounded-xl hover:bg-[var(--surface-hover)]">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+        <BackButton href="/profile" variant="icon" />
         <h1 className="text-xl font-bold text-[var(--text)]">Chỉnh sửa hồ sơ</h1>
       </div>
 

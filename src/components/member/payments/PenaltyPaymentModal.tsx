@@ -5,6 +5,7 @@ import { X as XIcon, Wallet, Copy, Download, Loader2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { fundApi } from "@/lib/api";
 import { useAuthStore } from "@/store/auth.store";
+import BackButton from "@/components/common/BackButton";
 
 const BANK_DISPLAY_NAMES: Record<string, string> = {
     MB: "MB Bank",
@@ -210,9 +211,10 @@ export function PenaltyPaymentModal({
                                 <p className="text-xs text-[var(--primary)]">Số dư ví sẽ bị trừ ngay lập tức.</p>
                             </div>
                             <div className="flex gap-2">
-                                <button onClick={() => setMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                    Quay lại
-                                </button>
+                                <BackButton
+                                  onClick={() => setMethod("choose")}
+                                  className="flex-1"
+                                />
                                 <button
                                     onClick={handleWallet}
                                     disabled={submitting}
@@ -259,9 +261,10 @@ export function PenaltyPaymentModal({
                                 </button>
                             </div>
                             <div className="flex gap-2">
-                                <button onClick={() => setMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                    Quay lại
-                                </button>
+                                <BackButton
+                                  onClick={() => setMethod("choose")}
+                                  className="flex-1"
+                                />
                                 <button
                                     onClick={handleConfirmTransfer}
                                     disabled={submitting}
@@ -280,9 +283,10 @@ export function PenaltyPaymentModal({
                                 <p className="text-xs text-[var(--success)]">Admin sẽ xác nhận sau khi nhận tiền trực tiếp.</p>
                             </div>
                             <div className="flex gap-2">
-                                <button onClick={() => setMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                    Quay lại
-                                </button>
+                                <BackButton
+                                  onClick={() => setMethod("choose")}
+                                  className="flex-1"
+                                />
                                 <button
                                     onClick={handleCash}
                                     disabled={submitting}

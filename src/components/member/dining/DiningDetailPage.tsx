@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-    ArrowLeft, CalendarDays, MapPin, Users, Loader2, Wallet, Landmark, Banknote, CheckCircle2, Clock,
+    CalendarDays, MapPin, Users, Loader2, Wallet, Landmark, Banknote, CheckCircle2, Clock,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import { DINING_STATUS, PAY_STATUS, METHOD_LABEL, pName } from "@/lib/dining";
 import { Avatar, CARD, formatVnd } from "@/components/admin/sessions/session-ui";
 import { Chip } from "./StatusChip";
+import BackButton from "@/components/common/BackButton";
 
 type Method = "wallet" | "bank_transfer" | "cash";
 
@@ -118,14 +119,7 @@ export default function MemberDiningDetailPage() {
 
     return (
         <div className="mx-auto max-w-xl space-y-4 pb-24 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
-            <button
-                onClick={goBack}
-                className="flex items-center gap-2 text-sm font-medium text-[var(--text)] active:opacity-70"
-            >
-                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]">
-                    <ArrowLeft className="h-4 w-4" />
-                </span>
-            </button>
+            <BackButton onClick={goBack} variant="icon" />
 
             {/* Thông tin buổi */}
             <section className={`${CARD} p-5`}>

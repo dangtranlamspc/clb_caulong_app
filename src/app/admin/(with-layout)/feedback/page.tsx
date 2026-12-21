@@ -9,7 +9,7 @@ import {
     Check,
     ChevronLeft,
     ChevronRight,
-    ArrowLeft,
+    
     Phone,
     Clock,
     Trash2,
@@ -19,6 +19,7 @@ import { vi } from "date-fns/locale";
 import { feedbackApi } from "@/lib/api";
 import toast from "react-hot-toast";
 import { supabase } from "@/lib/supabase";
+import BackButton from "@/components/common/BackButton";
 
 type Conversation = {
     user_id: string;
@@ -442,12 +443,7 @@ export default function AdminFeedbackPage() {
                     style={{ paddingTop: "max(env(safe-area-inset-top), 44px)" }}
                 >
                     <div className="flex items-center gap-2 px-3 py-3 border-b border-[var(--border)] flex-shrink-0">
-                        <button
-                            onClick={() => setSelectedConv(null)}
-                            className="w-9 h-9 flex items-center justify-center rounded-lg hover:bg-[var(--surface-hover)] transition-colors"
-                        >
-                            <ArrowLeft className="w-4.5 h-4.5 text-[var(--text-muted)]" />
-                        </button>
+                        <BackButton onClick={() => setSelectedConv(null)} variant="icon" />
                         <span className="text-sm font-semibold text-[var(--text)]">Chi tiết góp ý</span>
                     </div>
                     <div className="flex-1 flex flex-col min-h-0">

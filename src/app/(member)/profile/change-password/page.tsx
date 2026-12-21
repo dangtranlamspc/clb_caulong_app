@@ -1,10 +1,11 @@
 'use client';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ArrowLeft, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import Link from 'next/link';
 import toast from 'react-hot-toast';
 import { profileApi } from '../../../../lib/api';
+import BackButton from "@/components/common/BackButton";
 
 export default function ChangePasswordPage() {
   const [loading, setLoading] = useState(false);
@@ -32,9 +33,7 @@ export default function ChangePasswordPage() {
   return (
     <div className="space-y-4 md:max-w-2xl md:mx-auto">
       <div className="flex items-center gap-3">
-        <Link href="/profile" className="p-2 -ml-2 text-[var(--text-muted)] hover:text-[var(--text)] rounded-xl hover:bg-[var(--surface-hover)]">
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
+        <BackButton href="/profile" variant="icon" />
         <h1 className="text-xl font-bold text-[var(--text)]">Đổi mật khẩu</h1>
       </div>
 

@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { Wallet, Landmark, Banknote, X, Loader2, Copy, ArrowLeft } from "lucide-react";
+import { Wallet, Landmark, Banknote, X, Loader2, Copy } from "lucide-react";
 import toast from "react-hot-toast";
 import { fmt } from "@/utils/utils";
 import { BANK_DISPLAY_NAMES } from "@/constants/constants";
+import BackButton from "@/components/common/BackButton";
 
 type Method = "wallet" | "transfer" | "cash";
 type Step = "choose" | "detail";
@@ -121,12 +122,7 @@ export function ShirtOrderPaymentModal({
                 <div className="flex items-center justify-between px-5 py-4 flex-shrink-0 border-b border-[var(--border)]">
                     <div className="flex items-center gap-2">
                         {step === "detail" && (
-                            <button
-                                onClick={backToChoose}
-                                className="w-7 h-7 rounded-full bg-[var(--surface-muted)] flex items-center justify-center flex-shrink-0"
-                            >
-                                <ArrowLeft className="w-4 h-4 text-[var(--text-muted)]" />
-                            </button>
+                            <BackButton onClick={backToChoose} variant="icon" />
                         )}
                         <h2 className="font-bold text-[var(--text)]">
                             {step === "choose" ? "Chọn phương thức thanh toán" : "Chi tiết đơn hàng"}

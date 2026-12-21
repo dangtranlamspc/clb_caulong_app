@@ -44,6 +44,7 @@ import DebtWarningModal from "@/components/member/sessions/DebtWarningModal";
 import { c } from "@/lib/theme";
 import { AddCompanionModal } from "@/components/member/home/UpcomingSessionsSection";
 import { buildPayForPeople, PayForOthersModal, PayForPerson } from "@/components/member/sessions/PayForOthersModal";
+import BackButton from "@/components/common/BackButton";
 
 type MainTab = "sessions" | "matches" | "events";
 
@@ -601,9 +602,11 @@ function SessionPaymentModal({
                         </div>
                       </button>
                       {myGuests.length > 0 && (
-                        <button onClick={() => setPayType(null)} className="w-full py-2 text-xs text-[var(--text-faint)] hover:text-[var(--text-muted)]">
-                          ← Quay lại chọn kiểu thanh toán
-                        </button>
+                        <BackButton
+                          onClick={() => setPayType(null)}
+                          label="Quay lại chọn kiểu thanh toán"
+                          className="w-full"
+                        />
                       )}
                     </div>
                   )}
@@ -617,9 +620,7 @@ function SessionPaymentModal({
                         <p className="text-xs text-[var(--text-muted)]">Số dư ví sẽ bị trừ ngay lập tức. Admin không cần duyệt thêm.</p>
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={() => setPayMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                          Quay lại
-                        </button>
+                        <BackButton onClick={() => setPayMethod("choose")} className="flex-1" />
                         <button
                           onClick={async () => {
                             setSubmittingPay(true);
@@ -736,9 +737,7 @@ function SessionPaymentModal({
                           </button>
                         </div>
                         <div className="flex gap-2">
-                          <button onClick={() => setPayMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                            Quay lại
-                          </button>
+                          <BackButton onClick={() => setPayMethod("choose")} className="flex-1" />
                           <button
                             onClick={handleConfirmTransferred}
                             disabled={submittingPay}
@@ -758,9 +757,7 @@ function SessionPaymentModal({
                         <p className="text-xs text-[var(--text-muted)]">Admin sẽ xác nhận sau khi nhận tiền trực tiếp.</p>
                       </div>
                       <div className="flex gap-2">
-                        <button onClick={() => setPayMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                          Quay lại
-                        </button>
+                        <BackButton onClick={() => setPayMethod("choose")} className="flex-1" />
                         <button
                           onClick={async () => {
                             setSendingCash(true);

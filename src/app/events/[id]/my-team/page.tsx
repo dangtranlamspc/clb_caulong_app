@@ -2,10 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ChevronLeft, Home, Loader2, Trophy, Users } from "lucide-react";
+import { Loader2, Trophy, Users } from "lucide-react";
 import { activitiesApi } from "@/lib/api";
 import { useAuthStore } from "@/store/auth.store";
 import { createPortal } from "react-dom";
+import BackButton from "@/components/common/BackButton";
+import HomeButton from "@/components/common/HomeButton";
 
 type Match = any;
 type Round = { round_number: number; bye_team_name: string | null; matches: Match[] };
@@ -30,7 +32,7 @@ function MatchStatusPill({ status }: { status: "completed" | "ongoing" | "pendin
     return (
         <span
             className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full"
-            style={{ background: cfg.bg, color: cfg.color }}
+            style={{ background: tint(cfg.color), color: readable(cfg.color) }}
         >
             <span className="text-[10px]">{cfg.icon}</span>
             {cfg.label}
@@ -115,10 +117,7 @@ function ViewTeamMembersColumn({
                                 </span>
                                 <span
                                     className="text-[10px] font-semibold rounded-full px-1.5 py-0.5"
-                                    style={{
-                                        background: m.level === "A" ? "#e6f7ee" : m.level === "B+" ? "#efe7fd" : m.level === "B" ? "#fff2df" : m.level === "C" ? "#e3f7fb" : "#f3f4f6",
-                                        color: m.level === "A" ? "#1a9e5c" : m.level === "B+" ? "#7c3aed" : m.level === "B" ? "#c8790f" : m.level === "C" ? "#0f9db0" : "#6b7280",
-                                    }}
+                                    style={{ background: tint(m.level === "A" ? "#1a9e5c" : m.level === "B+" ? "#7c3aed" : m.level === "B" ? "#c8790f" : m.level === "C" ? "#0f9db0" : "#6b7280"), color: readable(m.level === "A" ? "#1a9e5c" : m.level === "B+" ? "#7c3aed" : m.level === "B" ? "#c8790f" : m.level === "C" ? "#0f9db0" : "#6b7280") }}
                                 >
                                     {m.level ?? "—"}
                                 </span>
@@ -705,14 +704,9 @@ function MatchLineupsViewModal({
 }
 
 
-const CONTENT_CARD_BG: Record<string, string> = {
-    "Đôi Nam": "#eff6ff",
-    "Đôi Nam - Nữ": "#f5f3ff",
-    "Đôi Nữ": "#fdf2f8",
-    "Đơn Nam": "#f9fafb",
-    "Đơn Nữ": "#fdf2f8",
-    "3vs3": "#ecfdf5",
-};
+// Màu tự hợp với light/dark: pha màu nhấn với biến nền và chữ của theme
+const tint = (c: string) => `color-mix(in srgb, ${c} 16%, var(--surface))`;
+const readable = (c: string) => `color-mix(in srgb, ${c} 55%, var(--text))`;
 
 const CONTENT_TEXT_COLOR: Record<string, string> = {
     "Đôi Nam": "#1c3d5a",
@@ -809,11 +803,11 @@ function MatchScoreDetailModal({
                                     <div
                                         key={cs.content_id}
                                         className="rounded-2xl p-4"
-                                        style={{ background: CONTENT_CARD_BG[cs.label] ?? "#f9fafb" }}
+                                        style={{ background: tint(CONTENT_TEXT_COLOR[cs.label] ?? "#6b7280") }}
                                     >
                                         <p
                                             className="text-sm font-bold flex items-center gap-1.5 mb-3"
-                                            style={{ color: CONTENT_TEXT_COLOR[cs.label] ?? "#374151" }}
+                                            style={{ color: readable(CONTENT_TEXT_COLOR[cs.label] ?? "#6b7280") }}
                                         >
                                             <span>{CONTENT_EMOJI[cs.label] ?? "🏸"}</span>
                                             {cs.label}
@@ -925,6 +919,20 @@ function computeRanking(teams: any[], rounds: any[], adjustments: any[]) {
             return y.wins - x.wins;
         });
 }
+
+// Phóng to đều chữ, thẻ và nút trên tablet/desktop; điện thoại giữ nguyên
+const LAYOUT_CSS = `
+@media (min-width: 700px) and (min-height: 600px) { .mt-scale { zoom: 1.4; } }
+@media (min-width: 1500px) and (min-height: 850px) { .mt-scale { zoom: 1.65; } }
+@media (min-width: 700px) and (orientation: landscape) {
+  .mt-grid.mt-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: start; column-gap: 8px; }
+  .mt-left.mt-left { display: block; }
+  .mt-rounds.mt-rounds { margin-top: 0; }
+}
+@media (min-width: 700px) and (min-height: 700px) and (orientation: landscape) {
+  .mt-left.mt-left { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 4.25rem); }
+}
+`;
 
 export default function MyTeamPage() {
     const router = useRouter();
@@ -1085,7 +1093,7 @@ export default function MyTeamPage() {
 
     if (loading) {
         return (
-            <div className="mx-auto min-h-screen w-full max-w-md bg-[var(--surface)] p-4">
+            <div className="mx-auto min-h-screen w-full max-w-md min-[700px]:max-w-none bg-[var(--surface)] p-4">
                 <div className="h-8 w-32 animate-pulse rounded-lg bg-[var(--surface-muted)]" />
                 <div className="mt-4 h-40 animate-pulse rounded-[24px] bg-[var(--surface-muted)]" />
                 <div className="mt-4 h-64 animate-pulse rounded-[24px] bg-[var(--surface-muted)]" />
@@ -1095,7 +1103,8 @@ export default function MyTeamPage() {
 
     if (!myTeam) {
         return (
-            <div className="mx-auto min-h-screen w-full max-w-md bg-[var(--surface)]">
+            <div className="mx-auto min-h-screen w-full max-w-md min-[700px]:max-w-none bg-[var(--surface)]">
+                <style>{LAYOUT_CSS}</style>
                 <Header onBack={() => router.back()} onHome={goToActivityEventsTab} />
                 <div className="px-4 py-10 text-center text-sm text-[var(--text-muted)]">
                     Bạn chưa được xếp vào đội thi đấu nào.
@@ -1105,197 +1114,206 @@ export default function MyTeamPage() {
     }
 
     return (
-        <div className="mx-auto min-h-screen w-full max-w-md bg-[var(--surface)] pb-10">
+        <div className="mx-auto min-h-screen w-full max-w-md min-[700px]:max-w-none bg-[var(--surface)] pb-10">
             <Header onBack={() => router.back()} onHome={goToActivityEventsTab} />
 
-            {/* Hero */}
-            <div className="px-4">
-                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-rose-500 to-orange-400 px-5 pb-5 pt-5 text-center text-white shadow-lg shadow-rose-200">
-                    <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[color-mix(in_srgb,var(--surface)_10%,transparent)]" />
-                    <div className="pointer-events-none absolute -bottom-10 -left-6 h-24 w-24 rounded-full bg-[color-mix(in_srgb,var(--surface)_10%,transparent)]" />
+            {/* Dọc: 1 cột. Ngang (từ 700px): 2 cột. Cỡ hiển thị xem LAYOUT_CSS */}
+            <style>{LAYOUT_CSS}</style>
+            <div className="mt-scale mt-grid flex flex-col">
+                <div className="mt-left contents">
+                    <div className="order-1">
+                        {/* Hero */}
+                        <div className="px-4">
+                            <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-rose-500 via-rose-500 to-orange-400 px-5 pb-5 pt-5 text-center text-white">
+                                <div className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-[color-mix(in_srgb,var(--surface)_10%,transparent)]" />
+                                <div className="pointer-events-none absolute -bottom-10 -left-6 h-24 w-24 rounded-full bg-[color-mix(in_srgb,var(--surface)_10%,transparent)]" />
 
-                    <div className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface)] text-lg font-black text-[var(--pink)] shadow-md">
-                        {myRank ?? "-"}
+                                <div className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[var(--surface)] text-lg font-black text-[var(--pink)] shadow-md">
+                                    {myRank ?? "-"}
+                                </div>
+                                <p className="relative mt-2 text-2xl font-black">{myTeam.name}</p>
+                                <p className="relative mt-0.5 text-xs font-medium text-white/80">
+                                    {myStats?.wins ?? 0} thắng · {(myStats?.played ?? 0) - (myStats?.wins ?? 0)} thua
+                                </p>
+                            </div>
+                        </div>
+
+                        {/* Số liệu */}
+                        <div className="mt-3 grid grid-cols-3 gap-2 px-4">
+                            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center shadow-sm">
+                                <p className="text-[11px] font-medium text-[var(--text-faint)]">Hạng</p>
+                                <p className="mt-0.5 text-xl font-black text-[var(--pink)]">#{myRank ?? "-"}</p>
+                            </div>
+                            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center shadow-sm">
+                                <p className="text-[11px] font-medium text-[var(--text-faint)]">Tổng điểm</p>
+                                <p className="mt-0.5 text-xl font-black text-[var(--text)]">{myStats?.total ?? 0}</p>
+                                {(myStats?.adj ?? 0) !== 0 && (
+                                    <p className={`text-[10px] font-semibold ${(myStats?.adj ?? 0) > 0 ? "text-[var(--success)]" : "text-[var(--danger)]"}`}>
+                                        {(myStats?.adj ?? 0) > 0 ? "+" : ""}{myStats?.adj} điều chỉnh
+                                    </p>
+                                )}
+                            </div>
+                            <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center shadow-sm">
+                                <p className="text-[11px] font-medium text-[var(--text-faint)]">Đã đấu</p>
+                                <p className="mt-0.5 text-xl font-black text-[var(--text)]">
+                                    {myStats?.played ?? 0}
+                                    <span className="text-sm font-bold text-[var(--text-faint)]">/{totalMyMatches}</span>
+                                </p>
+                            </div>
+                        </div>
+
+                        {totalMyMatches > 0 && (
+                            <div className="mt-3 px-4">
+                                <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]">
+                                    <div
+                                        className="h-full rounded-full bg-gradient-to-r from-rose-400 to-orange-400 transition-all duration-500"
+                                        style={{ width: `${((myStats?.played ?? 0) / totalMyMatches) * 100}%` }}
+                                    />
+                                </div>
+                            </div>
+                        )}
                     </div>
-                    <p className="relative mt-2 text-2xl font-black">{myTeam.name}</p>
-                    <p className="relative mt-0.5 text-xs font-medium text-white/80">
-                        {myStats?.wins ?? 0} thắng · {(myStats?.played ?? 0) - (myStats?.wins ?? 0)} thua
-                    </p>
-                </div>
-            </div>
 
-            {/* Số liệu */}
-            <div className="mt-3 grid grid-cols-3 gap-2 px-4">
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center shadow-sm">
-                    <p className="text-[11px] font-medium text-[var(--text-faint)]">Hạng</p>
-                    <p className="mt-0.5 text-xl font-black text-[var(--pink)]">#{myRank ?? "-"}</p>
-                </div>
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center shadow-sm">
-                    <p className="text-[11px] font-medium text-[var(--text-faint)]">Tổng điểm</p>
-                    <p className="mt-0.5 text-xl font-black text-[var(--text)]">{myStats?.total ?? 0}</p>
-                    {(myStats?.adj ?? 0) !== 0 && (
-                        <p className={`text-[10px] font-semibold ${(myStats?.adj ?? 0) > 0 ? "text-[var(--success)]" : "text-[var(--danger)]"}`}>
-                            {(myStats?.adj ?? 0) > 0 ? "+" : ""}{myStats?.adj} điều chỉnh
-                        </p>
-                    )}
-                </div>
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-3 text-center shadow-sm">
-                    <p className="text-[11px] font-medium text-[var(--text-faint)]">Đã đấu</p>
-                    <p className="mt-0.5 text-xl font-black text-[var(--text)]">
-                        {myStats?.played ?? 0}
-                        <span className="text-sm font-bold text-[var(--text-faint)]">/{totalMyMatches}</span>
-                    </p>
-                </div>
-            </div>
-
-            {totalMyMatches > 0 && (
-                <div className="mt-3 px-4">
-                    <div className="h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                        <div
-                            className="h-full rounded-full bg-gradient-to-r from-rose-400 to-orange-400 transition-all duration-500"
-                            style={{ width: `${((myStats?.played ?? 0) / totalMyMatches) * 100}%` }}
-                        />
-                    </div>
-                </div>
-            )}
-
-            <div className="mt-5 px-4">
-                <h2 className="text-base font-black text-[var(--text)]">Điểm theo lượt</h2>
-
-                <div className="mt-2 space-y-2">
-                    {roundScores.map((r) => {
-                        const clickable = !!r.match && r.match.status === "completed";
-                        const hasScore = r.score !== null;
-
-                        const resultCfg = {
-                            win: { label: "Thắng", color: "#16a34a", bg: "#f0fdf4" },
-                            loss: { label: "Thua", color: "#dc2626", bg: "#fef2f2" },
-                            draw: { label: "Hòa", color: "#6b7280", bg: "#f3f4f6" },
-                        } as const;
-                        const cfg = r.result ? resultCfg[r.result] : null;
-
-                        const accent =
-                            r.result === "win" ? "bg-emerald-500"
-                                : r.result === "loss" ? "bg-red-400"
-                                    : r.result === "draw" ? "bg-gray-300"
-                                        : "bg-[var(--border-strong)]";
-
-                        return (
+                    {nextMatch && (
+                        <div className="order-3 mt-5 px-4">
+                            <h2 className="text-base font-black text-[var(--text)]">
+                                {playoffRoundNumber != null && nextMatch.round_number === playoffRoundNumber
+                                    ? "Trận tranh hạng tiếp theo"
+                                    : "Trận tiếp theo"}
+                            </h2>
                             <button
                                 type="button"
-                                key={r.round}
-                                disabled={!clickable}
-                                onClick={() => clickable && setSelectedScoreMatch(r.match)}
-                                className={`relative w-full overflow-hidden rounded-2xl border text-left shadow-sm transition-all ${r.isPlayoff ? "border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)]" : "border-[var(--border)] bg-[var(--surface)]"
-                                    } ${clickable ? "active:scale-[0.99]" : ""}`}
+                                onClick={() => setShowLineupModal(true)}
+                                className="mt-2 w-full rounded-[16px] border border-[var(--border)] px-4 py-3 text-center transition-colors hover:bg-[var(--surface-hover)] active:bg-[var(--surface-hover)]"
                             >
-                                <span className={`absolute bottom-0 left-0 top-0 w-1 ${r.isPlayoff ? "bg-amber-400" : accent}`} />
-
-                                <div className="flex items-center gap-3 py-3 pl-4 pr-4">
-                                    <span
-                                        className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-black ${r.isPlayoff ? "bg-amber-400 text-white" : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
-                                            }`}
-                                    >
-                                        {r.isPlayoff ? <Trophy className="h-4 w-4" /> : r.round}
+                                <div className="flex items-center justify-center gap-3">
+                                    <span className="text-sm font-black text-[var(--text)]">
+                                        {nextMatch.team1?.name ?? "—"}
                                     </span>
-
-                                    <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-bold text-[var(--text)]">
-                                            {r.isPlayoff ? r.label : `Lượt ${r.round}`}
-                                        </p>
-                                        <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">
-                                            {r.bye
-                                                ? "Đội nghỉ lượt này"
-                                                : (
-                                                    <>
-                                                        vs <span className="font-semibold text-[var(--text-muted)]">{r.opponent?.name ?? "—"}</span>
-                                                    </>
-                                                )}
-                                        </p>
-                                    </div>
-
-                                    <div className="flex flex-shrink-0 flex-col items-end gap-1">
-                                        {hasScore ? (
-                                            <>
-                                                <p className="text-base font-black tabular-nums">
-                                                    <span className="text-[var(--text)]">{r.score}</span>
-                                                    <span className="mx-1 text-[var(--text-faint)]">-</span>
-                                                    <span className="text-[var(--text-faint)]">{r.oppScore}</span>
-                                                </p>
-                                                {cfg && (
-                                                    <span
-                                                        className="rounded-full px-2 py-0.5 text-[10px] font-bold"
-                                                        style={{ background: cfg.bg, color: cfg.color }}
-                                                    >
-                                                        {cfg.label}
-                                                    </span>
-                                                )}
-                                            </>
-                                        ) : r.bye ? (
-                                            <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-faint)]">
-                                                Nghỉ
-                                            </span>
-                                        ) : r.match?.status === "ongoing" ? (
-                                            <span className="animate-pulse rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--warning)]">
-                                                Đang đấu
-                                            </span>
-                                        ) : (
-                                            <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-faint)]">
-                                                Chưa đấu
-                                            </span>
-                                        )}
-                                    </div>
+                                    <span className="text-xs font-bold text-[var(--text-faint)]">vs</span>
+                                    <span className="text-sm font-black text-[var(--text)]">
+                                        {nextMatch.team2?.name ?? "—"}
+                                    </span>
                                 </div>
+                                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                                    {[
+                                        playoffRoundNumber != null && nextMatch.round_number === playoffRoundNumber
+                                            ? "Tranh hạng"
+                                            : `Lượt ${nextMatch.round_number}`,
+                                        formatDate(nextMatch.scheduled_at),
+                                        nextMatch.court_number ? `Sân ${nextMatch.court_number}` : null,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                </p>
+                                <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--primary)]">
+                                    <Users className="w-3.5 h-3.5" /> Xem đội hình thi đấu
+                                </p>
                             </button>
-                        );
-                    })}
-
-                    {roundScores.length === 0 && (
-                        <div className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-6 text-center text-xs text-[var(--text-faint)]">
-                            Chưa có lịch thi đấu
                         </div>
                     )}
                 </div>
-            </div>
 
-            {nextMatch && (
-                <div className="mt-5 px-4">
-                    <h2 className="text-base font-black text-[var(--text)]">
-                        {playoffRoundNumber != null && nextMatch.round_number === playoffRoundNumber
-                            ? "Trận tranh hạng tiếp theo"
-                            : "Trận tiếp theo"}
-                    </h2>
-                    <button
-                        type="button"
-                        onClick={() => setShowLineupModal(true)}
-                        className="mt-2 w-full rounded-[16px] border border-[var(--border)] px-4 py-3 text-center transition-colors hover:bg-[var(--surface-hover)] active:bg-[var(--surface-hover)]"
-                    >
-                        <div className="flex items-center justify-center gap-3">
-                            <span className="text-sm font-black text-[var(--text)]">
-                                {nextMatch.team1?.name ?? "—"}
-                            </span>
-                            <span className="text-xs font-bold text-[var(--text-faint)]">vs</span>
-                            <span className="text-sm font-black text-[var(--text)]">
-                                {nextMatch.team2?.name ?? "—"}
-                            </span>
-                        </div>
-                        <p className="mt-1 text-xs text-[var(--text-muted)]">
-                            {[
-                                playoffRoundNumber != null && nextMatch.round_number === playoffRoundNumber
-                                    ? "Tranh hạng"
-                                    : `Lượt ${nextMatch.round_number}`,
-                                formatDate(nextMatch.scheduled_at),
-                                nextMatch.court_number ? `Sân ${nextMatch.court_number}` : null,
-                            ]
-                                .filter(Boolean)
-                                .join(" · ")}
-                        </p>
-                        <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-[var(--primary)]">
-                            <Users className="w-3.5 h-3.5" /> Xem đội hình thi đấu
-                        </p>
-                    </button>
+                {/* Cột phải */}
+                <div className="mt-rounds order-2 mt-5 px-4">
+                    <h2 className="text-base font-black text-[var(--text)]">Điểm theo lượt</h2>
+
+                    <div className="mt-2 space-y-2">
+                        {roundScores.map((r) => {
+                            const clickable = !!r.match && r.match.status === "completed";
+                            const hasScore = r.score !== null;
+
+                            const resultCfg = {
+                                win: { label: "Thắng", color: "#16a34a", bg: "#f0fdf4" },
+                                loss: { label: "Thua", color: "#dc2626", bg: "#fef2f2" },
+                                draw: { label: "Hòa", color: "#6b7280", bg: "#f3f4f6" },
+                            } as const;
+                            const cfg = r.result ? resultCfg[r.result] : null;
+
+                            const accent =
+                                r.result === "win" ? "bg-emerald-500"
+                                    : r.result === "loss" ? "bg-red-400"
+                                        : r.result === "draw" ? "bg-gray-300"
+                                            : "bg-[var(--border-strong)]";
+
+                            return (
+                                <button
+                                    type="button"
+                                    key={r.round}
+                                    disabled={!clickable}
+                                    onClick={() => clickable && setSelectedScoreMatch(r.match)}
+                                    className={`relative w-full overflow-hidden rounded-2xl border text-left shadow-sm transition-all ${r.isPlayoff ? "border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)]" : "border-[var(--border)] bg-[var(--surface)]"
+                                        } ${clickable ? "active:scale-[0.99]" : ""}`}
+                                >
+                                    <span className={`absolute bottom-0 left-0 top-0 w-1 ${r.isPlayoff ? "bg-amber-400" : accent}`} />
+
+                                    <div className="flex items-center gap-3 py-3 pl-4 pr-4">
+                                        <span
+                                            className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-black ${r.isPlayoff ? "bg-amber-400 text-white" : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
+                                                }`}
+                                        >
+                                            {r.isPlayoff ? <Trophy className="h-4 w-4" /> : r.round}
+                                        </span>
+
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-bold text-[var(--text)]">
+                                                {r.isPlayoff ? r.label : `Lượt ${r.round}`}
+                                            </p>
+                                            <p className="mt-0.5 truncate text-xs text-[var(--text-faint)]">
+                                                {r.bye
+                                                    ? "Đội nghỉ lượt này"
+                                                    : (
+                                                        <>
+                                                            vs <span className="font-semibold text-[var(--text-muted)]">{r.opponent?.name ?? "—"}</span>
+                                                        </>
+                                                    )}
+                                            </p>
+                                        </div>
+
+                                        <div className="flex flex-shrink-0 flex-col items-end gap-1">
+                                            {hasScore ? (
+                                                <>
+                                                    <p className="text-base font-black tabular-nums">
+                                                        <span className="text-[var(--text)]">{r.score}</span>
+                                                        <span className="mx-1 text-[var(--text-faint)]">-</span>
+                                                        <span className="text-[var(--text-faint)]">{r.oppScore}</span>
+                                                    </p>
+                                                    {cfg && (
+                                                        <span
+                                                            className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                                                            style={{ background: cfg.bg, color: cfg.color }}
+                                                        >
+                                                            {cfg.label}
+                                                        </span>
+                                                    )}
+                                                </>
+                                            ) : r.bye ? (
+                                                <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-faint)]">
+                                                    Nghỉ
+                                                </span>
+                                            ) : r.match?.status === "ongoing" ? (
+                                                <span className="animate-pulse rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--warning)]">
+                                                    Đang đấu
+                                                </span>
+                                            ) : (
+                                                <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-bold text-[var(--text-faint)]">
+                                                    Chưa đấu
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </button>
+                            );
+                        })}
+
+                        {roundScores.length === 0 && (
+                            <div className="rounded-2xl border border-dashed border-[var(--border)] px-4 py-6 text-center text-xs text-[var(--text-faint)]">
+                                Chưa có lịch thi đấu
+                            </div>
+                        )}
+                    </div>
                 </div>
-            )}
+            </div>
 
             {showLineupModal && nextMatch && (
                 <MatchLineupsViewModal
@@ -1323,23 +1341,10 @@ export default function MyTeamPage() {
 
 function Header({ onBack, onHome }: { onBack: () => void; onHome: () => void }) {
     return (
-        <div className="sticky top-0 z-10 flex items-center gap-2 bg-[var(--surface)] px-3 py-3">
-            <button
-                onClick={onBack}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text)] transition hover:bg-[var(--surface-hover)]"
-                aria-label="Quay lại"
-            >
-                <ChevronLeft className="h-5 w-5" />
-            </button>
+        <div className="mt-scale sticky top-0 z-10 flex items-center gap-2 bg-[var(--surface)] px-3 py-3">
+            <BackButton onClick={onBack} aria-label="Quay lại" variant="icon" />
             <h1 className="flex-1 truncate text-lg font-black text-[var(--text)]">Đội của tôi</h1>
-            <button
-                onClick={onHome}
-                className="flex h-8 w-8 items-center justify-center rounded-full text-[var(--text)] transition hover:bg-[var(--surface-hover)]"
-                title="Về trang hoạt động"
-                aria-label="Về trang hoạt động"
-            >
-                <Home className="h-5 w-5" />
-            </button>
+            <HomeButton onClick={onHome} />
         </div>
     );
 }

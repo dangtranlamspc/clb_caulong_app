@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import {
-  ArrowLeft,
+  
   Calculator,
   Send,
   Divide,
@@ -29,6 +29,7 @@ import SessionPenaltiesCard, {
 } from "@/components/admin/sessions/SessionPenaltiesCard";
 import { useNavLoadingStore } from "@/store/nav-loading.store";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
+import BackButton from "@/components/common/BackButton";
 
 interface CourtItem {
   id: string;
@@ -1055,12 +1056,7 @@ export default function SessionFinishPage() {
     `}</style>
       <div className="max-w-2xl mx-auto space-y-4 pb-28 md:pb-4">
         <div className="flex items-center gap-3">
-          <button
-            onClick={goBack}
-            className="hidden md:block p-2 hover:bg-[var(--surface-hover)] rounded-lg"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
+          <BackButton onClick={goBack} variant="icon" className="hidden md:inline-flex" />
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <Calculator className="w-5 h-5 flex-shrink-0 text-[var(--primary)]" />
             <h1 className="text-xl font-bold text-[var(--text)] truncate">
@@ -1776,15 +1772,12 @@ export default function SessionFinishPage() {
 
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
           <div className="mx-auto flex max-w-2xl items-center gap-2">
-            <button
-              type="button"
+            <BackButton
               onClick={goBack}
               disabled={submitPhase !== "idle"}
-              className="inline-flex h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-[var(--surface-muted)] px-1 text-[10px] font-semibold leading-none text-[var(--text-muted)] transition-all active:scale-[0.97] disabled:opacity-50"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Quay lại</span>
-            </button>
+              variant="stacked"
+              className="flex-1"
+            />
             <div className="flex-[2] [&>button]:w-full">
               <MorphButton
                 phase={submitPhase}

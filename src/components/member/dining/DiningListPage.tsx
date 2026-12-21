@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-    UtensilsCrossed, CalendarDays, MapPin, ChevronRight, ArrowLeft, Loader2,
+    UtensilsCrossed, CalendarDays, MapPin, ChevronRight, Loader2,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import { DINING_STATUS, PAY_STATUS } from "@/lib/dining";
 import { CARD, formatVnd } from "@/components/admin/sessions/session-ui";
 import { Chip } from "./StatusChip";
+import BackButton from "@/components/common/BackButton";
 
 export default function MemberDiningPage() {
     const router = useRouter();
@@ -65,13 +66,7 @@ export default function MemberDiningPage() {
     return (
         <div className="space-y-4 pb-24 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
             <div className="flex items-center gap-3">
-                <button
-                    onClick={goBack}
-                    aria-label="Quay lại"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] active:scale-95"
-                >
-                    <ArrowLeft className="h-4 w-4" />
-                </button>
+                <BackButton onClick={goBack} aria-label="Quay lại" variant="icon" />
                 <h1 className="flex items-center gap-2 text-xl font-bold text-[var(--text)]">
                     <UtensilsCrossed className="h-5 w-5 text-pink-500" /> Ăn uống
                 </h1>

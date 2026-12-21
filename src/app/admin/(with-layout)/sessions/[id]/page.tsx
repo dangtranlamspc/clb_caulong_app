@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode, useCallback } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft,
+  
   Clock,
   MapPin,
   Users,
@@ -67,6 +67,7 @@ import { floatStyle } from "@/lib/card-float";
 import BetCostBlock from "@/components/bet/BetCostBlock";
 import OtherFeeCard from "@/components/member/sessions/OtherFeeCard";
 import { betBreakdown, buildBetLineMaps, pickBetLines, type BetLineMaps } from "@/lib/bet-lines";
+import BackButton from "@/components/common/BackButton";
 
 
 const STATUS_CONFIG: Record<string, { label: string; tone: Tone; icon: any }> = {
@@ -2360,15 +2361,12 @@ export default function SessionDetailPage() {
         <div className="xl:sticky xl:top-0 xl:z-20 xl:before:pointer-events-none xl:before:absolute xl:before:-inset-x-4 xl:before:-top-10 xl:before:bottom-1/2 xl:before:-z-10 xl:before:bg-[var(--bg)] xl:before:content-['']">
           <section className={`${CARD} overflow-hidden`}>
             <div className="hidden items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-muted)] px-5 py-3 md:flex xl:px-6">
-              <button
-                type="button"
+              <BackButton
                 onClick={() => router.push("/admin/sessions")}
                 aria-label="Quay lại danh sách buổi đánh"
                 title="Quay lại"
-                className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-700 text-white transition-colors hover:bg-slate-800 active:scale-[0.97]"
-              >
-                <ArrowLeft className="h-5 w-5" />
-              </button>
+                variant="icon"
+              />
               <div className="flex items-center gap-2">
                 {[...others, lead].filter(Boolean).map((a) => (
                   <PhaseButton
@@ -2573,14 +2571,11 @@ export default function SessionDetailPage() {
 
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-3xl items-center gap-2">
-          <button
-            type="button"
+          <BackButton
             onClick={() => router.push("/admin/sessions")}
-            className="inline-flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl bg-[var(--surface-muted)] px-1 text-[10px] font-semibold leading-none text-[var(--text-muted)] transition-all active:scale-[0.97]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Quay lại</span>
-          </button>
+            variant="stacked"
+            className="flex-1"
+          />
 
           <button
             type="button"

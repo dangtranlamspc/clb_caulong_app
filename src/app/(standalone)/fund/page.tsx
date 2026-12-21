@@ -12,11 +12,12 @@ import {
     Plus,
     Calendar,
     ChevronLeft,
-    ArrowLeft,
+    
 } from "lucide-react";
 import { fundApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { createPortal } from "react-dom";
+import BackButton from "@/components/common/BackButton";
 
 function fmt(n: number) {
     return new Intl.NumberFormat("vi-VN").format(Math.round(n || 0)) + "đ";
@@ -550,9 +551,10 @@ function ContributionMethodModal({
                                     </div>
                                     {error && <p className="text-xs text-[var(--danger)] bg-[var(--danger-soft)] rounded-lg px-3 py-2">{error}</p>}
                                     <div className="flex gap-2">
-                                        <button onClick={() => setMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                            Quay lại
-                                        </button>
+                                        <BackButton
+                                          onClick={() => setMethod("choose")}
+                                          className="flex-1"
+                                        />
                                         <button
                                             onClick={() => submit("wallet")}
                                             disabled={submitting}
@@ -585,9 +587,10 @@ function ContributionMethodModal({
                                     </button>
                                     {error && <p className="text-xs text-[var(--danger)] bg-[var(--danger-soft)] rounded-lg px-3 py-2">{error}</p>}
                                     <div className="flex gap-2">
-                                        <button onClick={() => setMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                            Quay lại
-                                        </button>
+                                        <BackButton
+                                          onClick={() => setMethod("choose")}
+                                          className="flex-1"
+                                        />
                                         <button
                                             onClick={() => submit("bank_transfer")}
                                             disabled={submitting}
@@ -607,9 +610,10 @@ function ContributionMethodModal({
                                     </div>
                                     {error && <p className="text-xs text-[var(--danger)] bg-[var(--danger-soft)] rounded-lg px-3 py-2">{error}</p>}
                                     <div className="flex gap-2">
-                                        <button onClick={() => setMethod("choose")} className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]">
-                                            Quay lại
-                                        </button>
+                                        <BackButton
+                                          onClick={() => setMethod("choose")}
+                                          className="flex-1"
+                                        />
                                         <button
                                             onClick={() => submit("cash")}
                                             disabled={submitting}
@@ -826,13 +830,11 @@ export default function FundPage() {
             <div className="flex items-center justify-between px-1 pt-2 gap-2">
                 <div className="flex flex-shrink-0 items-center gap-3">
                     {/* Luôn về trang chủ: trang thu/chi quay lại đây bằng link nên lùi lịch sử sẽ bị lặp */}
-                    <button
-                        onClick={() => router.push("/home")}
-                        aria-label="Quay lại"
-                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-sm active:scale-95 transition-transform"
-                    >
-                        <ArrowLeft className="h-4 w-4 text-[var(--text-muted)]" />
-                    </button>
+                    <BackButton
+                      onClick={() => router.push("/home")}
+                      aria-label="Quay lại"
+                      variant="icon"
+                    />
                     <h1 className="text-base font-bold text-[var(--text)]">Quỹ chung</h1>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap justify-end">

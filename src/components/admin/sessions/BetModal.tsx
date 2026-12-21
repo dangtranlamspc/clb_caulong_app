@@ -314,11 +314,10 @@ export default function BetModal({
         aria-modal="true"
         aria-label="Đánh độ"
         onClick={(e) => e.stopPropagation()}
-        className={`flex h-full w-full flex-col overflow-hidden bg-[var(--surface)] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:h-[92dvh] sm:max-w-5xl sm:rounded-2xl ${
-          visible
+        className={`flex h-full w-full flex-col overflow-hidden bg-[var(--surface)] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:h-[92dvh] sm:max-w-5xl sm:rounded-2xl ${visible
             ? "translate-y-0 opacity-100 sm:scale-100"
             : "translate-y-8 opacity-0 sm:translate-y-3 sm:scale-95"
-        }`}
+          }`}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border)] px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
@@ -388,11 +387,10 @@ export default function BetModal({
                   type="button"
                   aria-selected={active}
                   onClick={() => setTab(t.key)}
-                  className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors duration-200 ${
-                    active
+                  className={`relative z-10 flex h-9 items-center justify-center gap-1.5 rounded-lg text-sm font-semibold transition-colors duration-200 ${active
                       ? "text-[var(--text)]"
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
-                  }`}
+                    }`}
                 >
                   {t.label}
                   {badge > 0 && (
@@ -423,9 +421,8 @@ export default function BetModal({
                     if (active) el.removeAttribute("inert");
                     else el.setAttribute("inert", "");
                   }}
-                  className={`h-full w-full shrink-0 overflow-y-auto overscroll-contain px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-opacity duration-300 ${
-                    active ? "opacity-100" : "opacity-0"
-                  }`}
+                  className={`h-full w-full shrink-0 overflow-y-auto overscroll-contain px-5 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] transition-opacity duration-300 ${active ? "opacity-100" : "opacity-0"
+                    }`}
                 >
                   <div className="mx-auto w-full max-w-3xl">
                     {loading ? (
@@ -463,6 +460,9 @@ export default function BetModal({
                       />
                     ) : t.key === "matches" ? (
                       <MatchesPanel
+                        avatars={Object.fromEntries(
+                          [...participants, ...players].map((p) => [p.registration_id, p.avatar_url]),
+                        )}
                         sessionId={sessionId}
                         readOnly={readOnly}
                         pending={pendingBets}
@@ -511,9 +511,8 @@ function Stat({
   return (
     <div>
       <p
-        className={`text-2xl font-bold tabular-nums ${
-          tone === "success" ? "text-[var(--success)]" : "text-[var(--text)]"
-        }`}
+        className={`text-2xl font-bold tabular-nums ${tone === "success" ? "text-[var(--success)]" : "text-[var(--text)]"
+          }`}
       >
         {value}
       </p>
@@ -650,9 +649,8 @@ function ApprovePanel({
                       )}
                     </p>
                     <p
-                      className={`mt-0.5 break-words text-[15px] font-bold ${
-                        won ? "text-[var(--text)]" : "text-[var(--text-muted)]"
-                      }`}
+                      className={`mt-0.5 break-words text-[15px] font-bold ${won ? "text-[var(--text)]" : "text-[var(--text-muted)]"
+                        }`}
                     >
                       {name}
                     </p>
@@ -856,11 +854,10 @@ function PairPanel(props: {
                   setPreset(v);
                   setCustom("");
                 }}
-                className={`h-11 rounded-xl border text-sm font-semibold transition-all active:scale-[0.97] ${
-                  active
+                className={`h-11 rounded-xl border text-sm font-semibold transition-all active:scale-[0.97] ${active
                     ? "border-transparent bg-[var(--primary)] text-white shadow-sm"
                     : "border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text-muted)] hover:text-[var(--text)]"
-                }`}
+                  }`}
               >
                 {formatVnd(v)}
               </button>
@@ -870,13 +867,12 @@ function PairPanel(props: {
 
         <div className="mt-2">
           <div
-            className={`flex items-center gap-2 rounded-xl border px-4 transition-colors ${
-              custom
+            className={`flex items-center gap-2 rounded-xl border px-4 transition-colors ${custom
                 ? stakeInvalid
                   ? "border-[var(--danger)]"
                   : "border-[var(--primary)]"
                 : "border-[var(--border)]"
-            } bg-[var(--surface-muted)]`}
+              } bg-[var(--surface-muted)]`}
           >
             <input
               type="text"
@@ -935,6 +931,7 @@ function PairPanel(props: {
 }
 
 function MatchesPanel({
+  avatars,
   sessionId,
   readOnly,
   pending,
@@ -942,6 +939,7 @@ function MatchesPanel({
   onChanged,
   onNew,
 }: {
+  avatars: Record<string, string | null | undefined>;
   sessionId: string;
   readOnly: boolean;
   pending: SessionBet[];
@@ -972,6 +970,7 @@ function MatchesPanel({
         <MatchCard
           key={b.id}
           bet={b}
+          avatars={avatars}
           sessionId={sessionId}
           readOnly={readOnly}
           onChanged={onChanged}
@@ -987,6 +986,7 @@ function MatchesPanel({
             <MatchCard
               key={b.id}
               bet={b}
+              avatars={avatars}
               sessionId={sessionId}
               readOnly={readOnly}
               onChanged={onChanged}
@@ -1010,11 +1010,13 @@ function MatchesPanel({
 }
 
 function MatchCard({
+  avatars,
   bet,
   sessionId,
   readOnly,
   onChanged,
 }: {
+  avatars: Record<string, string | null | undefined>;
   bet: SessionBet;
   sessionId: string;
   readOnly: boolean;
@@ -1026,8 +1028,6 @@ function MatchCard({
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  const nameA = bet.team_a.map((p) => p.full_name).join(" – ");
-  const nameB = bet.team_b.map((p) => p.full_name).join(" – ");
   const showPicker = !readOnly && (!isFinished || editing);
   const changed = pick !== null && pick !== bet.winner;
 
@@ -1071,7 +1071,8 @@ function MatchCard({
     }
   };
 
-  const teamBlock = (side: "A" | "B", name: string) => {
+  const teamBlock = (side: "A" | "B") => {
+    const people = side === "A" ? bet.team_a : bet.team_b;
     const won = isFinished && bet.winner === side;
     return (
       <div className="min-w-0">
@@ -1083,15 +1084,19 @@ function MatchCard({
             </span>
           )}
         </p>
-        <p
-          className={`mt-0.5 break-words text-[15px] font-bold ${
-            isFinished && !won
-              ? "text-[var(--text-muted)]"
-              : "text-[var(--text)]"
-          }`}
-        >
-          {name}
-        </p>
+        <div className="mt-1.5 space-y-1.5">
+          {people.map((p) => (
+            <div key={p.id} className="flex min-w-0 items-center gap-2">
+              <Avatar url={p.avatar_url || avatars[p.id]} name={p.full_name} size={28} />
+              <span
+                className={`min-w-0 break-words text-sm font-bold ${isFinished && !won ? "text-[var(--text-muted)]" : "text-[var(--text)]"
+                  }`}
+              >
+                {p.full_name}
+              </span>
+            </div>
+          ))}
+        </div>
       </div>
     );
   };
@@ -1103,20 +1108,19 @@ function MatchCard({
           Trận #{String(bet.index).padStart(2, "0")}
         </p>
         <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            isFinished
+          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${isFinished
               ? "bg-[var(--success-soft)] text-[var(--success)]"
               : "bg-[var(--warning-soft)] text-[var(--warning)]"
-          }`}
+            }`}
         >
           {isFinished ? "Đã có kết quả" : "Chờ kết quả"}
         </span>
       </div>
 
       <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-        {teamBlock("A", nameA)}
+        {teamBlock("A")}
         <span className="text-sm font-bold text-[var(--text-faint)]">VS</span>
-        {teamBlock("B", nameB)}
+        {teamBlock("B")}
       </div>
 
       <div className="mt-3 flex items-center justify-between border-t border-[var(--border)] pt-3 text-sm">
@@ -1134,79 +1138,76 @@ function MatchCard({
             if (showPicker) el.removeAttribute("inert");
             else el.setAttribute("inert", "");
           }}
-          className={`grid transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
-            showPicker ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
-          }`}
+          className={`grid transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${showPicker ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+            }`}
         >
           <div className="min-h-0 overflow-hidden">
-        <div className="mt-4">
-          <p className="mb-2 text-sm font-semibold text-[var(--text)]">
-            Chọn đội thắng
-          </p>
-          <div className="grid grid-cols-2 gap-2">
-            {(["A", "B"] as const).map((side) => {
-              const active = pick === side;
-              return (
-                <label
-                  key={side}
-                  className={`flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium transition-all active:scale-[0.98] ${
-                    active
-                      ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
-                      : "border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text-muted)]"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`winner-${bet.id}`}
-                    checked={active}
-                    onChange={() => setPick(side)}
-                    className="sr-only"
-                  />
-                  <span
-                    className={`flex h-4 w-4 items-center justify-center rounded-full border ${
-                      active
-                        ? "border-[var(--primary)]"
-                        : "border-[var(--border-strong)]"
-                    }`}
-                  >
-                    {active && (
-                      <span className="h-2 w-2 rounded-full bg-[var(--primary)]" />
-                    )}
-                  </span>
-                  Đội {side} thắng
-                </label>
-              );
-            })}
-          </div>
+            <div className="mt-4">
+              <p className="mb-2 text-sm font-semibold text-[var(--text)]">
+                Chọn đội thắng
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {(["A", "B"] as const).map((side) => {
+                  const active = pick === side;
+                  return (
+                    <label
+                      key={side}
+                      className={`flex h-11 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm font-medium transition-all active:scale-[0.98] ${active
+                          ? "border-[var(--primary)] bg-[var(--primary-soft)] text-[var(--primary)]"
+                          : "border-[var(--border)] bg-[var(--surface-muted)] text-[var(--text-muted)]"
+                        }`}
+                    >
+                      <input
+                        type="radio"
+                        name={`winner-${bet.id}`}
+                        checked={active}
+                        onChange={() => setPick(side)}
+                        className="sr-only"
+                      />
+                      <span
+                        className={`flex h-4 w-4 items-center justify-center rounded-full border ${active
+                            ? "border-[var(--primary)]"
+                            : "border-[var(--border-strong)]"
+                          }`}
+                      >
+                        {active && (
+                          <span className="h-2 w-2 rounded-full bg-[var(--primary)]" />
+                        )}
+                      </span>
+                      Đội {side} thắng
+                    </label>
+                  );
+                })}
+              </div>
 
-          <div className="mt-3 flex gap-2">
-            <button
-              type="button"
-              onClick={submit}
-              disabled={!pick || busy || (isFinished && !changed)}
-              className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] text-sm font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Check className="h-4 w-4" />
-              )}
-              {isFinished ? "Lưu kết quả mới" : "Xác nhận kết quả"}
-            </button>
-            {isFinished && (
-              <button
-                type="button"
-                onClick={() => {
-                  setEditing(false);
-                  setPick(null);
-                }}
-                className="h-11 rounded-xl bg-[var(--surface-muted)] px-4 text-sm font-semibold text-[var(--text-muted)]"
-              >
-                Huỷ sửa
-              </button>
-            )}
-          </div>
-        </div>
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={submit}
+                  disabled={!pick || busy || (isFinished && !changed)}
+                  className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--primary)] text-sm font-semibold text-white transition-all active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {busy ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                  {isFinished ? "Lưu kết quả mới" : "Xác nhận kết quả"}
+                </button>
+                {isFinished && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(false);
+                      setPick(null);
+                    }}
+                    className="h-11 rounded-xl bg-[var(--surface-muted)] px-4 text-sm font-semibold text-[var(--text-muted)]"
+                  >
+                    Huỷ sửa
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}
@@ -1217,11 +1218,10 @@ function MatchCard({
             type="button"
             onClick={remove}
             disabled={busy}
-            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${
-              confirmDelete
+            className={`inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors disabled:opacity-50 ${confirmDelete
                 ? "bg-[var(--danger-soft)] text-[var(--danger)]"
                 : "text-[var(--text-faint)] hover:text-[var(--danger)]"
-            }`}
+              }`}
           >
             <Trash2 className="h-3.5 w-3.5" />
             {confirmDelete
@@ -1324,13 +1324,12 @@ function DebtPanel({
                 </div>
                 <div className="text-right">
                   <p
-                    className={`text-lg font-bold tabular-nums ${
-                      owes
+                    className={`text-lg font-bold tabular-nums ${owes
                         ? "text-[var(--danger)]"
                         : gets
                           ? "text-[var(--success)]"
                           : "text-[var(--text-muted)]"
-                    }`}
+                      }`}
                   >
                     {owes ? "+" : gets ? "−" : ""}
                     {formatVnd(Math.abs(r.net))}

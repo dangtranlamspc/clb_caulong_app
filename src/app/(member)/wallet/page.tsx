@@ -28,6 +28,7 @@ import { createPortal } from "react-dom";
 import { smt, txIcon } from "@/lib/wallet-helpers";
 import { useSearchParams, useRouter } from "next/navigation";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
+import BackButton from "@/components/common/BackButton";
 
 const TX_FILTER_OPTS = [
   { value: "", label: "Tất cả" },
@@ -308,12 +309,7 @@ function TopupModal({
               </div>
 
               <div className="flex gap-2">
-                <button
-                  onClick={() => setStep("amount")}
-                  className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                >
-                  Quay lại
-                </button>
+                <BackButton onClick={() => setStep("amount")} className="flex-1" />
                 <button
                   onClick={handleSubmitTransfer}
                   disabled={submitting}
@@ -349,12 +345,7 @@ function TopupModal({
                 placeholder="Ghi chú (tuỳ chọn)"
               />
               <div className="flex gap-2">
-                <button
-                  onClick={() => setStep("transfer")}
-                  className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                >
-                  Quay lại
-                </button>
+                <BackButton onClick={() => setStep("transfer")} className="flex-1" />
                 <button
                   onClick={handleSubmitCash}
                   disabled={submitting}

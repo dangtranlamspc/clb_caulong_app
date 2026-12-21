@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
     Bell, CheckCircle2, AlertCircle, Wallet, X, CalendarDays, Loader2, Trash2,
-    AlertTriangle, Swords, Trophy, XCircle, RotateCcw, GlassWater, Cake, ChevronLeft,
+    AlertTriangle, Swords, Trophy, XCircle, RotateCcw, GlassWater, Cake, 
     Receipt, HandCoins, UserCheck, UserX, UserPlus, Ban, Users, Banknote, ClipboardCheck,
 } from 'lucide-react';
 import { format } from 'date-fns';
@@ -18,6 +18,7 @@ import Lottie, { LottieRefCurrentProps } from 'lottie-react';
 import bellAnimation from '../../../../public/lottie/noti.json';
 import { useAuthStore } from '@/store/auth.store';
 import { useRouter } from 'next/navigation';
+import BackButton from "@/components/common/BackButton";
 
 const TYPE_CFG: Record<string, { icon: any; cls: string; bg: string }> = {
     payment_added: { icon: Wallet, cls: 'text-[var(--primary)]', bg: 'bg-[var(--primary-soft)]' },
@@ -849,13 +850,11 @@ export function NotificationBell() {
 
                         <div className="flex items-center justify-between gap-2 px-3 h-16 border-b border-[var(--border)] flex-shrink-0">
                             <div className="flex items-center gap-2.5 min-w-0">
-                                <button
-                                    onClick={() => setOpen(false)}
-                                    aria-label="Đóng"
-                                    className="w-9 h-9 flex-shrink-0 rounded-full border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center shadow-[0_3px_8px_-1px_rgba(15,23,42,0.22),0_1px_3px_rgba(15,23,42,0.10)] active:scale-95 active:shadow-sm transition"
-                                >
-                                    <ChevronLeft className="w-5 h-5 text-[var(--text)]" />
-                                </button>
+                                <BackButton
+                                  onClick={() => setOpen(false)}
+                                  aria-label="Đóng"
+                                  variant="icon"
+                                />
                                 <p className="text-xl font-bold text-[var(--text)] truncate">Thông báo</p>
                             </div>
                             <div className="flex items-center gap-2 flex-shrink-0">

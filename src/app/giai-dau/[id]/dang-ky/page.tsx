@@ -6,7 +6,7 @@ import { activitiesApi, guestShirtOrderApi } from "@/lib/api";
 import toast, { Toaster } from "react-hot-toast";
 import {
     ChevronRight,
-    ChevronLeft,
+    
     User,
     MessageCircle,
     Landmark,
@@ -23,6 +23,7 @@ import {
     Mail,
 } from "lucide-react";
 import { BANK_DISPLAY_NAMES } from "@/constants/constants";
+import BackButton from "@/components/common/BackButton";
 
 
 const SUPPORT_PHONE = "0900 000 000";
@@ -418,12 +419,7 @@ export default function TournamentPublicRegisterPage() {
                     <p className="text-[var(--text-muted)] mb-1">
                         {loadError || "Không tìm thấy giải đấu"}
                     </p>
-                    <button
-                        onClick={() => router.back()}
-                        className="text-[var(--primary)] text-sm font-semibold hover:underline"
-                    >
-                        Quay lại
-                    </button>
+                    <BackButton onClick={() => router.back()} />
                 </div>
             </div>
         );
@@ -855,12 +851,7 @@ export default function TournamentPublicRegisterPage() {
 
                                     <div className="flex items-center justify-between pt-1">
                                         {step < 4 ? (
-                                            <button
-                                                onClick={handleBack}
-                                                className="flex items-center gap-1.5 text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] px-4 py-2.5"
-                                            >
-                                                <ChevronLeft className="w-4 h-4" /> Quay lại
-                                            </button>
+                                            <BackButton onClick={handleBack} />
                                         ) : (
                                             <span />
                                         )}

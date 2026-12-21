@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-    ArrowLeft, CalendarDays, MapPin, Users, UserPlus, Search, Trash2,
+    CalendarDays, MapPin, Users, UserPlus, Search, Trash2,
     Loader2, Divide, RotateCcw, CheckCircle2, Send, Wallet, Banknote,
     Landmark,
     Receipt,
@@ -21,6 +21,7 @@ import {
 } from "@/components/admin/sessions/session-ui";
 import { MoneyInput } from "@/components/admin/dining/fields";
 import { buildGuestReceipt } from "@/lib/guest-receipt";
+import BackButton from "@/components/common/BackButton";
 
 const BTN: Record<string, string> = {
     green: "bg-emerald-600 text-white hover:bg-emerald-700",
@@ -331,12 +332,7 @@ export default function AdminDiningDetailPage() {
 
     return (
         <div className="mx-auto max-w-3xl space-y-4 pb-24">
-            <button
-                onClick={() => router.push("/admin/dining")}
-                className="flex items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)]"
-            >
-                <ArrowLeft className="h-4 w-4" /> Quay lại
-            </button>
+            <BackButton onClick={() => router.push("/admin/dining")} />
 
             <section className={`${CARD} p-5`}>
                 <div className="flex items-start justify-between gap-3">

@@ -18,12 +18,13 @@ import {
   Banknote,
   Copy,
   CheckCircle2,
-  ArrowLeft,
+  
   MessageCircle,
   PhoneCall,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { activitiesApi, profileApi, usersApi } from "@/lib/api";
+import BackButton from "@/components/common/BackButton";
 
 const LEVEL_OPTIONS = [
   { value: "A", label: "Trình A", sub: "Cao", color: "#1a9e5c", bg: "#e6f7ee" },
@@ -352,13 +353,7 @@ export default function TournamentRegisterPage() {
       >
         <div className="max-w-6xl mx-auto space-y-2">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.back()}
-              aria-label="Quay lại"
-              className="w-9 h-9 rounded-full bg-[var(--surface)] shadow-sm flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--surface-hover)] flex-shrink-0"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
+            <BackButton onClick={() => router.back()} aria-label="Quay lại" variant="icon" />
 
             <div className="flex items-center gap-1.5 text-sm text-[var(--text-faint)] min-w-0">
               <span className="flex-shrink-0">Giải đấu</span>
@@ -952,14 +947,11 @@ export default function TournamentRegisterPage() {
               <div className="order-4 lg:order-none">
                 {step === 1 && (
                   <div className="flex items-center gap-3">
-                    <button
+                    <BackButton
                       onClick={goBack}
                       aria-label="Quay lại"
-                      className="flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface)] flex-shrink-0"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                      <span className="hidden sm:inline">Quay lại</span>
-                    </button>
+                      label={<span className="hidden sm:inline">Quay lại</span>}
+                    />
                     <button
                       onClick={goNext}
                       className="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold flex items-center justify-center gap-1.5"
@@ -970,13 +962,10 @@ export default function TournamentRegisterPage() {
                 )}
                 {step === 2 && !isDone && (
                   <div className="flex items-center justify-between">
-                    <button
+                    <BackButton
                       onClick={goBack}
-                      className="flex items-center justify-center gap-1.5 px-4 sm:px-5 py-2.5 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface)]"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                      <span className="hidden sm:inline">Quay lại</span>
-                    </button>
+                      label={<span className="hidden sm:inline">Quay lại</span>}
+                    />
                   </div>
                 )}
               </div>

@@ -20,6 +20,7 @@ import {
     Users,
     Wallet as WalletIcon,
 } from "lucide-react";
+import BackButton from "@/components/common/BackButton";
 
 
 function formatCurrency(n: number) {
@@ -385,13 +386,11 @@ export default function TournamentLandingPage() {
                     <p className="text-sm text-[#7A736A]">
                         {loadError || "Không tìm thấy giải đấu"}
                     </p>
-                    <button
-                        type="button"
-                        onClick={() => router.push("/activities")}
-                        className="mt-6 rounded-full bg-[#171413] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#2C2622]"
-                    >
-                        Quay lại danh sách
-                    </button>
+                    <BackButton
+                      onClick={() => router.push("/activities")}
+                      label="Quay lại danh sách"
+                      className="mt-6"
+                    />
                 </div>
             </div>
         );

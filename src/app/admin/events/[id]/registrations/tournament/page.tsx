@@ -17,7 +17,7 @@ import {
   Loader2,
   Plus,
   AlertTriangle,
-  ArrowLeft,
+
   FilterX,
   Trophy,
   Swords,
@@ -43,6 +43,7 @@ import toast from "react-hot-toast";
 import { eventsAdminApi, walletAdminApi } from "@/lib/api";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import { createPortal } from "react-dom";
+import BackButton from "@/components/common/BackButton";
 
 
 
@@ -1756,13 +1757,7 @@ export default function TournamentRegistrationsPage() {
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="flex items-center gap-3">
-            <button
-              onClick={() => router.back()}
-              aria-label="Quay lại"
-              className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
+            <BackButton onClick={() => router.back()} aria-label="Quay lại" variant="icon" />
             <h1 className="text-xl sm:text-2xl font-bold text-[var(--text)] truncate">
               Vận động viên đăng ký
             </h1>
@@ -3841,12 +3836,7 @@ function RoundRobinSetupScreen({
         className="flex-shrink-0 flex items-center gap-3 px-4 sm:px-6 pb-4 border-b border-[var(--border)]"
         style={{ paddingTop: "max(calc(env(safe-area-inset-top) + 1rem), 1.5rem)" }}
       >
-        <button
-          onClick={onBack}
-          className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        <BackButton onClick={onBack} variant="icon" />
         <div>
           <h2 className="text-lg font-bold text-[var(--text)] leading-tight">Thiết lập vòng tròn</h2>
           <p className="text-xs text-[var(--text-faint)] mt-0.5">Cấu hình lịch thi đấu trước khi tạo</p>
@@ -4236,12 +4226,7 @@ function TeamListRenameScreen({
         className="flex-shrink-0 flex items-center gap-3 px-4 sm:px-6 pb-4 border-b border-[var(--border)]"
         style={{ paddingTop: "max(calc(env(safe-area-inset-top) + 1rem), 1.5rem)" }}
       >
-        <button
-          onClick={onBack}
-          className="w-9 h-9 flex items-center justify-center rounded-lg text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)]"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        <BackButton onClick={onBack} variant="icon" />
         <h2 className="text-lg font-bold text-[var(--text)]">Danh sách đội</h2>
       </div>
 
@@ -4860,12 +4845,7 @@ function ScheduleScreen({
         className="flex-shrink-0 flex items-center gap-3 px-4 sm:px-6 pb-3 border-b border-[var(--border)]"
         style={{ paddingTop: "max(calc(env(safe-area-inset-top) + 1rem), 1.5rem)" }}
       >
-        <button
-          onClick={onBack}
-          className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        <BackButton onClick={onBack} variant="icon" />
         <h2 className="text-lg font-bold text-[var(--text)] flex-1">Lịch thi đấu</h2>
         <button
           onClick={() => setShowStandings(true)}
@@ -5437,12 +5417,7 @@ function PlayoffScreen({
         className="flex-shrink-0 bg-[var(--surface)] flex items-center gap-3 px-4 sm:px-6 pb-4 border-b border-[var(--border)]"
         style={{ paddingTop: "max(calc(env(safe-area-inset-top) + 1rem), 1.5rem)" }}
       >
-        <button
-          onClick={onBack}
-          className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        <BackButton onClick={onBack} variant="icon" />
         <div>
           <h2 className="text-lg font-bold text-[var(--text)] leading-tight flex items-center gap-2">
             <Trophy className="w-5 h-5 text-[var(--warning)]" /> Trận tranh hạng
@@ -5505,12 +5480,7 @@ function PlayoffScreen({
         className="flex-shrink-0 px-4 sm:px-6 pt-4 border-t border-[var(--border)] bg-[var(--surface)] max-w-2xl mx-auto w-full flex items-center gap-2"
         style={{ paddingBottom: "max(env(safe-area-inset-bottom), 1rem)" }}
       >
-        <button
-          onClick={onBack}
-          className="flex-1 flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-[var(--border)] text-[var(--text)] text-sm font-semibold hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          Trở về
-        </button>
+        <BackButton onClick={onBack} label="Trở về" className="flex-1" />
         {allCompleted && (
           <button
             onClick={onEndTournament}
@@ -5869,7 +5839,7 @@ function MatchCard({
   return (
     <div
       onClick={editing ? () => onEnterScore(m) : undefined}
-      className={`bg-[var(--surface)] rounded-xl shadow-[0_8px_24px_-6px_rgba(0,0,0,0.15)] border border-[var(--border)] px-3.5 pt-3.5 pb-3.5 transition-all ${editing ? "cursor-pointer ring-2 ring-blue-300 hover:ring-blue-500 active:scale-[0.99]" : ""
+      className={`bg-[var(--surface)] rounded-xl shadow-[0_8px_24px_-6px_rgba(0,0,0,0.15)] border border-[var(--border)] px-3.5 pt-3.5 pb-3.5 md:p-6 transition-all ${editing ? "cursor-pointer ring-2 ring-blue-300 hover:ring-blue-500 active:scale-[0.99]" : ""
         }`}
     >
       <div className="flex justify-end mb-1.5">
@@ -5877,7 +5847,7 @@ function MatchCard({
       </div>
 
       <div className="text-center">
-        <p className="text-base font-semibold leading-snug">
+        <p className="text-base md:text-2xl font-semibold leading-snug">
           <span className={team1Won ? "text-[var(--success)]" : team2Won ? "text-[var(--danger)]" : "text-[var(--text)]"}>
             {m.team1?.name}
           </span>
@@ -5889,13 +5859,13 @@ function MatchCard({
 
         {isCompleted && (
           <>
-            <p className="text-2xl font-bold tabular-nums mt-2">
+            <p className="text-2xl md:text-5xl font-bold tabular-nums mt-2 md:mt-3">
               <span className={team1Won ? "text-[var(--success)]" : "text-[var(--danger)]"}>{m.team1_score}</span>
               <span className="text-[var(--text-faint)] mx-1.5">-</span>
               <span className={team2Won ? "text-[var(--success)]" : "text-[var(--danger)]"}>{m.team2_score}</span>
             </p>
             {winnerName && (
-              <p className="flex items-center justify-center gap-1 text-xs font-semibold text-[var(--success)] mt-1.5">
+              <p className="flex items-center justify-center gap-1 text-xs md:text-base font-semibold text-[var(--success)] mt-1.5 md:mt-3">
                 <Trophy className="w-3.5 h-3.5" /> {winnerName} thắng
               </p>
             )}
@@ -5928,7 +5898,7 @@ function MatchCard({
           )}
           <button
             onClick={() => onViewMembers(m)}
-            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] text-xs font-semibold transition-colors"
+            className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] text-xs md:py-3 md:text-base font-semibold transition-colors"
           >
             <Users className="w-3.5 h-3.5" /> Xem danh sách
           </button>
@@ -5939,7 +5909,7 @@ function MatchCard({
                   onClick={() => readyToStart && onStart(m.id)}
                   disabled={starting || !readyToStart}
                   title={!readyToStart ? "Cần ghép đủ đội hình cho tất cả nội dung thi đấu trước" : undefined}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-blue-600 transition-colors"
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs md:py-3 md:text-base font-semibold disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-blue-600 transition-colors"
                 >
                   {starting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Swords className="w-3.5 h-3.5" />}
                   Bắt đầu
@@ -5948,7 +5918,7 @@ function MatchCard({
               {st === "ongoing" && (
                 <button
                   onClick={() => onEnterScore(m)}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition-colors"
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs md:py-3 md:text-base font-semibold transition-colors"
                 >
                   📝 Nhập tỉ số
                 </button>
@@ -5956,7 +5926,7 @@ function MatchCard({
               {st === "completed" && (
                 <button
                   onClick={() => onEnterScore(m)}
-                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] text-xs font-semibold transition-colors"
+                  className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[var(--border)] text-[var(--text-muted)] hover:bg-[var(--surface-hover)] text-xs md:py-3 md:text-base font-semibold transition-colors"
                 >
                   <Pencil className="w-3.5 h-3.5" /> Sửa kết quả
                 </button>
@@ -6022,12 +5992,7 @@ function RoundDetailScreen({
         className="flex-shrink-0 bg-[var(--surface)] flex items-center gap-3 px-4 pb-4 border-b border-[var(--border)]"
         style={{ paddingTop: "max(calc(env(safe-area-inset-top) + 1rem), 1.5rem)" }}
       >
-        <button
-          onClick={onClose}
-          className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        <BackButton onClick={onClose} variant="icon" />
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-bold text-[var(--text)] leading-tight truncate">
             Chi tiết lượt {round.round_number}
@@ -6040,7 +6005,7 @@ function RoundDetailScreen({
         {lockResults && (
           <button
             onClick={() => setEditMode((v) => !v)}
-            className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${editMode
+            className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs md:py-3 md:text-base font-semibold transition-colors ${editMode
               ? "bg-blue-600 text-white hover:bg-blue-700"
               : "border border-[var(--border)] text-[var(--text)] hover:bg-[var(--surface-hover)]"
               }`}
@@ -6051,79 +6016,81 @@ function RoundDetailScreen({
         )}
       </div>
 
-      <div className={`flex-1 overflow-y-auto px-4 py-4 max-w-md mx-auto w-full space-y-4 ${HIDE_SCROLLBAR_CLASS}`}>
+      <div className={`flex-1 overflow-y-auto px-4 py-4 max-w-md mx-auto w-full md:max-w-5xl md:py-6 space-y-4 ${HIDE_SCROLLBAR_CLASS}`}>
         {stats.ongoing > 0 ? (
           <div className="rounded-2xl bg-[var(--warning-soft)] border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] p-4 text-center">
-            <p className="inline-flex items-center gap-1.5 text-[var(--warning)] font-bold text-sm">
+            <p className="inline-flex items-center gap-1.5 text-[var(--warning)] font-bold text-sm md:text-lg">
               <Swords className="w-4 h-4" /> Đang thi đấu
             </p>
-            <p className="text-xs text-[var(--warning)] mt-1">
+            <p className="text-xs text-[var(--warning)] mt-1 md:text-base">
               {stats.completed}/{stats.total} trận hoàn thành
             </p>
           </div>
         ) : stats.completed === stats.total ? (
           <div className="rounded-2xl bg-[var(--success-soft)] border border-[color-mix(in_srgb,var(--success)_30%,transparent)] p-4 text-center">
-            <p className="inline-flex items-center gap-1.5 text-[var(--success)] font-bold text-sm">
+            <p className="inline-flex items-center gap-1.5 text-[var(--success)] font-bold text-sm md:text-lg">
               <Check className="w-4 h-4" /> Đã hoàn thành
             </p>
-            <p className="text-xs text-[var(--success)] mt-1">
+            <p className="text-xs text-[var(--success)] mt-1 md:text-base">
               {stats.completed}/{stats.total} trận hoàn thành
             </p>
           </div>
         ) : (
           <div className="rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] p-4 text-center">
-            <p className="text-[var(--text-muted)] font-semibold text-sm">Chưa bắt đầu</p>
-            <p className="text-xs text-[var(--text-faint)] mt-1">
+            <p className="text-[var(--text-muted)] font-semibold text-sm md:text-lg">Chưa bắt đầu</p>
+            <p className="text-xs text-[var(--text-faint)] mt-1 md:text-base">
               {stats.completed}/{stats.total} trận hoàn thành
             </p>
           </div>
         )}
 
-        {courtGroups.map(([courtNumber, matches], idx) => (
-          <div key={courtNumber}>
-            <p className="text-xs font-semibold text-[var(--text-muted)] mb-2 px-1">Sân {courtNumber}</p>
-            <div className="space-y-2">
-              {matches.map((m: any) => (
-                <MatchCard
-                  key={m.id}
-                  m={m}
-                  onStart={onStartMatch}
-                  onEnterScore={(match) => onOpenMatch(match.id)}
-                  onViewMembers={onOpenMembers}
-                  onReset={onResetLineup}
-                  resetting={resettingMatchId === m.id}
-                  readyToStart={isMatchReady(m)}
-                  starting={startingMatchId === m.id}
-                  readOnlyResult={lockResults}
-                  editMode={editMode}
-                />
-              ))}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          {courtGroups.map(([courtNumber, matches], idx) => (
+            <div key={courtNumber}>
+              <p className="text-xs md:text-base font-semibold text-[var(--text-muted)] mb-2 px-1">Sân {courtNumber}</p>
+              <div className="space-y-2">
+                {matches.map((m: any) => (
+                  <MatchCard
+                    key={m.id}
+                    m={m}
+                    onStart={onStartMatch}
+                    onEnterScore={(match) => onOpenMatch(match.id)}
+                    onViewMembers={onOpenMembers}
+                    onReset={onResetLineup}
+                    resetting={resettingMatchId === m.id}
+                    readyToStart={isMatchReady(m)}
+                    starting={startingMatchId === m.id}
+                    readOnlyResult={lockResults}
+                    editMode={editMode}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          ))}
 
-        {noCourt.length > 0 && (
-          <div>
-            <p className="text-xs font-semibold text-[var(--text-muted)] mb-2 px-1">Chưa xếp sân</p>
-            <div className="space-y-2">
-              {noCourt.map((m: any) => (
-                <MatchCard
-                  key={m.id}
-                  m={m}
-                  onStart={onStartMatch}
-                  onEnterScore={(match) => onOpenMatch(match.id)}
-                  onViewMembers={onOpenMembers}
-                  onReset={onResetLineup}
-                  resetting={resettingMatchId === m.id}
-                  readyToStart={isMatchReady(m)}
-                  starting={startingMatchId === m.id}
-                  readOnlyResult={lockResults}
-                  editMode={editMode}
-                />
-              ))}
+          {noCourt.length > 0 && (
+            <div className="col-span-full">
+              <p className="text-xs md:text-base font-semibold text-[var(--text-muted)] mb-2 px-1">Chưa xếp sân</p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2 md:gap-4 items-start">
+                {noCourt.map((m: any) => (
+                  <MatchCard
+                    key={m.id}
+                    m={m}
+                    onStart={onStartMatch}
+                    onEnterScore={(match) => onOpenMatch(match.id)}
+                    onViewMembers={onOpenMembers}
+                    onReset={onResetLineup}
+                    resetting={resettingMatchId === m.id}
+                    readyToStart={isMatchReady(m)}
+                    starting={startingMatchId === m.id}
+                    readOnlyResult={lockResults}
+                    editMode={editMode}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
@@ -6333,12 +6300,7 @@ function MatchScoreEntryScreen({
         className="flex-shrink-0 flex items-center gap-3 px-4 pb-4 border-b border-[var(--border)]"
         style={{ paddingTop: "max(calc(env(safe-area-inset-top) + 1rem), 1.5rem)" }}
       >
-        <button
-          onClick={handleClose}
-          className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        <BackButton onClick={handleClose} variant="icon" />
         <h2 className="text-base font-bold text-[var(--text)]">
           {isEditingResult ? "Sửa điểm trận đấu" : "Nhập điểm trận đấu"}
         </h2>
@@ -7058,6 +7020,16 @@ function MatchMembersModal({
       .map((id) => (team?.members ?? []).find((m: any) => m.id === id)?.role)
       .filter(Boolean) as string[];
 
+  // iPad / tablet xoay ngang và desktop: 2 cột
+  const [isWide, setIsWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 900px) and (min-height: 600px) and (orientation: landscape)");
+    const update = () => setIsWide(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   const gridRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const memberElRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -7149,6 +7121,15 @@ function MatchMembersModal({
       scrollEl?.removeEventListener("scroll", onUpdate);
     };
   }, [selectedTeam1, selectedTeam2, lineups, isMobile]);
+
+  // Vẽ lại đường nối khi sơ đồ đổi kích thước (xoay máy, đổi bố cục)
+  useEffect(() => {
+    const el = gridRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => recalcLines());
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [selectedTeam1, selectedTeam2, lineups, isMobile, isWide]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -7322,12 +7303,24 @@ function MatchMembersModal({
 
   return (
     <>
+      <style>{`
+        @media (pointer: coarse) and (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+          .mm-big.mm-big { max-width: 96vw; max-height: 94vh; }
+          .mm-big [class~="text-[9px]"] { font-size: 12px; }
+          .mm-big [class~="text-[10px]"] { font-size: 14px; }
+          .mm-big [class~="text-[11px]"] { font-size: 15px; }
+          .mm-big .text-xs { font-size: 15px; line-height: 1.5; }
+          .mm-big .text-sm, .mm-big [class~="sm:text-base"] { font-size: 18px; line-height: 1.4; }
+          .mm-big img.w-7 { width: 2.5rem; height: 2.5rem; }
+          .mm-big svg text { font-size: 11px; }
+        }
+      `}</style>
       <div
         className={`fixed inset-0 z-[240] flex items-center justify-center p-4 bg-black/40 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}
         onMouseDown={(e) => e.target === e.currentTarget}
       >
         <div
-          className={`bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-3xl max-h-[88vh] overflow-hidden flex flex-col transition-all duration-200 ease-out ${visible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-2"
+          className={`bg-[var(--surface)] rounded-2xl shadow-xl w-full ${isWide ? "mm-big max-w-6xl" : "max-w-3xl"} max-h-[88vh] overflow-hidden flex flex-col transition-all duration-200 ease-out ${visible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-2"
             }`}
         >
           <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--border)] flex-shrink-0">
@@ -7350,24 +7343,24 @@ function MatchMembersModal({
             </div>
           </div>
 
-          <div ref={scrollRef} className={`p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 space-y-5 ${HIDE_SCROLLBAR_CLASS}`}>
+          <div ref={scrollRef} className={`p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 ${isWide ? "grid grid-cols-[minmax(0,1fr)_minmax(280px,360px)] gap-5 content-start items-start" : "space-y-5"} ${HIDE_SCROLLBAR_CLASS}`}>
             {matchContents.length > 0 && (
               !canEditLineup ? (
-                <div className="bg-[var(--surface-muted)] border border-[var(--border)] rounded-xl p-3">
+                <div className="bg-[var(--surface-muted)] border border-[var(--border)] rounded-xl p-3 col-span-full">
                   <p className="text-xs text-[var(--text-muted)] leading-relaxed flex items-center gap-1.5">
                     <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 text-[var(--text-faint)]" />
                     Trận đấu đã bắt đầu / đã có kết quả nên không thể chỉnh sửa đội hình. Chỉ có thể xem lại.
                   </p>
                 </div>
               ) : allContentsMatched ? (
-                <div className="bg-[var(--success-soft)] border border-[color-mix(in_srgb,var(--success)_30%,transparent)] rounded-xl p-3">
+                <div className="bg-[var(--success-soft)] border border-[color-mix(in_srgb,var(--success)_30%,transparent)] rounded-xl p-3 col-span-full">
                   <p className="text-xs text-[var(--success)] leading-relaxed flex items-center gap-1.5">
                     <Check className="w-3.5 h-3.5 flex-shrink-0" />
                     Đã ghép đội hình đủ cho tất cả nội dung thi đấu. Xoá một đội hình bên dưới nếu muốn ghép lại.
                   </p>
                 </div>
               ) : (
-                <div className="bg-[var(--primary-soft)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] rounded-xl p-3">
+                <div className="bg-[var(--primary-soft)] border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] rounded-xl p-3 col-span-full">
                   <p className="text-xs text-[var(--primary)] leading-relaxed">
                     💡 Chọn vận động viên ở mỗi đội — người cùng đội sẽ tự nối cụm với nhau, rồi nối sang cụm đội kia. Đường{" "}
                     <span className="font-semibold">nét đứt xanh</span> là đang chọn tạm, đường{" "}
@@ -7377,7 +7370,7 @@ function MatchMembersModal({
               )
             )}
 
-            <div ref={gridRef} className="relative grid grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-[220px] items-start">
+            <div ref={gridRef} className={`relative grid items-start ${isWide ? "col-start-1 row-start-2 grid-cols-[repeat(2,minmax(0,260px))] justify-center gap-[clamp(130px,14vw,220px)]" : "grid-cols-1 sm:grid-cols-2 gap-10 sm:gap-[220px]"}`}>
               <svg
                 className="absolute inset-0 w-full h-full pointer-events-none"
                 style={{ overflow: "visible", zIndex: 5 }}
@@ -7390,7 +7383,7 @@ function MatchMembersModal({
                 ))}
               </svg>
 
-              <div className="w-full sm:w-[220px] sm:ml-auto">
+              <div className={isWide ? "w-full min-w-0" : "w-full sm:w-[220px] sm:ml-auto"}>
                 <TeamMembersColumn
                   team={sortedTeam1}
                   selectable={canEditLineup && matchContents.length > 0 && !allContentsMatched}
@@ -7401,7 +7394,7 @@ function MatchMembersModal({
                   colorsMap={memberColorMap}
                 />
               </div>
-              <div className="w-full sm:w-[220px] sm:mr-auto">
+              <div className={isWide ? "w-full min-w-0" : "w-full sm:w-[220px] sm:mr-auto"}>
                 <TeamMembersColumn
                   team={sortedTeam2}
                   selectable={canEditLineup && matchContents.length > 0 && !allContentsMatched}
@@ -7414,8 +7407,8 @@ function MatchMembersModal({
               </div>
             </div>
 
-            <div>
-              <div className="flex items-center justify-between mb-2 gap-2">
+            <div className={isWide ? "col-start-2 row-start-2 min-w-0" : ""}>
+              <div className="flex flex-wrap items-center justify-between mb-2 gap-2">
                 <h4 className="text-sm font-bold text-[var(--text)]">Đội hình đã ghép</h4>
                 <div className="flex items-center gap-1.5 flex-shrink-0">
                   <MatchStatusBadge status={matchStatus} />
@@ -8010,7 +8003,7 @@ function TeamStatsModal({
       onMouseDown={(e) => e.target === e.currentTarget && handleClose()}
     >
       <div
-        className={`bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-sm max-h-[88vh] overflow-hidden flex flex-col transition-all duration-200 ease-out ${visible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-2"
+        className={`bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-sm md:max-w-4xl max-h-[88vh] overflow-hidden flex flex-col transition-all duration-200 ease-out ${visible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-2"
           }`}
       >
         <div className="px-5 pt-5 pb-4 text-center border-b border-[var(--border)] relative flex-shrink-0">
@@ -8022,22 +8015,22 @@ function TeamStatsModal({
           </button>
           <div className="flex items-center justify-center gap-2">
             <RankBadge rank={rank} />
-            <h3 className="font-black text-[var(--text)] text-lg truncate">{team.name}</h3>
+            <h3 className="font-black text-[var(--text)] text-lg md:text-2xl truncate">{team.name}</h3>
           </div>
         </div>
 
-        <div className={`flex-1 min-h-0 overflow-y-auto p-4 space-y-4 ${HIDE_SCROLLBAR_CLASS}`}>
-          <div className="space-y-2">
+        <div className={`flex-1 min-h-0 overflow-y-auto p-4 md:p-6 space-y-4 md:space-y-0 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:gap-5 md:items-start ${HIDE_SCROLLBAR_CLASS}`}>
+          <div className="space-y-2 md:sticky md:top-0">
             {rows.map((r) => (
-              <div key={r.label} className="flex items-center justify-between px-4 py-2.5 rounded-xl bg-[var(--surface-muted)]">
-                <span className="text-sm text-[var(--text-muted)]">{r.label}</span>
-                <span className={`text-base font-bold tabular-nums ${r.color}`}>{r.value}</span>
+              <div key={r.label} className="flex items-center justify-between px-4 py-2.5 md:py-3.5 rounded-xl bg-[var(--surface-muted)]">
+                <span className="text-sm md:text-base text-[var(--text-muted)]">{r.label}</span>
+                <span className={`text-base md:text-2xl font-bold tabular-nums ${r.color}`}>{r.value}</span>
               </div>
             ))}
           </div>
 
           <div>
-            <p className="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wide mb-2 px-1">
+            <p className="text-xs md:text-sm font-bold text-[var(--text-muted)] uppercase tracking-wide mb-2 px-1">
               Các trận đã đấu ({teamMatches.length})
             </p>
 
@@ -8050,11 +8043,11 @@ function TeamStatsModal({
                 {teamMatches.map((m) => (
                   <div key={m.id} className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-3 shadow-sm">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-semibold text-[var(--text-faint)] uppercase">
+                      <span className="text-[10px] md:text-sm font-semibold text-[var(--text-faint)] uppercase">
                         {m.isPlayoff ? "Tranh hạng" : `Lượt ${m.roundNumber}`}
                       </span>
                       <span
-                        className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${m.result === "win"
+                        className={`text-[10px] md:text-sm font-semibold px-2 md:px-3 py-0.5 md:py-1 rounded-full ${m.result === "win"
                           ? "bg-[var(--success-soft)] text-[var(--success)]"
                           : m.result === "lose"
                             ? "bg-[var(--danger-soft)] text-[var(--danger)]"
@@ -8066,11 +8059,11 @@ function TeamStatsModal({
                     </div>
 
                     <div className="flex items-center justify-between gap-3 mt-1.5">
-                      <p className="text-sm truncate min-w-0">
+                      <p className="text-sm md:text-lg truncate min-w-0">
                         <span className="text-[var(--text-faint)]">vs </span>
                         <span className={`font-semibold ${sideColor(m.opp, m.own)}`}>{m.opponentName}</span>
                       </p>
-                      <p className="text-lg font-bold tabular-nums flex-shrink-0">
+                      <p className="text-lg md:text-2xl font-bold tabular-nums flex-shrink-0">
                         <span className={sideColor(m.own, m.opp)}>{m.own}</span>
                         <span className="text-[var(--text-faint)] mx-1">-</span>
                         <span className={sideColor(m.opp, m.own)}>{m.opp}</span>
@@ -8082,7 +8075,7 @@ function TeamStatsModal({
                         {m.contentScores.map((c: any, i: number) => (
                           <span
                             key={i}
-                            className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md bg-[var(--surface-muted)] border border-[var(--border)] text-[var(--text-muted)]"
+                            className="inline-flex items-center gap-1 text-[10px] md:text-sm font-semibold px-1.5 md:px-2.5 py-0.5 md:py-1 rounded-md bg-[var(--surface-muted)] border border-[var(--border)] text-[var(--text-muted)]"
                           >
                             {c.label}
                             <span className="tabular-nums">
@@ -8104,7 +8097,7 @@ function TeamStatsModal({
         <div className="px-5 pb-5 pt-3 border-t border-[var(--border)] flex-shrink-0">
           <button
             onClick={handleClose}
-            className="w-full py-2.5 rounded-xl border border-[var(--border)] text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+            className="w-full py-2.5 md:py-3 rounded-xl border border-[var(--border)] text-sm md:text-base font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
           >
             Đóng
           </button>
@@ -8165,12 +8158,7 @@ function TournamentStandingsScreen({
         className="flex-shrink-0 flex items-center gap-3 px-4 sm:px-6 pb-4 border-b border-[var(--border)]"
         style={{ paddingTop: "max(calc(env(safe-area-inset-top) + 1rem), 1.5rem)" }}
       >
-        <button
-          onClick={onClose}
-          className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg text-[var(--text-faint)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+        <BackButton onClick={onClose} variant="icon" />
         <div className="flex-1 min-w-0">
           <h2 className="text-lg font-bold text-[var(--text)] leading-tight">Bảng xếp hạng</h2>
           <p className="text-xs text-[var(--text-faint)] mt-0.5">
@@ -8335,5 +8323,3 @@ function TournamentStandingsScreen({
     </div>
   );
 }
-
-

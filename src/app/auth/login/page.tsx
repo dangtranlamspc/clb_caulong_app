@@ -3,11 +3,12 @@ import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff, Loader2, Mail, KeyRound, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Eye, EyeOff, Loader2, Mail, KeyRound, CheckCircle2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '@/store/auth.store';
 import { authApi } from '@/lib/api';
 import { OtpInput } from '@/components/member/auth/OtpInput';
+import BackButton from "@/components/common/BackButton";
 
 const RESEND_COOLDOWN = 60;
 
@@ -158,12 +159,7 @@ export default function LoginPage() {
   if (forgotStep === 'email') {
     return (
       <div className="bg-[color-mix(in_srgb,var(--surface)_95%,transparent)] backdrop-blur-xl rounded-3xl shadow-2xl p-8 border border-white/50">
-        <button
-          onClick={resetForgotState}
-          className="flex items-center gap-1.5 text-sm text-[var(--text-faint)] hover:text-[var(--text-muted)] mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" /> Quay lại đăng nhập
-        </button>
+        <BackButton onClick={resetForgotState} label="Quay lại đăng nhập" className="mb-4" />
         <h2 className="text-xl font-bold text-[var(--text)] mb-1">Quên mật khẩu</h2>
         <p className="text-[var(--text-muted)] text-sm mb-6">
           Nhập email đã đăng ký, chúng tôi sẽ gửi mã xác thực để bạn đặt lại mật khẩu.
@@ -201,12 +197,11 @@ export default function LoginPage() {
   if (forgotStep === 'code') {
     return (
       <div className="bg-[color-mix(in_srgb,var(--surface)_95%,transparent)] backdrop-blur-xl rounded-3xl shadow-2xl p-8 border border-white/50 text-center">
-        <button
+        <BackButton
           onClick={() => setForgotStep('email')}
-          className="flex items-center gap-1.5 text-sm text-[var(--text-faint)] hover:text-[var(--text-muted)] mb-4"
-        >
-          <ArrowLeft className="w-4 h-4" /> Đổi email khác
-        </button>
+          label="Đổi email khác"
+          className="mb-4"
+        />
         <div className="w-14 h-14 rounded-full bg-brand-50 flex items-center justify-center mx-auto mb-4">
           <KeyRound className="w-6 h-6 text-brand-600" />
         </div>

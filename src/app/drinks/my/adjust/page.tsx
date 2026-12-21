@@ -1,13 +1,14 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
-import { GlassWater, Plus, X, ArrowLeft, Clock, Check, XCircle } from "lucide-react";
+import { GlassWater, Plus, X, Clock, Check, XCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { userDrinksApi, drinksApi } from "@/lib/api";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/store/auth.store";
+import BackButton from "@/components/common/BackButton";
 
 type InventoryItem = {
     drink_id: string;
@@ -160,9 +161,7 @@ export default function AdjustMyDrinksPage() {
     return (
         <div className="mx-auto w-full max-w-screen-2xl space-y-5 p-4 md:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
             <div className="flex items-center gap-2">
-                <Link href="/drinks/my" className="rounded-lg p-2 hover:bg-[var(--surface-hover)]">
-                    <ArrowLeft className="h-5 w-5" />
-                </Link>
+                <BackButton href="/drinks/my" variant="icon" />
                 <div>
                     <h1 className="text-xl font-bold text-[var(--text)]">Điều chỉnh kho nước</h1>
                     <p className="text-sm text-[var(--text-muted)]">Tự cập nhật số lượng nước bạn đang sở hữu.</p>

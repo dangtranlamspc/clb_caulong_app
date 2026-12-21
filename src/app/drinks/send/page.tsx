@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useState, useRef, useCallback } from "react";
 import Link from "next/link";
-import { GlassWater, Search, Send, Building2, ArrowLeft } from "lucide-react";
+import { GlassWater, Search, Send, Building2 } from "lucide-react";
 import toast from "react-hot-toast";
 import { userDrinksApi, usersApi } from "@/lib/api";
 import { useAuthStore } from "@/store/auth.store";
 import { supabase } from "@/lib/supabase";
+import BackButton from "@/components/common/BackButton";
 
 type InventoryItem = {
     drink_id: string;
@@ -141,9 +142,7 @@ export default function SendDrinksPage() {
     return (
         <div className="mx-auto w-full max-w-screen-2xl space-y-5 p-4 md:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
             <div className="flex items-center gap-2">
-                <Link href="/drinks/my" className="rounded-lg p-2 hover:bg-[var(--surface-hover)] flex-shrink-0">
-                    <ArrowLeft className="h-5 w-5" />
-                </Link>
+                <BackButton href="/drinks/my" variant="icon" />
                 <div>
                     <h1 className="text-xl font-bold text-[var(--text)]">Gửi nước</h1>
                     <p className="text-sm text-[var(--text-muted)]">

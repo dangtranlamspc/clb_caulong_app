@@ -5,6 +5,7 @@ import { Copy, Loader2, Wallet, XIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { fmt } from "@/utils/utils";
 import { BANK_DISPLAY_NAMES } from "@/constants/constants";
+import BackButton from "@/components/common/BackButton";
 
 export function ShirtPaymentConfirmPanel({
   open,
@@ -93,12 +94,7 @@ export function ShirtPaymentConfirmPanel({
                 </p>
               </div>
               <div className="flex gap-2">
-                <button
-                  onClick={backToChooseMethod}
-                  className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                >
-                  Quay lại
-                </button>
+                <BackButton onClick={backToChooseMethod} className="flex-1" />
                 <button
                   onClick={handlePayWalletAll}
                   disabled={submittingPay}
@@ -165,12 +161,7 @@ export function ShirtPaymentConfirmPanel({
                   </button>
 
                   <div className="flex gap-2">
-                    <button
-                      onClick={backToChooseMethod}
-                      className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                    >
-                      Quay lại
-                    </button>
+                    <BackButton onClick={backToChooseMethod} className="flex-1" />
                     <button
                       onClick={() => handleConfirmTransferredAll(ref)}
                       disabled={submittingPay}
@@ -196,12 +187,7 @@ export function ShirtPaymentConfirmPanel({
                 </p>
               </div>
               <div className="flex gap-2">
-                <button
-                  onClick={backToChooseMethod}
-                  className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                >
-                  Quay lại
-                </button>
+                <BackButton onClick={backToChooseMethod} className="flex-1" />
                 <button
                   onClick={handleRequestCashAll}
                   disabled={submittingPay}

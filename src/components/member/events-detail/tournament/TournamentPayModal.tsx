@@ -5,6 +5,7 @@ import { Copy, Loader2, Wallet, XIcon } from "lucide-react";
 import toast from "react-hot-toast";
 import { fmt } from "@/utils/utils";
 import { BANK_DISPLAY_NAMES } from "@/constants/constants";
+import BackButton from "@/components/common/BackButton";
 
 export function TournamentPayModal({
   open,
@@ -136,12 +137,7 @@ export function TournamentPayModal({
                 <p className="text-xs text-[var(--text-muted)]">Số dư ví sẽ bị trừ ngay lập tức.</p>
               </div>
               <div className="flex gap-2">
-                <button
-                  onClick={() => setPayMethod("choose")}
-                  className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                >
-                  Quay lại
-                </button>
+                <BackButton onClick={() => setPayMethod("choose")} className="flex-1" />
                 <button
                   onClick={handlePayWallet}
                   disabled={submittingPay}
@@ -202,12 +198,7 @@ export function TournamentPayModal({
                   </button>
 
                   <div className="flex gap-2">
-                    <button
-                      onClick={() => setPayMethod("choose")}
-                      className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                    >
-                      Quay lại
-                    </button>
+                    <BackButton onClick={() => setPayMethod("choose")} className="flex-1" />
                     <button
                       onClick={() => handleConfirmTransferred(ref)}
                       disabled={submittingPay}
@@ -232,12 +223,7 @@ export function TournamentPayModal({
                 </p>
               </div>
               <div className="flex gap-2">
-                <button
-                  onClick={() => setPayMethod("choose")}
-                  className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                >
-                  Quay lại
-                </button>
+                <BackButton onClick={() => setPayMethod("choose")} className="flex-1" />
                 <button
                   onClick={handleRequestCash}
                   disabled={submittingPay}

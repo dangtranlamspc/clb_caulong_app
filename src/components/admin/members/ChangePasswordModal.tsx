@@ -4,6 +4,7 @@ import { Loader2, KeyRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { membersAdminApi } from '@/lib/api';
 import Modal from '@/components/ui/Modal';
+import BackButton from "@/components/common/BackButton";
 
 const inputCls = 'w-full text-sm border border-[var(--border)] rounded-xl px-3 py-2.5 focus:outline-none focus:ring-1 focus:ring-blue-400';
 const labelCls = 'block text-xs font-semibold text-[var(--text-muted)] mb-1.5';
@@ -61,9 +62,7 @@ export default function ChangePasswordModal({ isOpen, onClose, memberId }: Chang
                 </div>
 
                 <div className="flex justify-end gap-3 pt-2 border-t border-[var(--border)]">
-                    <button type="button" onClick={handleClose} className="px-4 py-2 rounded-xl text-sm font-semibold text-[var(--text-muted)] bg-[var(--surface-muted)]">
-                        Quay lại
-                    </button>
+                    <BackButton onClick={handleClose} />
                     <button type="submit" disabled={saving} className="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-blue-600 flex items-center gap-2 disabled:opacity-60">
                         {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
                         Cập nhật mật khẩu

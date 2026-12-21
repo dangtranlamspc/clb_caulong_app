@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter, useParams } from 'next/navigation';
-import { ArrowLeft, Save, Loader2, KeyRound } from 'lucide-react';
+import { Save, Loader2, KeyRound } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { membersAdminApi } from '@/lib/api';
 import { CustomSelect } from '@/components/admin/sessions/CustomSelect';
+import BackButton from "@/components/common/BackButton";
 
 const GENDER_OPTIONS = [
     { value: 'male', label: 'Nam' },
@@ -157,9 +158,7 @@ export default function AdminMemberEditPage() {
     return (
         <div className="space-y-4">
             <div className="flex items-center gap-3">
-                <button onClick={() => router.push('/admin/members')} className="w-9 h-9 rounded-xl bg-[var(--surface)] border border-[var(--border)] flex items-center justify-center text-[var(--text-muted)]">
-                    <ArrowLeft className="w-4 h-4" />
-                </button>
+                <BackButton onClick={() => router.push('/admin/members')} variant="icon" />
                 <h1 className="text-lg font-bold text-[var(--text)]">Chỉnh sửa thành viên</h1>
             </div>
 

@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import {
-  ArrowLeft,
+  
   CalendarDays,
   MapPin,
   Clock,
@@ -43,6 +43,7 @@ import {
   GenderCounts,
   countGender,
 } from "@/components/member/badges";
+import BackButton from "@/components/common/BackButton";
 
 type ActionPhase = "idle" | "loading" | "success";
 
@@ -96,6 +97,18 @@ function noteLines(note?: string | null): string[] {
   return note
     ? note.split("\n").map((l) => l.trim()).filter(Boolean)
     : [];
+}
+
+// Ghi chú lưu dạng "15.000đ - Aquafina 1.5L x2" (tổng tiền) -> "Aquafina 1.5L - 7.500đ x 2" (đơn giá)
+function formatFeeLine(line: string): string {
+  const m = line.match(/^([\d.]+)\s*đ\s*-\s*(.+)$/);
+  if (!m) return line;
+  const total = Number(m[1].replace(/\./g, ""));
+  const q = m[2].match(/^(.*?)\s+x(\d+)$/);
+  const qty = q ? Number(q[2]) : 0;
+  return qty > 0
+    ? `${q![1]} - ${fmt(total / qty)} x ${qty}`
+    : `${m[2]} - ${fmt(total)}`;
 }
 
 function getPaymentMethodBadge(reg: any, hostName?: string, ownName?: string) {
@@ -899,6 +912,51 @@ export default function SessionDetailPage() {
     }
   };
 
+  // Desktop / tablet: số người hiện ở "Đã đăng ký" vừa với chiều cao cột bên phải
+  const sessionCardRef = useRef<HTMLDivElement>(null);
+  const rightColRef = useRef<HTMLDivElement>(null);
+  const regListRef = useRef<HTMLUListElement>(null);
+  const moreBtnRef = useRef<HTMLButtonElement>(null);
+  const [shownRootCount, setShownRootCount] = useState(3);
+
+  useLayoutEffect(() => {
+    const fit = () => {
+      const card = sessionCardRef.current;
+      const right = rightColRef.current;
+      const list = regListRef.current;
+      if (!card || !right || !list) return;
+
+      const rows = Array.from(list.children) as HTMLElement[];
+      const btn = moreBtnRef.current;
+      const twoCols =
+        window.matchMedia("(min-width: 768px)").matches &&
+        getComputedStyle(card.parentElement!).display === "grid";
+
+      rows.forEach((r) => (r.style.display = ""));
+      if (btn) btn.style.display = "";
+
+      let count = rows.length;
+      // đo chiều cao thật của thẻ (bỏ kéo giãn theo grid)
+      card.style.alignSelf = "flex-start";
+      while (count > 3 && (!twoCols || card.offsetHeight > right.offsetHeight)) {
+        rows[--count].style.display = "none";
+      }
+      card.style.alignSelf = "";
+
+      if (btn && count === rows.length) btn.style.display = "none";
+      setShownRootCount(count);
+    };
+
+    fit();
+    const observer = new ResizeObserver(fit);
+    if (rightColRef.current) observer.observe(rightColRef.current);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [showLoading, session, registrations, loadingRegs, costDetail]);
+
   if (showLoading) {
     return (
       <div
@@ -1241,13 +1299,13 @@ export default function SessionDetailPage() {
 
           {split.lateTotal > 0 && (
             <div className="p-2 border-t border-dashed border-[var(--border)]">
-              <LateFeeCard reg={x} compact />
+              <LateFeeCard reg={x} compact plainRows />
             </div>
           )}
 
           {split.otherFee > 0 && (
             <div className="p-2 border-t border-dashed border-[var(--border)]">
-              <OtherFeeCard compact amount={split.otherFee} lines={lines} />
+              <OtherFeeCard compact amount={split.otherFee} lines={lines.map(formatFeeLine)} />
             </div>
           )}
 
@@ -1501,6 +1559,12 @@ export default function SessionDetailPage() {
     );
   };
 
+  // Đã có hóa đơn riêng -> màn hình rộng chia 2 cột: buổi đánh (trái), chi phí (phải)
+  const showMyCost =
+    (session.status === "waiting_payment" || session.status === "completed") &&
+    myReg?.participation_status === "confirmed" &&
+    myReg.amount_override != null;
+
   return (
     <>
       <style>{`
@@ -1535,7 +1599,7 @@ export default function SessionDetailPage() {
           className="sticky top-0 z-30 bg-[color-mix(in_srgb,var(--surface)_85%,transparent)] backdrop-blur-md border-b border-[var(--border)] px-4 py-3 flex items-center justify-between"
           style={{ paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.75rem)" }}
         >
-          <button
+          <BackButton
             onClick={() => {
               // Nếu được mở từ trang khác (vd: chi tiết đăng ký) thì quay về đúng trang đó
               const from = new URLSearchParams(window.location.search).get("from");
@@ -1554,10 +1618,7 @@ export default function SessionDetailPage() {
                 doNavigate();
               }
             }}
-            className="flex items-center gap-1.5 text-sm text-[var(--text-muted)] hover:text-[var(--text)] active:scale-95 transition-all -ml-1 pl-1 pr-2 py-1 rounded-lg"
-          >
-            <ArrowLeft className="w-4 h-4" /> Quay lại
-          </button>
+          />
           {myReg &&
             (session.status === "open" || session.status === "full") && (
               <button
@@ -1569,9 +1630,15 @@ export default function SessionDetailPage() {
             )}
         </div>
 
-        <div className="max-w-lg mx-auto px-4 pt-5 space-y-4">
+        <div
+          className={`max-w-lg mx-auto px-4 pt-5 space-y-4 ${showMyCost
+            ? "md:max-w-5xl md:grid md:grid-cols-2 md:gap-4 md:space-y-0"
+            : ""
+            }`}
+        >
           <div
-            className="bg-[var(--surface)] rounded-3xl p-5 shadow-sm"
+            ref={sessionCardRef}
+            className={`bg-[var(--surface)] rounded-3xl p-5 shadow-sm ${showMyCost ? "md:flex md:flex-col" : ""}`}
             style={{
               animation: "fadeSlideUp .35s ease both",
               viewTransitionName: `session-card-${String(id)}`,
@@ -1622,7 +1689,7 @@ export default function SessionDetailPage() {
             */}
             {session.status === "waiting_payment" || session.status === "completed" ? (
               <>
-                <div className="mt-3 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] p-3.5">
+                <div className={`mt-3 rounded-2xl bg-[var(--surface-muted)] border border-[var(--border)] p-3.5 ${showMyCost ? "md:flex-1 md:flex md:flex-col" : ""}`}>
                   <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
                     <h3 className="font-bold text-[var(--text)] flex items-center gap-2">
                       <Users className="w-4 h-4 text-[var(--primary)]" />
@@ -1651,8 +1718,8 @@ export default function SessionDetailPage() {
                     </p>
                   ) : (
                     <>
-                      <ul className="space-y-2">
-                        {regRoots.slice(0, 3).map((root: any) => {
+                      <ul ref={regListRef} className="space-y-2">
+                        {regRoots.map((root: any) => {
                           const guests = regGuestsOf(root.id);
                           return (
                             <div key={root.id} className="space-y-2">
@@ -1662,22 +1729,20 @@ export default function SessionDetailPage() {
                           );
                         })}
                       </ul>
-                      {regRoots.length > 3 && (() => {
-                        const shownRoots = regRoots.slice(0, 3);
-                        const shownCount = shownRoots.reduce(
-                          (sum, root) => sum + 1 + regGuestsOf(root.id).length,
-                          0,
-                        );
-                        const remainingCount = approvedRegistrations.length - shownCount;
-                        return (
-                          <button
-                            onClick={openAllRegsModal}
-                            className="w-full mt-2 py-2.5 rounded-xl bg-[var(--surface-muted)] hover:bg-[var(--surface-hover)] text-sm font-semibold text-[var(--text-muted)] transition-colors"
-                          >
-                            Xem tất cả (còn {remainingCount} người)
-                          </button>
-                        );
-                      })()}
+                      {regRoots.length > 3 && (
+                        <button
+                          ref={moreBtnRef}
+                          onClick={openAllRegsModal}
+                          className="w-full mt-auto pt-4 pb-2.5 rounded-xl hover:bg-[var(--surface-hover)] text-sm font-semibold text-[var(--text-muted)] transition-colors"
+                        >
+                          Xem tất cả (còn{" "}
+                          {approvedRegistrations.length -
+                            regRoots
+                              .slice(0, shownRootCount)
+                              .reduce((sum: number, root: any) => sum + 1 + regGuestsOf(root.id).length, 0)}{" "}
+                          người)
+                        </button>
+                      )}
                     </>
                   )}
                 </div>
@@ -1729,6 +1794,8 @@ export default function SessionDetailPage() {
             )}
           </div>
 
+          {/* Cột phải: chi phí, trạng thái và nút thanh toán */}
+          <div ref={rightColRef} className="min-w-0 flex flex-col gap-4 self-start w-full">
           {myReg &&
             myReg.added_response === "pending" &&
             myReg.participation_status !== "confirmed" && (
@@ -1796,10 +1863,7 @@ export default function SessionDetailPage() {
             - Khoản khác: other_fee_amount; Sau 22h: late_court_amount + late_shuttle_amount (lưu riêng), Thua/Thắng độ: bet_adjustment (dương = thua, âm = thắng).
             - Có khách đi cùng được gộp thanh toán thì cộng vào tổng phải trả.
           */}
-          {(session.status === "waiting_payment" || session.status === "completed") &&
-            myReg &&
-            myReg.participation_status === "confirmed" &&
-            myReg.amount_override != null &&
+          {showMyCost &&
             (() => {
               const toLines = (note?: string | null) =>
                 (note ?? "")
@@ -1841,15 +1905,12 @@ export default function SessionDetailPage() {
               const lateSplit = splitFee(myReg);
               const noteLines = lateSplit.otherLines;
 
-              const row = (label: string, hint: string | null, value: string, valueCls = "text-[var(--text)]") => (
+              const row = (label: string, value: string) => (
                 <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
-                  <div className="min-w-0">
-                    <span className="text-[var(--text-muted)]">{label}</span>
-                    {hint && <span className="ml-1.5 text-[11px] text-[var(--text-faint)]">{hint}</span>}
-                  </div>
-                  <span className={`font-semibold tabular-nums flex-shrink-0 ${valueCls}`}>{value}</span>
+                  <span className="min-w-0 text-[var(--text)]">{label}</span>
+                  <span className="font-semibold tabular-nums flex-shrink-0 text-[var(--text)]">{value}</span>
                 </div>
-              )
+              );
 
               return (
                 <div
@@ -1863,22 +1924,22 @@ export default function SessionDetailPage() {
                   <div className="rounded-xl border border-[var(--border)] divide-y divide-[var(--border)] overflow-hidden">
                     {courtShare !== null && shuttleShare !== null ? (
                       <>
-                        {row("Tiền sân", "của bạn", fmt(courtShare))}
-                        {row("Tiền cầu", "đã chia", fmt(shuttleShare))}
+                        {row("Tiền sân của bạn", fmt(courtShare))}
+                        {row("Tiền cầu của bạn", fmt(shuttleShare))}
                       </>
                     ) : (
-                      row("Tiền sân + cầu", "của bạn", fmt(base))
+                      row("Tiền sân + cầu của bạn", fmt(base))
                     )}
 
                     {lateSplit.lateTotal > 0 && (
                       <div className="p-2.5">
-                        <LateFeeCard reg={myReg} />
+                        <LateFeeCard reg={myReg} plainRows />
                       </div>
                     )}
 
                     {lateSplit.otherFee > 0 && (
                       <div className="p-2.5">
-                        <OtherFeeCard amount={lateSplit.otherFee} lines={noteLines} />
+                        <OtherFeeCard amount={lateSplit.otherFee} lines={noteLines.map(formatFeeLine)} />
                       </div>
                     )}
 
@@ -1888,7 +1949,9 @@ export default function SessionDetailPage() {
                       </div>
                     )}
 
-                    {myGuests.map((g: any) => {
+                  </div>
+
+                    {myGuests.map((g: any, gi: number) => {
                       const gFee = splitFee(g);
                       const gBet: number = g.bet_adjustment ?? 0;
                       const gTotal: number = g.amount_override ?? 0;
@@ -1896,7 +1959,19 @@ export default function SessionDetailPage() {
                         g.base_amount ??
                         Math.max(0, gTotal - gFee.otherFee - gFee.lateTotal - gBet);
                       return (
-                        <div key={g.id} className="bg-[var(--surface-muted)]">
+                        <div key={g.id} className="relative ml-6">
+                          {/* Đường nối từ host tới người đi cùng */}
+                          <span
+                            aria-hidden
+                            className="absolute -left-3 -top-3 h-8 w-3 border-l-2 border-b-2 border-[var(--border-strong)] rounded-bl-lg"
+                          />
+                          {gi < myGuests.length - 1 && (
+                            <span
+                              aria-hidden
+                              className="absolute -left-3 top-3 -bottom-3 border-l-2 border-[var(--border-strong)]"
+                            />
+                          )}
+                          <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]">
                           <div className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-sm">
                             <div className="min-w-0">
                               <span className="font-semibold text-[var(--text)]">
@@ -1904,25 +1979,28 @@ export default function SessionDetailPage() {
                               </span>
                               <span className="ml-1.5 text-[11px] text-[var(--text-faint)]">đi cùng</span>
                             </div>
-                            <span className="flex-shrink-0 font-bold tabular-nums text-[var(--text)]">
-                              {fmt(gTotal)}
-                            </span>
                           </div>
                           <div className="space-y-2 px-3.5 pb-3">
-                            <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                            <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[13px] text-[var(--text)]">
                               <span>Tiền sân + cầu</span>
-                              <span className="tabular-nums">{fmt(gBase)}</span>
+                              <span className="font-semibold tabular-nums">{fmt(gBase)}</span>
                             </div>
-                            {gFee.lateTotal > 0 && <LateFeeCard reg={g} compact />}
+                            {gFee.lateTotal > 0 && <LateFeeCard reg={g} compact plainRows />}
                             {gFee.otherFee > 0 && (
-                              <OtherFeeCard compact amount={gFee.otherFee} lines={gFee.otherLines} />
+                              <OtherFeeCard compact amount={gFee.otherFee} lines={gFee.otherLines.map(formatFeeLine)} />
                             )}
                             {gBet !== 0 && <BetCostBlock compact total={gBet} />}
+                            <div className="flex items-center justify-between gap-3 border-t border-dashed border-[var(--border)] pt-2.5 text-sm font-bold text-[var(--text)]">
+                              <span className="min-w-0 truncate">
+                                Tổng của {g.users?.full_name ?? g.guest_full_name ?? "Khách"}
+                              </span>
+                              <span className="flex-shrink-0 tabular-nums">{fmt(gTotal)}</span>
+                            </div>
+                          </div>
                           </div>
                         </div>
                       );
                     })}
-                  </div>
 
                   <div className="flex items-center justify-between gap-3 rounded-xl bg-gray-900 dark:bg-[var(--surface-muted)] dark:border dark:border-[var(--border)] px-4 py-3.5">
                     <div className="min-w-0">
@@ -2688,7 +2766,7 @@ export default function SessionDetailPage() {
             )}
 
           <div
-            className="max-w-lg mx-auto px-4 mt-2 space-y-2 flex flex-col items-center"
+            className={`w-full max-w-lg mx-auto px-4 mt-2 space-y-2 flex flex-col items-center empty:hidden ${showMyCost ? "md:px-0" : ""}`}
             style={{
               animation: "fadeSlideUp .35s ease both",
               animationDelay: "80ms",
@@ -2995,12 +3073,11 @@ export default function SessionDetailPage() {
                                   </div>
                                 </button>
                                 {myGuests.length > 0 && (
-                                  <button
+                                  <BackButton
                                     onClick={() => setPayType(null)}
-                                    className="w-full py-2 text-xs text-[var(--text-faint)] hover:text-[var(--text-muted)]"
-                                  >
-                                    ← Quay lại chọn kiểu thanh toán
-                                  </button>
+                                    label="Quay lại chọn kiểu thanh toán"
+                                    className="w-full"
+                                  />
                                 )}
                               </div>
                             )}
@@ -3025,12 +3102,10 @@ export default function SessionDetailPage() {
                                   </p>
                                 </div>
                                 <div className="flex gap-2">
-                                  <button
+                                  <BackButton
                                     onClick={() => setPayMethod("choose")}
-                                    className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                                  >
-                                    Quay lại
-                                  </button>
+                                    className="flex-1"
+                                  />
                                   <button
                                     onClick={async () => {
                                       setSubmittingPay(true);
@@ -3239,12 +3314,10 @@ export default function SessionDetailPage() {
                                     </div>
 
                                     <div className="flex gap-2">
-                                      <button
+                                      <BackButton
                                         onClick={() => setPayMethod("choose")}
-                                        className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                                      >
-                                        Quay lại
-                                      </button>
+                                        className="flex-1"
+                                      />
                                       <button
                                         onClick={handleConfirmTransferred}
                                         disabled={submittingPay}
@@ -3279,12 +3352,10 @@ export default function SessionDetailPage() {
                                   </p>
                                 </div>
                                 <div className="flex gap-2">
-                                  <button
+                                  <BackButton
                                     onClick={() => setPayMethod("choose")}
-                                    className="flex-1 py-2.5 rounded-xl border border-[var(--border)] text-sm text-[var(--text-muted)]"
-                                  >
-                                    Quay lại
-                                  </button>
+                                    className="flex-1"
+                                  />
                                   <button
                                     onClick={async () => {
                                       setSendingCash(true);
@@ -3430,6 +3501,7 @@ export default function SessionDetailPage() {
           {debtWarning !== null && (
             <DebtWarningModal debt={debtWarning} onClose={() => setDebtWarning(null)} />
           )}
+          </div>
         </div>
       </div>
     </>

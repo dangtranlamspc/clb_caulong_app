@@ -1,10 +1,11 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Search, UserPlus, Loader2, X } from 'lucide-react';
+import { Search, UserPlus, Loader2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { matchesApi, usersApi } from '@/lib/api';
 import { useAuthStore } from '@/store/auth.store';
+import BackButton from "@/components/common/BackButton";
 
 type MatchType = 'singles' | 'doubles' | 'triples';
 
@@ -187,12 +188,13 @@ export default function CreateMatchPage() {
     return (
         <div className="space-y-5 md:grid md:grid-cols-2 md:gap-5 md:space-y-0 md:items-start">
             <div className="flex items-center gap-3 md:col-span-2">
-                <button onClick={() => {
+                <BackButton
+                  onClick={() => {
                     sessionStorage.setItem('activity:return-tab', 'matches');
                     router.push('/activity');
-                }} className="w-9 h-9 rounded-xl flex items-center justify-center hover:bg-[var(--surface-hover)] transition-colors">
-                    <ArrowLeft className="w-5 h-5 text-[var(--text-muted)]" />
-                </button>
+                }}
+                  variant="icon"
+                />
                 <div>
                     <h1 className="text-xl font-bold text-dark"
                         style={{ textShadow: "0 1px 8px rgba(0,0,0,0.55), 0 1px 2px rgba(0,0,0,0.8)" }}>Tạo trận giao hữu</h1>
