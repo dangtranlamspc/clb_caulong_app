@@ -119,7 +119,7 @@ export function UpcomingEvents() {
           className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl overflow-hidden"
           style={{ boxShadow: c.shadow }}
         >
-          <ul className="divide-y divide-[var(--border)]">
+          <ul className="divide-y divide-[var(--border)] md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3 md:p-3 md:divide-y-0 md:[&>li]:overflow-hidden md:[&>li]:rounded-xl md:[&>li]:border md:[&>li]:border-[var(--border)]">
             {items.map((a) => {
               const cfg = STATUS_CFG[a.status] ?? STATUS_CFG.draft;
               const overrideLabel =

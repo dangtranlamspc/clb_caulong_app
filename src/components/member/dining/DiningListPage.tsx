@@ -10,7 +10,8 @@ import { vi } from "date-fns/locale";
 import { diningApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { DINING_STATUS, PAY_STATUS } from "@/lib/dining";
-import { CARD, Chip, formatVnd } from "@/components/admin/sessions/session-ui";
+import { CARD, formatVnd } from "@/components/admin/sessions/session-ui";
+import { Chip } from "./StatusChip";
 
 export default function MemberDiningPage() {
     const router = useRouter();
@@ -79,6 +80,7 @@ export default function MemberDiningPage() {
             {registrable.length > 0 && (
                 <section className="space-y-2">
                     <h2 className="px-1 text-sm font-semibold text-[var(--text)]">Đang mở đăng ký</h2>
+                    <div className="space-y-2 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 xl:grid-cols-3">
                     {registrable.map((e) => (
                         <div key={e.id} className={`${CARD} flex items-center gap-3 p-4`}>
                             <div className="min-w-0 flex-1">
@@ -98,6 +100,7 @@ export default function MemberDiningPage() {
                             </button>
                         </div>
                     ))}
+                    </div>
                 </section>
             )}
 
@@ -108,7 +111,7 @@ export default function MemberDiningPage() {
                     Bạn chưa tham gia buổi ăn uống nào
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start xl:grid-cols-3">
                     {rows.map((r) => {
                         const e = r.event;
                         const es = DINING_STATUS[e.status] ?? DINING_STATUS.open;
@@ -125,7 +128,11 @@ export default function MemberDiningPage() {
                         return (
                             <button
                                 key={r.id}
-                                onClick={() => router.push(`/dining/${e.id}`)}
+                                onClick={() => {
+                                    // đánh dấu để trang chi tiết biết có thể lùi về đúng danh sách này
+                                    sessionStorage.setItem("dining:from-list", String(e.id));
+                                    router.push(`/dining/${e.id}`);
+                                }}
                                 className={`${CARD} block w-full p-4 text-left transition-colors hover:bg-[var(--surface-hover)] active:scale-[0.99]`}
                             >
                                 <div className="flex items-start justify-between gap-3">

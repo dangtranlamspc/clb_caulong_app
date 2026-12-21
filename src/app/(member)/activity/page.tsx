@@ -923,7 +923,7 @@ function SessionsTab({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetVisible, setSheetVisible] = useState(false);
 
-  const PAGE_SIZE = 10;
+  const PAGE_SIZE = 12;
   const [limit, setLimit] = useState(PAGE_SIZE);
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -1141,7 +1141,7 @@ function SessionsTab({
           loadMore();
         }
       },
-      { root: scrollRef.current, rootMargin: "200px" },
+      { root: scrollRef.current, rootMargin: "800px" },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -1196,7 +1196,7 @@ function SessionsTab({
       <button
         type="button"
         onClick={openSheet}
-        className="shrink-0 w-full flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 hover:border-[var(--border-strong)] active:bg-[var(--surface-hover)] transition-colors"
+        className="shrink-0 w-full md:w-[420px] md:self-center flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 hover:border-[var(--border-strong)] active:bg-[var(--surface-hover)] transition-colors"
       >
         <div className="flex items-center gap-2.5">
           <SlidersHorizontal className="w-4 h-4 text-[var(--text-faint)]" />
@@ -1246,7 +1246,7 @@ function SessionsTab({
         ))}
 
         <div
-          className="space-y-4"
+          className="space-y-4 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-4 md:space-y-0 md:items-start [&>*:only-child]:col-span-full"
           style={{ opacity: fadeIn ? 1 : 0, transition: "opacity 0.3s ease" }}
         >
           {loading ? (
@@ -1320,7 +1320,7 @@ function SessionsTab({
                     style={{
                       boxShadow: "var(--shadow)",
                       animation: "fadeSlideUp .35s ease both",
-                      animationDelay: `${idx * 50}ms`,
+                      animationDelay: `${Math.min(idx, 5) * 40}ms`,
                     }}
                   >
                     {s.status === "completed" ? (
@@ -1826,7 +1826,7 @@ function MatchesTab({
       <button
         type="button"
         onClick={openSheet}
-        className="shrink-0 w-full flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 hover:border-[var(--border-strong)] active:bg-[var(--surface-hover)] transition-colors"
+        className="shrink-0 w-full md:w-[420px] md:self-center flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 hover:border-[var(--border-strong)] active:bg-[var(--surface-hover)] transition-colors"
       >
         <div className="flex items-center gap-2.5">
           <SlidersHorizontal className="w-4 h-4 text-[var(--text-faint)]" />
@@ -1869,7 +1869,7 @@ function MatchesTab({
         )}
 
         <div
-          className="space-y-4"
+          className="space-y-4 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-4 md:space-y-0 md:items-start [&>*:only-child]:col-span-full"
           style={{ opacity: fadeIn ? 1 : 0, transition: "opacity 0.3s ease" }}
         >
           {loading ? (
@@ -1920,7 +1920,7 @@ function MatchesTab({
                     style={{
                       boxShadow: "var(--shadow)",
                       animation: "fadeSlideUp .35s ease both",
-                      animationDelay: `${idx * 50}ms`,
+                      animationDelay: `${Math.min(idx, 5) * 40}ms`,
                     }}
                   >
                     <div className="flex items-center justify-between mb-3">
@@ -2272,7 +2272,7 @@ function EventsTab({
       <button
         type="button"
         onClick={openSheet}
-        className="shrink-0 w-full flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 hover:border-[var(--border-strong)] active:bg-[var(--surface-hover)] transition-colors"
+        className="shrink-0 w-full md:w-[420px] md:self-center flex items-center justify-between bg-[var(--surface)] border border-[var(--border)] rounded-xl px-4 py-2.5 hover:border-[var(--border-strong)] active:bg-[var(--surface-hover)] transition-colors"
       >
         <div className="flex items-center gap-2.5">
           <SlidersHorizontal className="w-4 h-4 text-[var(--text-faint)]" />
@@ -2291,7 +2291,7 @@ function EventsTab({
       </button>
 
       <div
-        className={`${SCROLL_AREA} space-y-3`}
+        className={`${SCROLL_AREA} space-y-3 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-4 md:space-y-0 md:items-start md:content-start [&>*:only-child]:col-span-full`}
         style={{ opacity: fadeIn ? 1 : 0, transition: "opacity 0.3s ease" }}
       >
         {loading ? (
@@ -2338,7 +2338,7 @@ function EventsTab({
                 style={{
                   boxShadow: "var(--shadow)",
                   animation: "fadeSlideUp .35s ease both",
-                  animationDelay: `${idx * 50}ms`,
+                  animationDelay: `${Math.min(idx, 5) * 40}ms`,
                 }}
               >
                 {isChecking && (
@@ -2673,7 +2673,7 @@ export default function ActivityPage() {
     `}</style>
 
       <div ref={pageRef} style={pageStyle} className="flex flex-col min-h-0 gap-4">
-        <div className="shrink-0 flex items-center justify-between">
+        <div className="shrink-0 flex items-center justify-between md:relative md:justify-center md:text-center">
           <div style={{ transition: "opacity .2s", opacity: tabVisible ? 1 : 0 }}>
             <h1
               className="text-xl font-bold text-[var(--text)]"
@@ -2688,6 +2688,7 @@ export default function ActivityPage() {
           </div>
 
           <div
+            className="md:absolute md:right-0"
             style={{
               transition: "opacity .2s, transform .2s",
               opacity: tab === "matches" && tabVisible ? 1 : 0,
@@ -2703,7 +2704,7 @@ export default function ActivityPage() {
           </div>
         </div>
 
-        <div className="shrink-0 relative flex bg-[var(--surface-muted)] rounded-2xl p-1">
+        <div className="shrink-0 relative flex md:w-[420px] md:self-center bg-[var(--surface-muted)] rounded-2xl p-1">
           <div
             className="absolute top-1 bottom-1 bg-blue-600 rounded-xl shadow-sm"
             style={{

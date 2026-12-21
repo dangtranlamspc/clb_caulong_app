@@ -10,7 +10,8 @@ import { vi } from "date-fns/locale";
 import { diningApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
 import { DINING_STATUS, PAY_STATUS, METHOD_LABEL, pName } from "@/lib/dining";
-import { Avatar, CARD, Chip, formatVnd } from "@/components/admin/sessions/session-ui";
+import { Avatar, CARD, formatVnd } from "@/components/admin/sessions/session-ui";
+import { Chip } from "./StatusChip";
 
 type Method = "wallet" | "bank_transfer" | "cash";
 
@@ -60,8 +61,16 @@ export default function MemberDiningDetailPage() {
         if (mine.payment_reference) setRef((prev) => prev || mine.payment_reference);
     }, [mine?.id, mine?.payment_method]);
 
-    if (loading) return <div className={`${CARD} h-48 animate-pulse bg-[var(--surface-muted)] mt-[calc(env(safe-area-inset-top)+0.75rem)]`} />;
+    if (loading) return <div className={`${CARD} h-48 animate-pulse bg-[var(--surface-muted)] mt-[calc(env(safe-area-inset-top)+0.75rem)] mx-auto max-w-xl`} />;
     if (!ev || !mine) return null;
+
+    // Lùi trong lịch sử thay vì push thêm, tránh vòng lặp danh sách <-> chi tiết
+    const goBack = () => {
+        const fromList = sessionStorage.getItem("dining:from-list") === String(ev.id);
+        sessionStorage.removeItem("dining:from-list");
+        if (fromList) router.back();
+        else router.replace("/dining");
+    };
 
     const st = DINING_STATUS[ev.status] ?? DINING_STATUS.open;
     const ps = PAY_STATUS[mine.payment_status] ?? PAY_STATUS.pending;
@@ -108,9 +117,9 @@ export default function MemberDiningDetailPage() {
     };
 
     return (
-        <div className="space-y-4 pb-24 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
+        <div className="mx-auto max-w-xl space-y-4 pb-24 pt-[calc(env(safe-area-inset-top)+0.75rem)]">
             <button
-                onClick={() => router.push("/dining")}
+                onClick={goBack}
                 className="flex items-center gap-2 text-sm font-medium text-[var(--text)] active:opacity-70"
             >
                 <span className="flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)]">

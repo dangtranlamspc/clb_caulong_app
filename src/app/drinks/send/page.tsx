@@ -139,7 +139,7 @@ export default function SendDrinksPage() {
     };
 
     return (
-        <div className="mx-auto max-w-md space-y-5 p-4 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
+        <div className="mx-auto w-full max-w-screen-2xl space-y-5 p-4 md:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
             <div className="flex items-center gap-2">
                 <Link href="/drinks/my" className="rounded-lg p-2 hover:bg-[var(--surface-hover)] flex-shrink-0">
                     <ArrowLeft className="h-5 w-5" />
@@ -152,7 +152,7 @@ export default function SendDrinksPage() {
                 </div>
             </div>
 
-            <div className="flex gap-1 rounded-xl bg-[var(--surface-muted)] p-1">
+            <div className="mx-auto flex gap-1 rounded-xl bg-[var(--surface-muted)] p-1 md:w-[420px]">
                 {[
                     { v: "member", label: "Gửi đến người khác" },
                     { v: "club", label: "Gửi đến BnB" },
@@ -177,9 +177,10 @@ export default function SendDrinksPage() {
                     Bạn chưa sở hữu loại nước nào để gửi.
                 </div>
             ) : (
-                <div className="space-y-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+                <div className="flex flex-col gap-3.5 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 md:grid md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:items-start md:gap-x-6 md:gap-y-3.5 md:p-6">
+                    <div className="contents md:col-start-1 md:row-start-1 md:block md:min-w-0">
                     {tab === "member" && (
-                        <div>
+                        <div className="order-1">
                             <label className="text-xs font-semibold text-[var(--text-muted)]">Người nhận</label>
                             {selectedUser ? (
                                 <div className="mt-1.5 flex items-center justify-between rounded-xl border border-cyan-200 bg-cyan-50 px-3 py-2.5">
@@ -242,13 +243,15 @@ export default function SendDrinksPage() {
                     )}
 
                     {tab === "club" && (
-                        <div className="flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] px-3 py-2.5 text-xs text-[var(--warning)]">
+                        <div className="order-1 flex items-center gap-2 rounded-xl border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] px-3 py-2.5 text-xs text-[var(--warning)]">
                             <Building2 className="h-4 w-4 flex-shrink-0" />
                             Nước sẽ được cộng thẳng vào kho chung của CLB, không hoàn lại.
                         </div>
                     )}
 
-                    <div>
+                    </div>
+
+                    <div className="order-2 md:col-start-2 md:row-start-1 md:row-span-3 md:min-w-0">
                         <label className="text-xs font-semibold text-[var(--text-muted)]">Loại nước &amp; số lượng</label>
                         <div className="mt-1.5 space-y-2">
                             {inventory.map((item) => {
@@ -298,7 +301,7 @@ export default function SendDrinksPage() {
                         )}
                     </div>
 
-                    <div>
+                                        <div className="order-3 md:col-start-1 md:row-start-2">
                         <label className="text-xs font-semibold text-[var(--text-muted)]">Ghi chú (tuỳ chọn)</label>
                         <input
                             value={note}
@@ -311,7 +314,7 @@ export default function SendDrinksPage() {
                     <button
                         onClick={tab === "member" ? handleSendToMember : handleSendToClub}
                         disabled={submitting || selectedItems.length === 0 || invalidQuantity}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 py-3 font-semibold text-white hover:bg-cyan-700 disabled:opacity-60"
+                        className="order-4 md:col-start-1 md:row-start-3 flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 py-3 font-semibold text-white hover:bg-cyan-700 disabled:opacity-60"
                     >
                         <Send className="h-4 w-4" />
                         {submitting ? "Đang gửi..." : "Xác nhận gửi"}

@@ -158,7 +158,7 @@ export default function AdjustMyDrinksPage() {
     );
 
     return (
-        <div className="mx-auto max-w-md space-y-5 p-4 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
+        <div className="mx-auto w-full max-w-screen-2xl space-y-5 p-4 md:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
             <div className="flex items-center gap-2">
                 <Link href="/drinks/my" className="rounded-lg p-2 hover:bg-[var(--surface-hover)]">
                     <ArrowLeft className="h-5 w-5" />
@@ -169,7 +169,7 @@ export default function AdjustMyDrinksPage() {
                 </div>
             </div>
 
-            <div className="flex gap-1 rounded-xl bg-[var(--surface-muted)] p-1">
+            <div className="mx-auto flex gap-1 rounded-xl bg-[var(--surface-muted)] p-1 md:w-[420px]">
                 {[
                     { v: "deduct", label: "Tự trừ nước" },
                     { v: "add", label: "Tự cộng nước" },
@@ -208,7 +208,7 @@ export default function AdjustMyDrinksPage() {
             )}
 
             {!loading && inventory.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start xl:grid-cols-3">
                     {inventory.map((item) => (
                         <div
                             key={item.drink_id}
@@ -272,22 +272,22 @@ export default function AdjustMyDrinksPage() {
             {tab === "add" && (
                 <button
                     onClick={() => setShowAddDrinkModal(true)}
-                    className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-cyan-300 bg-cyan-50 py-3 text-sm font-semibold text-cyan-600 hover:bg-cyan-100"
+                    className="mx-auto flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-cyan-300 md:w-[420px] bg-cyan-50 py-3 text-sm font-semibold text-cyan-600 hover:bg-cyan-100"
                 >
                     <Plus className="h-4 w-4" /> Thêm nước
                 </button>
             )}
 
 
-            <div className="space-y-2.5">
-                <h2 className="text-sm font-bold text-[var(--text)]">Yêu cầu gần đây</h2>
+            <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start xl:grid-cols-3">
+                <h2 className="text-sm font-bold text-[var(--text)] md:col-span-full">Yêu cầu gần đây</h2>
                 {loadingRequests && (
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--text-faint)]">
+                    <div className="md:col-span-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--text-faint)]">
                         Đang tải...
                     </div>
                 )}
                 {!loadingRequests && visibleRequests.length === 0 && (
-                    <div className="rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--text-faint)]">
+                    <div className="md:col-span-full rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-4 text-center text-xs text-[var(--text-faint)]">
                         {tab === "add"
                             ? "Bạn chưa gửi yêu cầu thêm nước nào."
                             : "Bạn chưa gửi yêu cầu trừ nước nào."}

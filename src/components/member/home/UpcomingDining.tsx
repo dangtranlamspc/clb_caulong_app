@@ -87,7 +87,7 @@ export function UpcomingDining() {
                 </Link>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-3 md:space-y-0 md:items-start">
                 {events.map((e) => {
                     const s = e.my_status ? STATUS[e.my_status] : null;
                     const busy = busyId === e.id;

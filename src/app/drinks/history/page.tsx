@@ -40,32 +40,38 @@ const TYPE_STYLE: Record<
     string,
     { badge: string; icon: any; iconBg: string; iconColor: string; sign: "+" | "-" }
 > = {
-    admin_grant: { badge: "bg-[var(--success-soft)] text-[var(--success)]", icon: Gift, iconBg: "bg-[var(--success-soft)]", iconColor: "text-[var(--success)]", sign: "+" },
-    admin_deduct: { badge: "bg-[var(--danger-soft)] text-[var(--danger)]", icon: Minus, iconBg: "bg-[var(--danger-soft)]", iconColor: "text-[var(--danger)]", sign: "-" },
-    gift: { badge: "bg-[var(--primary-soft)] text-[var(--primary)]", icon: Gift, iconBg: "bg-[var(--primary-soft)]", iconColor: "text-[var(--primary)]", sign: "+" },
+    admin_grant: { badge: "bg-[var(--success-soft)] text-[var(--success)]", icon: Gift, iconBg: "bg-emerald-700", iconColor: "text-white", sign: "+" },
+    admin_deduct: { badge: "bg-[var(--danger-soft)] text-[var(--danger)]", icon: Minus, iconBg: "bg-red-600", iconColor: "text-white", sign: "-" },
+    gift: { badge: "bg-[var(--primary-soft)] text-[var(--primary)]", icon: Gift, iconBg: "bg-blue-600", iconColor: "text-white", sign: "+" },
     self_add: { badge: "bg-teal-100 text-teal-700", icon: Plus, iconBg: "bg-teal-50", iconColor: "text-teal-600", sign: "+" },
-    self_deduct: { badge: "bg-[var(--warning-soft)] text-[var(--warning)]", icon: Minus, iconBg: "bg-[var(--warning-soft)]", iconColor: "text-[var(--warning)]", sign: "-" },
-    to_club: { badge: "bg-[var(--warning-soft)] text-[var(--warning)]", icon: Building2, iconBg: "bg-[var(--warning-soft)]", iconColor: "text-[var(--warning)]", sign: "-" },
+    self_deduct: { badge: "bg-[var(--warning-soft)] text-[var(--warning)]", icon: Minus, iconBg: "bg-amber-700", iconColor: "text-white", sign: "-" },
+    to_club: { badge: "bg-[var(--warning-soft)] text-[var(--warning)]", icon: Building2, iconBg: "bg-amber-700", iconColor: "text-white", sign: "-" },
 };
 
 export default function DrinkHistoryPage() {
     const { user } = useAuthStore();
     const [rows, setRows] = useState<HistoryRow[]>([]);
     const [loading, setLoading] = useState(true);
-    const [page, setPage] = useState(1);
-    const [totalPages, setTotalPages] = useState(1);
 
     const load = useCallback(async () => {
         setLoading(true);
         try {
-            const { data } = await userDrinksApi.getMyHistory({ page, limit: 15 });
-            setRows(data.data ?? []);
-            setTotalPages(data.meta?.total_pages || 1);
+            // Lấy hết lịch sử: API trả theo trang nên gọi lần lượt đến trang cuối
+            const all: HistoryRow[] = [];
+            let page = 1;
+            let totalPages = 1;
+            do {
+                const { data } = await userDrinksApi.getMyHistory({ page, limit: 500 });
+                all.push(...(data.data ?? []));
+                totalPages = data.meta?.total_pages || 1;
+                page += 1;
+            } while (page <= totalPages);
+            setRows(all);
         } catch {
         } finally {
             setLoading(false);
         }
-    }, [page]);
+    }, []);
 
     useEffect(() => { load(); }, [load]);
 
@@ -89,9 +95,14 @@ export default function DrinkHistoryPage() {
     };
 
     return (
-        <div className="mx-auto max-w-md space-y-4 p-4 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
-            <div className="flex items-center gap-2">
-                <Link href="/drinks/my" className="flex-shrink-0 rounded-lg p-2 hover:bg-[var(--surface-hover)]">
+        <div className="flex h-[100dvh] w-full flex-col overflow-hidden">
+            {/* Phần đứng yên: nút back + tiêu đề */}
+            <div className="flex flex-shrink-0 items-center gap-3 border-b border-[var(--border)] px-4 pb-3 md:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+1.25rem)]">
+                <Link
+                    href="/drinks/my"
+                    aria-label="Quay lại"
+                    className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-sm transition-transform hover:bg-[var(--surface-hover)] active:scale-95"
+                >
                     <ArrowLeft className="h-5 w-5" />
                 </Link>
                 <div>
@@ -100,15 +111,17 @@ export default function DrinkHistoryPage() {
                 </div>
             </div>
 
-            <div className="space-y-2.5">
+            {/* Chỉ phần danh sách được cuộn */}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+2rem)] md:px-6 lg:px-8">
+            <div className="space-y-2.5 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 lg:grid-cols-4">
                 {loading && (
-                    <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] py-10 text-center text-sm text-[var(--text-faint)]">
+                    <div className="md:col-span-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] py-10 text-center text-sm text-[var(--text-faint)]">
                         Đang tải...
                     </div>
                 )}
 
                 {!loading && rows.length === 0 && (
-                    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] py-10 text-center">
+                    <div className="md:col-span-full flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[var(--border-strong)] bg-[var(--surface)] py-10 text-center">
                         <GlassWater className="h-8 w-8 text-[var(--text-faint)]" />
                         <p className="text-sm text-[var(--text-faint)]">Chưa có giao dịch nào</p>
                     </div>
@@ -118,8 +131,8 @@ export default function DrinkHistoryPage() {
                     const style = TYPE_STYLE[r.type] ?? {
                         badge: "bg-[var(--surface-muted)] text-[var(--text-muted)]",
                         icon: ArrowDownLeft,
-                        iconBg: "bg-[var(--surface-muted)]",
-                        iconColor: "text-[var(--text-muted)]",
+                        iconBg: "bg-slate-600",
+                        iconColor: "text-white",
                     };
                     const Icon = style.icon;
                     const sign = getSign(r);
@@ -171,26 +184,7 @@ export default function DrinkHistoryPage() {
                     );
                 })}
             </div>
-
-            {totalPages > 1 && (
-                <div className="flex items-center justify-center gap-2 pt-1">
-                    <button
-                        disabled={page <= 1}
-                        onClick={() => setPage((p) => p - 1)}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm disabled:opacity-40"
-                    >
-                        Trước
-                    </button>
-                    <span className="text-sm text-[var(--text-muted)]">Trang {page}/{totalPages}</span>
-                    <button
-                        disabled={page >= totalPages}
-                        onClick={() => setPage((p) => p + 1)}
-                        className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm disabled:opacity-40"
-                    >
-                        Sau
-                    </button>
-                </div>
-            )}
+            </div>
         </div>
     );
 }

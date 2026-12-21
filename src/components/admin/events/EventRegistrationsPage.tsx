@@ -349,7 +349,7 @@ export default function EventRegistrationsPage({
                     </p>
                 </div>
                 {isCancelled ? (<div className="mt-3 md:mt-0 md:flex-shrink-0">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--danger-soft)] text-[var(--danger)] text-sm font-medium whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-red-600 text-white text-sm font-medium whitespace-nowrap">
                         <XCircle className="w-4 h-4" />
                         Đã huỷ
                     </span>
@@ -921,26 +921,26 @@ function getPaymentMethodBadge(r: any) {
         const name = r.users?.full_name ?? r.guest_full_name ?? "";
         return {
             label: name ? `Ví BNB (${name})` : "Ví BNB",
-            cls: "bg-[var(--primary-soft)] text-[var(--primary)]",
+            cls: "bg-blue-600 text-white",
         };
     }
     if (r.payment_method === "transfer") {
-        return { label: "Chuyển khoản", cls: "bg-[var(--primary-soft)] text-[var(--primary)]" };
+        return { label: "Chuyển khoản", cls: "bg-blue-600 text-white" };
     }
     if (r.payment_method === "cash") {
-        return { label: "Tiền mặt", cls: "bg-[var(--success-soft)] text-[var(--success)]" };
+        return { label: "Tiền mặt", cls: "bg-emerald-700 text-white" };
     }
     return null;
 }
 
 function rowBgClass(r: any) {
     if (r.cancel_requested_at || r.payment_status === "rejected" || r.finalized_as_unpaid) {
-        return "bg-[var(--danger-soft)] hover:bg-red-200/70";
+        return "bg-[var(--danger-soft)]";
     }
     if (r.payment_status === "confirmed") {
-        return "bg-[var(--success-soft)] hover:bg-green-200/70";
+        return "bg-[var(--success-soft)]";
     }
-    return "bg-yellow-100 hover:bg-yellow-200/70";
+    return "bg-yellow-100";
 }
 
 function bucketBgClass(items: any[]) {
@@ -955,18 +955,18 @@ function bucketBgClass(items: any[]) {
 
 function paymentStatusBadge(r: any) {
     if (r.payment_status === "confirmed") {
-        return { label: "Đã xác nhận", cls: "bg-[var(--success-soft)] text-[var(--success)]", showIcon: true };
+        return { label: "Đã xác nhận", cls: "bg-emerald-700 text-white", showIcon: true };
     }
     if (r.payment_status === "rejected") {
-        return { label: "Đã từ chối", cls: "bg-[var(--danger-soft)] text-[var(--danger)]", showIcon: false };
+        return { label: "Đã từ chối", cls: "bg-red-600 text-white", showIcon: false };
     }
     if (isAdminTransferRequestPending(r)) {
-        return { label: "Chờ thanh toán", cls: "bg-[var(--warning-soft)] text-[var(--warning)]", showIcon: false };
+        return { label: "Chờ thanh toán", cls: "bg-amber-700 text-white", showIcon: false };
     }
     if (r.payment_method) {
-        return { label: "Chờ xác nhận", cls: "bg-[var(--warning-soft)] text-[var(--warning)]", showIcon: false };
+        return { label: "Chờ xác nhận", cls: "bg-amber-700 text-white", showIcon: false };
     }
-    return { label: "Chưa thanh toán", cls: "bg-[var(--surface-muted)] text-[var(--text-faint)]", showIcon: false };
+    return { label: "Chưa thanh toán", cls: "bg-slate-600 text-white", showIcon: false };
 }
 
 function paymentKey(r: any) {
@@ -1030,8 +1030,8 @@ function handleDeductWalletClick(
 
 function registrantTypeBadge(r: any) {
     return r.user_id
-        ? { label: "Thành viên", cls: "bg-[var(--primary-soft)] text-[var(--primary)]" }
-        : { label: "Khách", cls: "bg-[var(--warning-soft)] text-[var(--warning)]" };
+        ? { label: "Thành viên", cls: "bg-blue-600 text-white" }
+        : { label: "Khách", cls: "bg-amber-700 text-white" };
 }
 
 function ShirtOrderTable({
@@ -1323,7 +1323,7 @@ function ShirtOrderTable({
                                                     )}
                                                 </div>
                                                 <div className="min-w-0 text-left">
-                                                    <p className="font-medium text-[var(--text)] truncate">
+                                                    <p className="max-w-[170px] whitespace-normal break-words font-medium text-[var(--text)]">
                                                         {r.users?.full_name ?? r.guest_full_name ?? "—"}
                                                     </p>
                                                     {(r.users?.phone ?? r.guest_phone) && (
@@ -1364,8 +1364,8 @@ function ShirtOrderTable({
                                         >
                                             <span
                                                 className={`text-[11px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${r.gender === "nu"
-                                                    ? "bg-[var(--pink-soft)] text-[var(--pink)]"
-                                                    : "bg-[var(--primary-soft)] text-[var(--primary)]"
+                                                    ? "bg-pink-600 text-white"
+                                                    : "bg-blue-600 text-white"
                                                     }`}
                                             >
                                                 {r.gender === "nu" ? "Nữ" : "Nam"}
@@ -1445,7 +1445,7 @@ function ShirtOrderTable({
                                                         {statusBadge.label}
                                                     </span>
                                                     {repReg.registered_by_admin && (
-                                                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-[var(--purple-soft)] text-[var(--purple)] whitespace-nowrap">
+                                                        <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-purple-600 text-white whitespace-nowrap">
                                                             Admin thêm
                                                         </span>
                                                     )}
@@ -1494,7 +1494,7 @@ function ShirtOrderTable({
 
                                                     {repReg.payment_status === "confirmed" && (
                                                         repReg.delivered_at ? (
-                                                            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-teal-50 text-teal-600 whitespace-nowrap">
+                                                            <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-teal-700 text-white whitespace-nowrap">
                                                                 Đã giao hàng
                                                             </span>
                                                         ) : (
@@ -1532,7 +1532,7 @@ function ShirtOrderTable({
                                                 <td className="px-4 py-3 border border-[var(--border)] text-center">
                                                     {r.cancel_requested_at ? (
                                                         <div className="flex flex-col items-center gap-1.5">
-                                                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--danger-soft)] text-[var(--danger)] font-semibold whitespace-nowrap">
+                                                            <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-red-600 text-white font-semibold whitespace-nowrap">
                                                                 {r.cancel_requested_quantity != null
                                                                     ? `Yêu cầu huỷ ${r.cancel_requested_quantity}/${r.quantity} áo`
                                                                     : "Yêu cầu huỷ toàn bộ"}
@@ -1727,7 +1727,7 @@ function ShirtOrderTable({
                                                                     <strong className="text-[var(--text)]">{r.quantity}</strong>
                                                                 </span>
                                                                 {hasCancelRequest && (
-                                                                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-[var(--danger-soft)] text-[var(--danger)] font-semibold w-fit">
+                                                                    <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-red-600 text-white font-semibold w-fit">
                                                                         Yêu cầu huỷ
                                                                     </span>
                                                                 )}
@@ -1738,7 +1738,7 @@ function ShirtOrderTable({
                                                                             {itemStatusBadge.label}
                                                                         </span>
                                                                         {r.registered_by_admin && (
-                                                                            <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold bg-[var(--purple-soft)] text-[var(--purple)] w-fit">
+                                                                            <span className="text-[9px] px-1.5 py-0.5 rounded-full font-semibold bg-purple-600 text-white w-fit">
                                                                                 Admin thêm
                                                                             </span>
                                                                         )}
@@ -1833,7 +1833,7 @@ function ShirtOrderTable({
                                                 {memberStatusBadge.label}
                                             </span>
                                             {repReg.registered_by_admin && (
-                                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-[var(--purple-soft)] text-[var(--purple)]">
+                                                <span className="text-[10px] px-1.5 py-0.5 rounded-full font-semibold bg-purple-600 text-white">
                                                     Admin thêm
                                                 </span>
                                             )}
@@ -1891,7 +1891,7 @@ function ShirtOrderTable({
                             {repReg.payment_status === "confirmed" && (
                                 repReg.delivered_at ? (
                                     <div className="flex justify-center pt-1">
-                                        <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-teal-50 text-teal-600">
+                                        <span className="text-xs px-2.5 py-1 rounded-full font-semibold bg-teal-700 text-white">
                                             Đã giao hàng
                                         </span>
                                     </div>

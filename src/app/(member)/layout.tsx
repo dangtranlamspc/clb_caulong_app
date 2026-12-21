@@ -393,7 +393,7 @@ export default function MemberLayout({
 
             <header className="fixed top-0 left-0 right-0 z-30 flex justify-center">
                 <div
-                    className="relative w-full max-w-lg overflow-hidden"
+                    className="relative w-full max-w-lg md:max-w-none overflow-hidden"
                     style={{
                         background: "var(--header-bg)",
                         borderBottomLeftRadius: 24,
@@ -403,7 +403,7 @@ export default function MemberLayout({
                     }}
                 >
                     <div
-                        className="relative max-w-lg mx-auto px-4 flex items-center justify-between"
+                        className="relative max-w-lg md:max-w-none mx-auto px-4 md:px-6 lg:px-8 flex items-center justify-between"
                         style={{
                             height: 64,
                             borderBottom: "1px solid var(--header-border)",
@@ -463,7 +463,7 @@ export default function MemberLayout({
             </header>
 
             <main
-                className="max-w-lg mx-auto px-4 pb-5"
+                className="max-w-lg md:max-w-none mx-auto px-4 md:px-6 lg:px-8 pb-5"
                 style={{ paddingTop: "calc(64px + env(safe-area-inset-top, 0px) + 1.25rem)" }}
             >
                 {children}

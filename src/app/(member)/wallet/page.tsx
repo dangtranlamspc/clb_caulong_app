@@ -725,10 +725,6 @@ export default function WalletPage() {
   const {
     wallet,
     attended_sessions,
-    avg_session_cost,
-    sessions_left,
-    target_balance,
-    progress_ratio,
     pending_topup,
   } = summary;
   const isDebt = wallet.balance < 0;
@@ -752,8 +748,9 @@ export default function WalletPage() {
         </div>
       )}
 
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-[minmax(240px,1fr)_minmax(0,1.6fr)_auto]">
       <div
-        className="rounded-3xl p-5 text-white shadow-lg relative overflow-hidden"
+        className="rounded-3xl p-5 text-white shadow-lg relative overflow-hidden flex flex-col justify-center md:col-start-1 md:row-start-1"
         style={{
           background:
             "linear-gradient(135deg, #2563eb 0%, #1e40af 60%, #312e81 100%)",
@@ -784,37 +781,7 @@ export default function WalletPage() {
         </span>
       </div>
 
-      <div className="bg-[var(--surface)] rounded-2xl p-4 shadow-sm">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-9 h-9 rounded-full bg-[var(--primary-soft)] flex items-center justify-center flex-shrink-0 text-lg">
-            🏸
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-[var(--text)]">
-              Đủ cho khoảng{" "}
-              <strong className="text-[var(--text)]">{sessions_left}</strong> buổi
-              đánh nữa
-            </p>
-            <p className="text-xs text-[var(--text-faint)]">
-              (Dựa trên chi phí trung bình {smt(avg_session_cost)}/buổi)
-            </p>
-          </div>
-        </div>
-        <div className="flex justify-between text-xs text-[var(--text-faint)] mb-1">
-          <span>
-            {smt(Math.max(wallet.balance, 0))} / {smt(target_balance)}
-          </span>
-          <span>{Math.round(progress_ratio * 100)}%</span>
-        </div>
-        <div className="w-full h-2 rounded-full bg-[var(--surface-muted)] overflow-hidden">
-          <div
-            className="h-full rounded-full bg-blue-500 transition-all duration-500"
-            style={{ width: `${progress_ratio * 100}%` }}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:col-span-2 md:row-start-2 lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:grid-cols-1 lg:content-center lg:min-w-[190px]">
         <button
           onClick={() => setShowTopupModal(true)}
           className="flex items-center justify-center gap-2 py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-200 dark:shadow-none transition-colors"
@@ -829,7 +796,7 @@ export default function WalletPage() {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 md:col-start-2 md:row-start-1 md:content-stretch">
         {[
           {
             label: "Tổng nạp",
@@ -876,6 +843,7 @@ export default function WalletPage() {
             </div>
           </div>
         ))}
+      </div>
       </div>
 
       <div id="history" className="bg-[var(--surface)] rounded-2xl p-5 shadow-sm">

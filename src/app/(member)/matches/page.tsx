@@ -154,7 +154,7 @@ export default function MatchesPage() {
                     </Link>
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div className="space-y-3 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-4 md:space-y-0 md:items-start">
                     {matches.map((m) => {
                         const cfg = STATUS_CFG[m.status] ?? STATUS_CFG.pending_opponent;
                         const Icon = cfg.icon;

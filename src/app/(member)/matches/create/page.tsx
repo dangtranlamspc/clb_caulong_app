@@ -185,8 +185,8 @@ export default function CreateMatchPage() {
     const showOpponentB3 = matchType === 'triples';
 
     return (
-        <div className="space-y-5">
-            <div className="flex items-center gap-3">
+        <div className="space-y-5 md:grid md:grid-cols-2 md:gap-5 md:space-y-0 md:items-start">
+            <div className="flex items-center gap-3 md:col-span-2">
                 <button onClick={() => {
                     sessionStorage.setItem('activity:return-tab', 'matches');
                     router.push('/activity');
@@ -235,7 +235,7 @@ export default function CreateMatchPage() {
                 </div>
             </div>
 
-            <div className="bg-[var(--surface)] rounded-2xl p-4 shadow-sm space-y-4">
+            <div className="bg-[var(--surface)] rounded-2xl p-4 shadow-sm space-y-4 md:row-span-2">
                 <p className="text-sm font-bold text-[var(--text)]">Người chơi</p>
 
                 <div className="space-y-2">
@@ -355,7 +355,7 @@ export default function CreateMatchPage() {
                 />
             </div>
 
-            <div className="flex justify-center">
+            <div className="flex justify-center md:col-span-2">
                 <button
                     ref={btnRef}
                     onClick={handleSubmit}

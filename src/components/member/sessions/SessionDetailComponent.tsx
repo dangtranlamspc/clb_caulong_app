@@ -1537,8 +1537,14 @@ export default function SessionDetailPage() {
         >
           <button
             onClick={() => {
-              sessionStorage.setItem("activity:return-tab", "sessions");
-              const doNavigate = () => router.push("/activity");
+              // Nếu được mở từ trang khác (vd: chi tiết đăng ký) thì quay về đúng trang đó
+              const from = new URLSearchParams(window.location.search).get("from");
+              const safeFrom =
+                from && from.startsWith("/") && !from.startsWith("//") ? from : null;
+              if (!safeFrom) sessionStorage.setItem("activity:return-tab", "sessions");
+              // replace (không push) để trang buổi đánh bị thay khỏi lịch sử, tránh vòng lặp khi back
+              const doNavigate = () =>
+                safeFrom ? router.replace(safeFrom) : router.push("/activity");
               if (
                 typeof document !== "undefined" &&
                 (document as any).startViewTransition

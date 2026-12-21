@@ -691,7 +691,7 @@ export function UpcomingSessionsSection({
                     <p className="text-[var(--text-faint)] text-sm">Chưa có buổi đánh nào</p>
                 </div>
             ) : (
-                <div className="space-y-2.5">
+                <div className="space-y-2.5 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-3 md:space-y-0 md:items-start">
                     {displaySessions.map((s) => {
                         const myReg = s.my_registration;
                         const isFull = s.available_slots <= 0;

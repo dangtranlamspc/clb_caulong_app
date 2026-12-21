@@ -73,16 +73,22 @@ function GenderSubTabs({ value, onChange }: { value: GenderFilter; onChange: (v:
         { key: 'male', label: 'Nam' },
         { key: 'female', label: 'Nữ' },
     ];
+    const idx = Math.max(0, OPTS.findIndex((o) => o.key === value));
     return (
-        <div className="flex border border-[var(--border)] rounded-lg bg-[var(--surface)] p-0.5 gap-0.5 mb-3">
+        <div className="relative flex w-full md:w-[420px] mx-auto bg-[var(--surface-muted)] rounded-2xl p-1 mb-3">
+            <div
+                className="absolute top-1 bottom-1 bg-blue-600 rounded-xl shadow-sm"
+                style={{
+                    left: `calc(${(idx * 100) / OPTS.length}% + 4px)`,
+                    width: `calc(${100 / OPTS.length}% - ${8 / OPTS.length}px)`,
+                    transition: 'left .25s cubic-bezier(.4,0,.2,1), width .25s cubic-bezier(.4,0,.2,1)',
+                }}
+            />
             {OPTS.map(({ key, label }) => (
                 <button
                     key={key}
                     onClick={() => onChange(key)}
-                    className={`flex-1 py-1.5 text-[11px] font-medium rounded-md transition-all duration-200 ${value === key
-                        ? 'bg-blue-600 text-white shadow-sm'
-                        : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--surface-hover)]'
-                        }`}
+                    className={`relative z-10 flex-1 flex items-center justify-center py-2.5 rounded-xl text-sm font-semibold transition-colors duration-200 ${value === key ? 'text-white' : 'text-[var(--text-muted)]'}`}
                 >
                     {label}
                 </button>
@@ -509,11 +515,11 @@ function LeaderboardTab({ data, myStats, user }: { data: any[]; myStats: any; us
                         triggerClassName="inline-flex items-center gap-1.5 bg-[var(--surface-muted)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text)] min-w-[110px]"
                     />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="relative flex items-center gap-2">
                     <div className="flex-1">
                         <GenderSubTabs value={genderFilter} onChange={setGenderFilter} />
                     </div>
-                    <InfoTriggerButton onClick={() => setShowInfo(true)} />
+                    <div className="md:absolute md:right-0 md:top-1.5"><InfoTriggerButton onClick={() => setShowInfo(true)} /></div>
                 </div>
             </div>
 
@@ -712,11 +718,11 @@ function WinRateTab({ data, myStats, user }: { data: any[]; myStats: any; user: 
                         triggerClassName="inline-flex items-center gap-1.5 bg-[var(--surface-muted)] border border-[var(--border)] rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text)] min-w-[110px]"
                     />
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="relative flex items-center gap-2">
                     <div className="flex-1">
                         <GenderSubTabs value={genderFilter} onChange={setGenderFilter} />
                     </div>
-                    <InfoTriggerButton onClick={() => setShowInfo(true)} />
+                    <div className="md:absolute md:right-0 md:top-1.5"><InfoTriggerButton onClick={() => setShowInfo(true)} /></div>
                 </div>
             </div>
 
@@ -1075,11 +1081,11 @@ function RankTab({ data, myStats, user }: { data: any[]; myStats: any; user: any
 
     return (
         <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="relative flex items-center gap-2">
                 <div className="flex-1">
                     <GenderSubTabs value={genderFilter} onChange={setGenderFilter} />
                 </div>
-                <InfoTriggerButton onClick={() => setShowInfo(true)} />
+                <div className="md:absolute md:right-0 md:top-1.5"><InfoTriggerButton onClick={() => setShowInfo(true)} /></div>
             </div>
             {displayList.length === 0 ? (
                 <div className="bg-[var(--surface)] rounded-2xl py-14 text-center">
@@ -1087,7 +1093,7 @@ function RankTab({ data, myStats, user }: { data: any[]; myStats: any; user: any
                     <p className="text-[var(--text-faint)] text-sm">Chưa có dữ liệu rank</p>
                 </div>
             ) : (
-                <div className="space-y-3">
+                <div className="space-y-3 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-4 md:space-y-0 md:items-start">
                     {displayList.map((p, idx) => {
                         const isMe = p.id === user?.id;
                         const pos = p._displayRank;
@@ -1205,9 +1211,27 @@ export default function LeaderboardPage() {
 
     useEffect(() => { fetchAll(); }, []);
 
-    const handleTabChange = (newTab: Tab) => {
-        if (newTab === tab) return;
-        setTab(newTab);
+    // Chuyển tab giống màn Hoạt động: thanh trượt chạy ngay, nội dung mờ đi rồi đổi
+    const [tabVisible, setTabVisible] = useState(true);
+    const [indicatorTab, setIndicatorTab] = useState<Tab>('rank');
+    const tabRef = useRef<Tab>('rank');
+    const switchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    useEffect(() => () => {
+        if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+    }, []);
+
+    const handleTabChange = (next: Tab) => {
+        if (next === tabRef.current) return;
+        if (switchTimerRef.current) clearTimeout(switchTimerRef.current);
+        setTabVisible(false);
+        setIndicatorTab(next);
+        switchTimerRef.current = setTimeout(() => {
+            tabRef.current = next;
+            setTab(next);
+            setTabVisible(true);
+            switchTimerRef.current = null;
+        }, 150);
     };
 
     const TABS: { key: Tab; label: string; icon: React.ReactNode }[] = [
@@ -1233,17 +1257,22 @@ export default function LeaderboardPage() {
                 </button>
             </div>
 
-            <div className="flex border border-[var(--border)] rounded-xl bg-[var(--surface)] p-1 gap-1">
+            <div className="relative flex w-full md:w-[420px] mx-auto bg-[var(--surface-muted)] rounded-2xl p-1">
+                <div
+                    className="absolute top-1 bottom-1 bg-blue-600 rounded-xl shadow-sm"
+                    style={{
+                        left: `calc(${(TABS.findIndex((t) => t.key === indicatorTab) * 100) / TABS.length}% + 4px)`,
+                        width: `calc(${100 / TABS.length}% - ${8 / TABS.length}px)`,
+                        transition: 'left .25s cubic-bezier(.4,0,.2,1), width .25s cubic-bezier(.4,0,.2,1)',
+                    }}
+                />
                 {TABS.map(({ key, label, icon }) => (
                     <button
                         key={key}
                         onClick={() => handleTabChange(key)}
-                        className={`flex-1 py-2 text-xs font-medium rounded-lg transition-all duration-200 flex items-center justify-center gap-1 ${tab === key
-                            ? 'bg-blue-600 text-white shadow-sm scale-[1.02]'
-                            : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--surface-hover)]'
-                            }`}
+                        className={`relative z-10 flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-sm font-semibold transition-colors duration-200 ${indicatorTab === key ? 'text-white' : 'text-[var(--text-muted)]'}`}
                     >
-                        {typeof icon === 'string' ? icon : icon} {label}
+                        {icon} {label}
                     </button>
                 ))}
             </div>
@@ -1251,11 +1280,11 @@ export default function LeaderboardPage() {
             {loading ? (
                 <SkeletonRows count={6} />
             ) : (
-                <TabContent tabKey={tab}>
+                <div style={{ opacity: tabVisible ? 1 : 0, transition: 'opacity 0.2s ease' }}>
                     {tab === 'rank' && <RankTab data={rankData} myStats={myStats} user={user} />}
                     {tab === 'winrate' && <WinRateTab data={winRateData} myStats={myStats} user={user} />}
                     {tab === 'leaderboard' && <LeaderboardTab data={leaderboardData} myStats={myStats} user={user} />}
-                </TabContent>
+                </div>
             )}
         </div>
     );

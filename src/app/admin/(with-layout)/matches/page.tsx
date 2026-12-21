@@ -152,7 +152,7 @@ function PlayerRow({ p, position, align = "left" }: { p: any; position?: string;
                 )}
             </div>
             <div className={`min-w-0 flex-1 ${isRight ? "text-right" : ""}`}>
-                <p className="text-sm font-medium text-[var(--text)] truncate">{p.full_name}</p>
+                <p className="text-sm font-medium leading-tight text-[var(--text)] line-clamp-2 break-words" title={p.full_name}>{p.full_name}</p>
                 <div
                     className={`flex flex-wrap items-center gap-1 mt-0.5 ${isRight ? "justify-end" : ""}`}
                 >
@@ -516,13 +516,13 @@ export default function MatchesAdminPage() {
                 <span className="text-sm text-[var(--text-faint)] flex-shrink-0 ml-auto">{meta.total ?? 0} trận</span>
             </div>
 
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {loading ? (
-                    [...Array(4)].map((_, i) => (
+                    [...Array(6)].map((_, i) => (
                         <div key={i} className="rounded-2xl h-32 animate-pulse bg-[var(--surface-muted)]" />
                     ))
                 ) : matches.length === 0 ? (
-                    <div className="rounded-2xl border border-[var(--border)] py-16 text-center text-[var(--text-faint)]">
+                    <div className="col-span-full rounded-2xl border border-[var(--border)] py-16 text-center text-[var(--text-faint)]">
                         <Swords className="w-8 h-8 mx-auto mb-2 opacity-20" />
                         <p>Không có trận nào</p>
                     </div>
@@ -542,15 +542,15 @@ export default function MatchesAdminPage() {
                                     layout
                                     initial={{ opacity: 0, y: -8 }}
                                     animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, scale: 0.96, height: 0, marginBottom: 0, transition: { duration: 0.25 } }}
+                                    exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.25 } }}
                                     transition={{ duration: 0.25, ease: "easeOut" }}
-                                    className={`rounded-2xl bg-[var(--surface)] border-l-4 ${accent} ${isHidden ? "opacity-60" : ""} overflow-hidden`}
+                                    className={`rounded-2xl bg-[var(--surface)] border-l-4 ${accent} ${isHidden ? "opacity-60" : ""} flex flex-col min-w-0 overflow-hidden`}
                                     style={{
                                         boxShadow:
                                             "0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.05)",
                                     }}
                                 >
-                                    <div className="p-4 space-y-4">
+                                    <div className="flex-1 p-4 space-y-4">
                                         {isHidden && (
                                             <div className="flex items-center gap-1.5 text-xs text-[var(--text-faint)] bg-[var(--surface-muted)] border border-dashed border-[var(--border)] rounded-lg px-2.5 py-1 w-fit">
                                                 <EyeOff className="w-3 h-3" />
@@ -647,7 +647,7 @@ export default function MatchesAdminPage() {
                                         </div>
 
                                         {showScoreInput === m.id && (
-                                            <div className="flex items-center gap-2 bg-[var(--surface-muted)] rounded-xl p-2.5">
+                                            <div className="flex flex-wrap items-center gap-2 bg-[var(--surface-muted)] rounded-xl p-2.5">
                                                 <input
                                                     type="number"
                                                     min={0}
@@ -694,14 +694,14 @@ export default function MatchesAdminPage() {
                                         )}
 
                                         {showReject === m.id && (
-                                            <div className="flex gap-2 bg-[var(--surface-muted)] rounded-xl p-2.5">
+                                            <div className="flex flex-wrap justify-end gap-2 bg-[var(--surface-muted)] rounded-xl p-2.5">
                                                 <input
                                                     type="text"
                                                     value={rejectReason[m.id] ?? ""}
                                                     onChange={(e) =>
                                                         setRejectReason((r) => ({ ...r, [m.id]: e.target.value }))
                                                     }
-                                                    className="input-field text-sm flex-1"
+                                                    className="input-field text-sm basis-full"
                                                     placeholder="Lý do từ chối (bắt buộc)"
                                                     autoFocus
                                                 />
@@ -722,8 +722,8 @@ export default function MatchesAdminPage() {
                                         )}
 
                                         {deleteId === m.id && (
-                                            <div className="flex items-center gap-2 bg-[var(--danger-soft)] border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] rounded-xl p-2.5">
-                                                <p className="text-xs text-[var(--danger)] flex-1">
+                                            <div className="flex flex-wrap items-center justify-end gap-2 bg-[var(--danger-soft)] border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] rounded-xl p-2.5">
+                                                <p className="text-xs text-[var(--danger)] basis-full">
                                                     Xóa vĩnh viễn trận này? Hành động không thể hoàn tác.
                                                 </p>
                                                 <MorphButtonMatches
@@ -744,7 +744,7 @@ export default function MatchesAdminPage() {
                                         )}
                                     </div>
 
-                                    <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-[var(--border)] bg-[var(--surface-muted)] rounded-b-2xl">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 border-t border-[var(--border)] bg-[var(--surface-muted)] rounded-b-2xl">
                                         <div className="flex items-center gap-2">
                                             {m.status === "rejected" && (
                                                 <MorphButtonMatches
@@ -804,7 +804,7 @@ export default function MatchesAdminPage() {
                                         </div>
 
                                         {canApprove && showReject !== m.id && showScoreInput !== m.id && (
-                                            <div className="flex gap-2">
+                                            <div className="flex gap-2 ml-auto">
                                                 {m.status === "pending_approval" && (
                                                     <button
                                                         onClick={() => setShowReject(m.id)}

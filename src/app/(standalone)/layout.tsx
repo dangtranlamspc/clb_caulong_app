@@ -21,7 +21,7 @@ export default function StandaloneLayout({ children }: { children: ReactNode }) 
 
     return (
         <div className="min-h-screen bg-[var(--bg)]">
-            <main className="mx-auto w-full max-w-xl px-4 py-5">{children}</main>
+            <main className="w-full px-4 py-5 md:px-6 lg:px-8">{children}</main>
         </div>
     );
 }

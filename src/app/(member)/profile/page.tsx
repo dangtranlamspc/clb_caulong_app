@@ -189,9 +189,10 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 md:grid md:grid-cols-2 md:gap-5 md:items-start">
 
-      <div className="relative bg-gradient-to-br from-blue-600 via-blue-700 to-teal-600 rounded-3xl px-5 py-6 overflow-hidden">
+<div className="contents md:block md:space-y-4 md:min-w-0">
+      <div className="order-1 relative bg-gradient-to-br from-blue-600 via-blue-700 to-teal-600 rounded-3xl px-5 py-6 overflow-hidden">
         <div className="absolute -top-8 -right-8 w-32 h-32 rounded-full bg-[color-mix(in_srgb,var(--surface)_10%,transparent)]" />
         <div className="absolute -bottom-10 -left-6 w-24 h-24 rounded-full bg-[color-mix(in_srgb,var(--surface)_5%,transparent)]" />
 
@@ -234,7 +235,7 @@ export default function ProfilePage() {
       </div>
 
       <div
-        className="rounded-2xl p-4 pt-3 shadow-lg flex flex-col items-center justify-start gap-1 relative overflow-hidden"
+        className="order-2 rounded-2xl p-4 pt-3 shadow-lg flex flex-col items-center justify-start gap-1 relative overflow-hidden"
         style={{
           backgroundColor: theme.dark,
           backgroundImage: getTierCardBackground(tier),
@@ -257,25 +258,7 @@ export default function ProfilePage() {
         <EnergyBar points={points} total={POINTS_PER_TIER} tier={tier} />
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
-        <div className="bg-[var(--surface)] rounded-2xl p-3 text-center shadow-sm">
-          <p className="text-xl font-black text-[var(--primary)]">{myStats?.badminton?.total_points}</p>
-          <p className="text-[10px] text-[var(--text-faint)] mt-0.5 flex items-center justify-center gap-1">
-            <img
-              src="https://res.cloudinary.com/ds6mtnyyk/image/upload/v1782118304/cau-long-icon_qeymuc.png"
-              alt="Cầu lông"
-              className="w-8 h-8 object-contain"
-            />
-            Cầu lông
-          </p>
-        </div>
-        <div className="bg-[var(--surface)] rounded-2xl p-3 text-center shadow-sm">
-          <p className="text-xl font-black text-[var(--warning)]">{myStats?.sessions_this_month ?? 0}</p>
-          <p className="text-[10px] text-[var(--text-faint)] mt-0.5">Buổi tháng này</p>
-        </div>
-      </div>
-
-      <div className={`bg-[var(--surface)] rounded-2xl flex items-center gap-3 p-4 shadow-sm border ${data?.is_active ? 'border-[color-mix(in_srgb,var(--success)_30%,transparent)]' : 'border-[color-mix(in_srgb,var(--danger)_30%,transparent)]'
+      <div className={`order-4 bg-[var(--surface)] rounded-2xl flex items-center gap-3 p-4 shadow-sm border ${data?.is_active ? 'border-[color-mix(in_srgb,var(--success)_30%,transparent)]' : 'border-[color-mix(in_srgb,var(--danger)_30%,transparent)]'
         }`}>
         {data?.is_active
           ? <CheckCircle2 className="w-5 h-5 text-[var(--success)] flex-shrink-0" />
@@ -294,7 +277,27 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      <div className="bg-[var(--surface)] rounded-2xl overflow-hidden shadow-sm">
+</div>
+<div className="contents md:block md:space-y-4 md:min-w-0">
+      <div className="grid grid-cols-2 gap-3 order-3">
+        <div className="bg-[var(--surface)] rounded-2xl p-3 text-center shadow-sm">
+          <p className="text-xl font-black text-[var(--primary)]">{myStats?.badminton?.total_points}</p>
+          <p className="text-[10px] text-[var(--text-faint)] mt-0.5 flex items-center justify-center gap-1">
+            <img
+              src="https://res.cloudinary.com/ds6mtnyyk/image/upload/v1782118304/cau-long-icon_qeymuc.png"
+              alt="Cầu lông"
+              className="w-8 h-8 object-contain"
+            />
+            Cầu lông
+          </p>
+        </div>
+        <div className="bg-[var(--surface)] rounded-2xl p-3 text-center shadow-sm">
+          <p className="text-xl font-black text-[var(--warning)]">{myStats?.sessions_this_month ?? 0}</p>
+          <p className="text-[10px] text-[var(--text-faint)] mt-0.5">Buổi tháng này</p>
+        </div>
+      </div>
+
+      <div className="order-5 bg-[var(--surface)] rounded-2xl overflow-hidden shadow-sm">
         <Link
           href="/profile/settings"
           className="flex items-center gap-3 px-4 py-3.5 hover:bg-[var(--surface-hover)] transition-colors border-b border-[var(--border)]"
@@ -354,6 +357,7 @@ export default function ProfilePage() {
           <ChevronRight className="w-4 h-4 text-[var(--text-faint)]" />
         </Link>
       </div>
+</div>
       {showRankInfo && <RankInfoModal onClose={() => setShowRankInfo(false)} />}
     </div>
   );

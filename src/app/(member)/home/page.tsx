@@ -43,12 +43,12 @@ const QUICK_LINKS: {
   icon: typeof CalendarDays;
   label: string;
   tone: keyof ThemeTokens;
-  soft: keyof ThemeTokens;
+  solid: string; // nền đậm của ô icon
 }[] = [
-    { href: "/dining", icon: UtensilsCrossed, label: "Ăn uống", tone: "primary", soft: "primarySoft" },
-    { href: "/history", icon: ClipboardList, label: "Lịch sử\ncủa tôi", tone: "warning", soft: "warningSoft" },
-    { href: "/drinks/my", icon: GlassWater, label: "Nước", tone: "purple", soft: "purpleSoft" },
-    { href: "/fund", icon: Wallet2, label: "Quỹ\nchung", tone: "success", soft: "successSoft" },
+    { href: "/dining", icon: UtensilsCrossed, label: "Ăn uống", tone: "primary", solid: "bg-blue-600" },
+    { href: "/history", icon: ClipboardList, label: "Lịch sử\ncủa tôi", tone: "warning", solid: "bg-amber-600" },
+    { href: "/drinks/my", icon: GlassWater, label: "Nước", tone: "purple", solid: "bg-purple-600" },
+    { href: "/fund", icon: Wallet2, label: "Quỹ\nchung", tone: "success", solid: "bg-emerald-600" },
   ];
 
 
@@ -204,8 +204,9 @@ export default function HomePage() {
   };
   return (
     <>
-      <div className="space-y-5">
-        <WeatherHero style={{ boxShadow: c.shadow }}>
+      <div className="space-y-5 md:grid md:grid-cols-2 md:gap-5 md:space-y-0 md:items-start md:[&>*]:col-span-2">
+        <div className="md:!col-span-1 md:self-stretch md:[&>*]:h-full">
+<WeatherHero style={{ boxShadow: c.shadow }}>
           <div className="relative">
             <div className="flex items-center gap-3 mb-1">
               {user?.avatar_url ? (
@@ -269,12 +270,13 @@ export default function HomePage() {
             </div>
           </div>
         </WeatherHero>
+</div>
 
-        <div className="grid grid-cols-4 gap-2.5">
-          {QUICK_LINKS.map(({ href, icon: Icon, label, tone, soft }) => (
+        <div className="grid grid-cols-4 gap-2.5 md:grid-cols-2 md:gap-4 md:!col-span-1 md:self-stretch md:[&>a>div]:h-full">
+          {QUICK_LINKS.map(({ href, icon: Icon, label, tone, solid }) => (
             <Link key={href} href={href}>
               <div
-                className="rounded-2xl p-2.5 flex flex-col items-center gap-2 text-center active:scale-95 transition-transform"
+                className="rounded-2xl p-2.5 flex flex-col items-center gap-2 text-center active:scale-95 transition-transform md:flex-row md:justify-center md:gap-3 md:p-3 md:text-left lg:gap-5"
                 style={{
                   background: `linear-gradient(180deg, ${alpha(tone, 10)} 0%, transparent 65%), ${c.surface}`,
                   border: `1px solid ${c.border}`,
@@ -282,24 +284,23 @@ export default function HomePage() {
                 }}
               >
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{ background: c[soft] }}
+                  className={`w-10 h-10 flex-shrink-0 rounded-xl flex items-center justify-center text-white md:w-12 md:h-12 lg:w-16 lg:h-16 lg:rounded-2xl ${solid}`}
                 >
-                  <Icon className="w-[18px] h-[18px]" style={{ color: c[tone] }} />
+                  <Icon className="w-[18px] h-[18px] md:w-6 md:h-6 lg:w-8 lg:h-8" />
                 </div>
 
                 {href === "/fund" ? (
-                  <div className="h-8 flex flex-col items-center justify-center leading-tight">
-                    <p className="text-[10px] font-semibold" style={{ color: c.textMuted }}>
+                  <div className="h-8 flex flex-col items-center justify-center leading-tight md:h-auto md:w-20 md:items-start lg:w-32">
+                    <p className="text-[10px] font-semibold md:text-sm lg:text-base" style={{ color: c.textMuted }}>
                       Quỹ chung
                     </p>
-                    <p className="text-[12px] font-black" style={{ color: c.success }}>
+                    <p className="text-[12px] font-black md:text-lg lg:text-2xl" style={{ color: c.success }}>
                       {fundBalance === null ? "..." : fmtCompact(fundBalance)}
                     </p>
                   </div>
                 ) : (
                   <p
-                    className="text-[11px] font-semibold leading-tight whitespace-pre-line h-8 flex items-center justify-center"
+                    className="text-[11px] font-semibold leading-tight whitespace-pre-line h-8 flex items-center justify-center md:h-auto md:w-20 md:justify-start md:whitespace-normal md:text-sm lg:w-32 lg:text-lg"
                     style={{ color: c.text }}
                   >
                     {label}
@@ -318,15 +319,21 @@ export default function HomePage() {
           <BirthdaySection birthdays={birthdays} onSelect={setSelectedBirthdayMember} />
         )}
 
+<div className="space-y-5 min-w-0 empty:hidden">
         <UpcomingSessionsSection
           upcoming={upcoming}
           loading={loading}
           onOpenParticipants={openParticipants}
         />
+</div>
 
+<div className="space-y-5 min-w-0 empty:hidden">
         <UpcomingEvents />
+</div>
 
+<div className="space-y-5 min-w-0 empty:hidden">
         <UpcomingDining />
+</div>
 
         <HandbookModal open={handbookOpen} onClose={() => setHandbookOpen(false)} />
 

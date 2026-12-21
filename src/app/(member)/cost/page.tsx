@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { sessionsApi } from "../../../lib/api";
 import { RefreshCw, Wallet, X, Loader2, Users, TrendingUp, TrendingDown, ChevronDown, CalendarDays, Scale } from "lucide-react";
@@ -38,9 +38,11 @@ function groupByMonth(items: any[]): { month: string; items: any[] }[] {
 function FadeIn({
   children,
   delay = 0,
+  className,
 }: {
   children: React.ReactNode;
   delay?: number;
+  className?: string;
 }) {
   const [visible, setVisible] = useState(false);
   useEffect(() => {
@@ -49,6 +51,7 @@ function FadeIn({
   }, [delay]);
   return (
     <div
+      className={className}
       style={{
         opacity: visible ? 1 : 0,
         transform: visible ? "translateY(0)" : "translateY(18px)",
@@ -700,12 +703,12 @@ function SessionCostDetailModal({
   );
 }
 
-function SessionCostCard({
+const SessionCostCard = memo(function SessionCostCard({
   item,
   onClick,
 }: {
   item: any;
-  onClick: () => void;
+  onClick: (id: string) => void;
 }) {
   const { session, participants, chi_phi } = item;
   const { full } = fmtDate(session.scheduled_at);
@@ -719,8 +722,8 @@ function SessionCostCard({
 
   return (
     <button
-      onClick={onClick}
-      className={`w-full text-left bg-[var(--surface)] rounded-2xl overflow-hidden border-2 ${profitBorder} shadow-lg -translate-y-0.5 active:scale-[0.99] active:translate-y-0 transition-transform`}
+      onClick={() => onClick(session.id)}
+      className={`w-full text-left bg-[var(--surface)] rounded-2xl overflow-hidden border-2 ${profitBorder} shadow-lg active:scale-[0.99] transition-transform`}
     >
       <div className="flex items-center gap-3 px-4 py-3">
         <div className="flex-1 min-w-0">
@@ -821,7 +824,7 @@ function SessionCostCard({
       </div>
     </button>
   );
-}
+});
 
 function SkeletonStats() {
   return (
@@ -839,9 +842,8 @@ function SkeletonStats() {
   );
 }
 
-const INITIAL_VISIBLE = 2;
-const LOAD_STEP = 2;
-const LOAD_DELAY_MS = 350;
+const INITIAL_VISIBLE = 6;
+const LOAD_STEP = 6;
 
 function SessionCardSkeleton() {
   return (
@@ -877,10 +879,7 @@ export default function CostPage() {
 
   // ----- Hiện dần danh sách khi cuộn -----
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [armed, setArmed] = useState(false); // chỉ tự tải thêm sau khi người dùng đã cuộn
   const sentinelRef = useRef<HTMLDivElement>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = async (showRefresh = false) => {
     if (showRefresh) setRefreshing(true);
@@ -901,67 +900,45 @@ export default function CostPage() {
     load();
   }, [month, year]);
 
-  // Đổi tháng/năm -> quay về 2 buổi đầu
+  // Đổi tháng/năm -> quay về 6 buổi đầu
   useEffect(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    setLoadingMore(false);
     setVisibleCount(INITIAL_VISIBLE);
   }, [month, year]);
 
-  useEffect(
-    () => () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    },
-    [],
+  const completedSessions = useMemo(
+    () =>
+      data
+        ? data.sessions.filter((item: any) => item.session.status === "completed")
+        : [],
+    [data],
   );
-
-  const completedSessions = data
-    ? data.sessions.filter((item: any) => item.session.status === "completed")
-    : [];
 
   const total = completedSessions.length;
   const hasMore = visibleCount < total;
-  const remaining = Math.max(0, total - visibleCount);
-  const visibleSessions = completedSessions.slice(0, visibleCount);
 
-  const loadMore = useCallback(() => {
-    if (loadingMore || !hasMore) return;
-    setLoadingMore(true);
-    timerRef.current = setTimeout(() => {
-      setVisibleCount((c) => c + LOAD_STEP);
-      setLoadingMore(false);
-    }, LOAD_DELAY_MS);
-  }, [loadingMore, hasMore]);
+  const visibleSessions = useMemo(
+    () => completedSessions.slice(0, visibleCount),
+    [completedSessions, visibleCount],
+  );
+  const grouped = useMemo(() => groupByMonth(visibleSessions), [visibleSessions]);
 
-  // Đánh dấu người dùng đã bắt đầu cuộn (chuột, cảm ứng, hoặc cuộn trong bất kỳ vùng nào)
-  useEffect(() => {
-    if (armed) return;
-    const arm = () => setArmed(true);
-    window.addEventListener("scroll", arm, { capture: true, passive: true });
-    window.addEventListener("wheel", arm, { passive: true });
-    window.addEventListener("touchmove", arm, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", arm, true);
-      window.removeEventListener("wheel", arm);
-      window.removeEventListener("touchmove", arm);
-    };
-  }, [armed]);
+  const openDetail = useCallback((id: string) => setSelectedSessionId(id), []);
 
-  // Khi cuộn gần tới đáy danh sách thì tải thêm (chạy cho cả cuộn trang lẫn vùng cuộn bên trong layout)
+  // Cuộn gần tới đáy danh sách thì hiện thêm ngay (không delay giả)
   useEffect(() => {
     const el = sentinelRef.current;
-    if (!el || !armed || !hasMore) return;
+    if (!el || !hasMore) return;
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries[0]?.isIntersecting) loadMore();
+        if (entries[0]?.isIntersecting)
+          setVisibleCount((c) => Math.min(c + LOAD_STEP, total));
       },
-      { rootMargin: "0px 0px 240px 0px" },
+      { rootMargin: "0px 0px 600px 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [armed, hasMore, loadMore, visibleCount]);
+  }, [hasMore, total, visibleCount]);
 
-  const grouped = groupByMonth(visibleSessions);
   const s = data?.summary;
 
   const YEAR_OPTIONS = Array.from(
@@ -985,8 +962,8 @@ export default function CostPage() {
         </button>
       </div>
 
-      <div className="flex gap-2">
-        <div className="flex-1">
+      <div className="flex gap-2 md:justify-end">
+        <div className="flex-1 md:flex-none md:w-44">
           <CustomSelect
             value={month ? String(month) : ""}
             onChange={(val) => setMonth(val ? Number(val) : null)}
@@ -1000,7 +977,7 @@ export default function CostPage() {
             ]}
           />
         </div>
-        <div className="flex-1">
+        <div className="flex-1 md:flex-none md:w-44">
           <CustomSelect
             value={String(year)}
             onChange={(val) => setYear(Number(val))}
@@ -1020,10 +997,11 @@ export default function CostPage() {
         </div>
       ) : (
         <>
-          <FadeIn delay={0}>
-            <div className="rounded-2xl p-4 text-white bg-gradient-to-br from-violet-600 to-blue-600 dark:from-violet-900 dark:via-indigo-900 dark:to-blue-950 dark:border dark:border-white/10">
+          <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(180px,1fr)] lg:items-stretch">
+          <FadeIn delay={0} className="order-1 lg:order-1">
+            <div className="h-full rounded-2xl p-4 text-white bg-gradient-to-br from-violet-600 to-blue-600 dark:from-violet-900 dark:via-indigo-900 dark:to-blue-950 dark:border dark:border-white/10">
               <p className="text-white/75 text-xs mb-3">Tổng quan chi phí thực tế</p>
-              <div className="grid grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div className="bg-white/15 dark:bg-white/10 rounded-xl p-3 text-center">
                   <p className="text-xl font-black">{fmt(s.total_actual_cost)}</p>
                   <p className="text-white/75 text-[10px] mt-0.5">Sân + cầu</p>
@@ -1053,8 +1031,8 @@ export default function CostPage() {
             </div>
           </FadeIn>
 
-          <FadeIn delay={80}>
-            <div className="grid grid-cols-3 gap-3">
+          <FadeIn delay={80} className="order-2 lg:order-2">
+            <div className="grid grid-cols-3 gap-3 lg:h-full lg:grid-cols-1 lg:grid-rows-3">
               <div className="bg-[var(--surface)] rounded-2xl p-3 text-center shadow-sm">
                 <p className="text-2xl font-black text-[var(--text)]">
                   {s.total_sessions}
@@ -1076,32 +1054,24 @@ export default function CostPage() {
             </div>
           </FadeIn>
 
-          {grouped.map(({ month: monthLabel, items }, groupIdx) => (
-            <div key={monthLabel} className="space-y-3">
-              <FadeIn delay={groupIdx === 0 ? 220 : 0}>
-                <div className="flex items-center gap-2 px-1">
-                  <span className="text-xs font-bold text-[var(--text-muted)] bg-[var(--surface-muted)] px-2.5 py-1 rounded-full">
-                    {monthLabel}
-                  </span>
-                  <div className="flex-1 h-px bg-[var(--surface-muted)]" />
+          </div>
+
+          {grouped.map(({ month: monthLabel, items }) => (
+            <div key={monthLabel} className="space-y-3 md:grid md:grid-cols-2 xl:grid-cols-3 md:gap-4 md:space-y-0 md:items-start [&>*:first-child]:col-span-full">
+              <div className="flex items-center gap-2 px-1">
+                <span className="text-xs font-bold text-[var(--text-muted)] bg-[var(--surface-muted)] px-2.5 py-1 rounded-full">
+                  {monthLabel}
+                </span>
+                <div className="flex-1 h-px bg-[var(--surface-muted)]" />
+              </div>
+              {items.map((item: any) => (
+                <div
+                  key={item.session.id}
+                  style={{ contentVisibility: "auto", containIntrinsicSize: "auto 320px" }}
+                >
+                  <SessionCostCard item={item} onClick={openDetail} />
                 </div>
-              </FadeIn>
-              {items.map((item: any) => {
-                const absIdx = visibleSessions.indexOf(item);
-                // 2 buổi đầu hiện sau phần tổng quan; các đợt tải thêm hiện lần lượt trong cùng đợt
-                const delay =
-                  absIdx < INITIAL_VISIBLE
-                    ? 260 + absIdx * 80
-                    : ((absIdx - INITIAL_VISIBLE) % LOAD_STEP) * 90;
-                return (
-                  <FadeIn key={item.session.id} delay={delay}>
-                    <SessionCostCard
-                      item={item}
-                      onClick={() => setSelectedSessionId(item.session.id)}
-                    />
-                  </FadeIn>
-                );
-              })}
+              ))}
             </div>
           ))}
 
@@ -1115,18 +1085,7 @@ export default function CostPage() {
 
           {hasMore && (
             <div ref={sentinelRef} className="pb-2">
-              {loadingMore ? (
-                <SessionCardSkeleton />
-              ) : (
-                <button
-                  type="button"
-                  onClick={loadMore}
-                  className="mx-auto flex h-10 items-center gap-2 rounded-full bg-[var(--surface-muted)] px-4 text-sm font-medium text-[var(--text-muted)] transition-colors hover:bg-[var(--border-strong)] active:scale-[0.97]"
-                >
-                  <ChevronDown className="h-4 w-4" />
-                  Xem thêm {remaining} buổi
-                </button>
-              )}
+              <SessionCardSkeleton />
             </div>
           )}
 

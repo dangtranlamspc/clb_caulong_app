@@ -30,7 +30,7 @@ export default function ChangePasswordPage() {
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 md:max-w-2xl md:mx-auto">
       <div className="flex items-center gap-3">
         <Link href="/profile" className="p-2 -ml-2 text-[var(--text-muted)] hover:text-[var(--text)] rounded-xl hover:bg-[var(--surface-hover)]">
           <ArrowLeft className="w-5 h-5" />

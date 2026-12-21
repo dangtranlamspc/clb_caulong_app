@@ -203,8 +203,8 @@ export default function SettingsPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-        <div className="card flex flex-col items-center gap-3 py-6">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4 md:grid md:grid-cols-2 md:gap-5 md:space-y-0 md:items-start">
+        <div className="card flex flex-col items-center gap-3 py-6 md:col-span-2">
           <div className="relative">
             <div className="w-24 h-24 rounded-full overflow-hidden bg-[var(--surface-muted)] border-2 border-[var(--border)] flex items-center justify-center">
               {displayedAvatar ? (
@@ -354,7 +354,7 @@ export default function SettingsPage() {
         <button
           type="submit"
           disabled={loading || !canSubmit}
-          className="btn-primary flex items-center justify-center gap-2"
+          className="btn-primary flex items-center justify-center gap-2 md:col-span-2"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Lưu thay đổi

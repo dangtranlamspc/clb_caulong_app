@@ -54,8 +54,8 @@ export default function MyDrinksPage() {
     const totalValue = inventory.reduce((s, i) => s + i.quantity * (i.drinks?.price ?? 0), 0);
 
     return (
-        <div className="mx-auto max-w-md space-y-5 p-4 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
-            <div className="space-y-3">
+        <div className="mx-auto w-full max-w-screen-2xl space-y-5 p-4 md:px-6 lg:px-8 pt-[calc(env(safe-area-inset-top)+2.5rem)]">
+            <div className="space-y-3 md:flex md:items-center md:justify-between md:gap-4 md:space-y-0">
                 <div className="flex items-center gap-2">
                     <Link href="/home" className="rounded-lg p-2 hover:bg-[var(--surface-hover)] flex-shrink-0">
                         <ArrowLeft className="h-5 w-5" />
@@ -66,7 +66,7 @@ export default function MyDrinksPage() {
                     </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-3 gap-2 md:w-[420px]">
                     <Link
                         href="/drinks/history"
                         className="flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2.5 text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
@@ -89,7 +89,7 @@ export default function MyDrinksPage() {
             </div>
 
             {!loading && inventory.length > 0 && (
-                <div className="grid grid-cols-2 gap-2.5">
+                <div className="grid grid-cols-2 gap-2.5 md:max-w-lg">
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-3.5">
                         <p className="text-xs text-[var(--text-faint)]">Tổng số lượng</p>
                         <p className="mt-0.5 text-lg font-black text-[var(--text)]">{totalQuantity}</p>
@@ -120,7 +120,7 @@ export default function MyDrinksPage() {
             )}
 
             {!loading && inventory.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-3 md:grid md:grid-cols-2 md:gap-4 md:space-y-0 md:items-start xl:grid-cols-3">
                     {inventory.map((item) => (
                         <div
                             key={item.drink_id}

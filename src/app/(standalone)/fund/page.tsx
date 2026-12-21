@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
     Eye, EyeOff, Wallet, ArrowUp, ArrowDown, Receipt,
     AlertTriangle, Users, Gift, ShoppingCart, PartyPopper, MoreHorizontal,
@@ -11,6 +12,7 @@ import {
     Plus,
     Calendar,
     ChevronLeft,
+    ArrowLeft,
 } from "lucide-react";
 import { fundApi } from "@/lib/api";
 import { supabase } from "@/lib/supabase";
@@ -39,12 +41,12 @@ const CATEGORY_ICONS: Record<string, any> = {
 };
 
 const CATEGORY_COLORS: Record<string, { bg: string; ic: string }> = {
-    phat: { bg: "bg-[var(--warning-soft)]", ic: "text-[var(--warning)]" },
-    dong_gop: { bg: "bg-[var(--success-soft)]", ic: "text-[var(--success)]" },
-    tai_tro: { bg: "bg-[var(--primary-soft)]", ic: "text-[var(--primary)]" },
-    mua_sam: { bg: "bg-[var(--purple-soft)]", ic: "text-[var(--purple)]" },
-    tiec_team: { bg: "bg-[var(--warning-soft)]", ic: "text-[var(--warning)]" },
-    chi_khac: { bg: "bg-[var(--surface-muted)]", ic: "text-[var(--text-muted)]" },
+    phat: { bg: "bg-amber-700", ic: "text-white" },
+    dong_gop: { bg: "bg-emerald-700", ic: "text-white" },
+    tai_tro: { bg: "bg-blue-600", ic: "text-white" },
+    mua_sam: { bg: "bg-purple-600", ic: "text-white" },
+    tiec_team: { bg: "bg-orange-600", ic: "text-white" },
+    chi_khac: { bg: "bg-slate-600", ic: "text-white" },
 };
 
 type FundTxCategory = "phat" | "dong_gop" | "tai_tro" | "mua_sam" | "tiec_team" | "chi_khac";
@@ -146,8 +148,8 @@ function RequestWithdrawModal({
 
                 <div className="px-5 pt-6 pb-6">
                     <div className="flex items-center gap-2 mb-4">
-                        <div className="w-9 h-9 rounded-xl bg-[var(--danger-soft)] flex items-center justify-center">
-                            <ArrowDown className="w-4.5 h-4.5 text-[var(--danger)]" />
+                        <div className="w-9 h-9 rounded-xl bg-red-600 flex items-center justify-center">
+                            <ArrowDown className="w-4.5 h-4.5 text-white" />
                         </div>
                         <div>
                             <p className="text-base font-bold text-[var(--text)]">Yêu cầu rút quỹ</p>
@@ -320,8 +322,8 @@ function ContributeModal({
 
                 <div className="px-5 pt-6 pb-6">
                     <div className="flex items-center gap-2 mb-4">
-                        <div className="w-9 h-9 rounded-xl bg-[var(--primary-soft)] flex items-center justify-center">
-                            <Wallet className="w-4.5 h-4.5 text-[var(--primary)]" />
+                        <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+                            <Wallet className="w-4.5 h-4.5 text-white" />
                         </div>
                         <div>
                             <p className="text-base font-bold text-[var(--text)]">Góp quỹ</p>
@@ -507,8 +509,8 @@ function ContributionMethodModal({
                                         onClick={() => setMethod("wallet")}
                                         className="w-full flex items-center gap-4 p-4 rounded-2xl border-2 border-[var(--border)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors text-left"
                                     >
-                                        <div className="w-11 h-11 rounded-full bg-[var(--primary-soft)] flex items-center justify-center flex-shrink-0">
-                                            <Wallet className="w-5 h-5 text-[var(--primary)]" />
+                                        <div className="w-11 h-11 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
+                                            <Wallet className="w-5 h-5 text-white" />
                                         </div>
                                         <div>
                                             <p className="text-sm font-semibold text-[var(--text)]">Ví BNB</p>
@@ -690,8 +692,8 @@ function MonthYearFilterModal({
 
                 <div className="px-5 pt-6 pb-6">
                     <div className="flex items-center gap-2 mb-4">
-                        <div className="w-9 h-9 rounded-xl bg-[var(--primary-soft)] flex items-center justify-center">
-                            <Calendar className="w-4.5 h-4.5 text-[var(--primary)]" />
+                        <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
+                            <Calendar className="w-4.5 h-4.5 text-white" />
                         </div>
                         <div>
                             <p className="text-base font-bold text-[var(--text)]">Chọn tháng xem quỹ</p>
@@ -750,6 +752,7 @@ function MonthYearFilterModal({
 
 
 export default function FundPage() {
+    const router = useRouter();
     const [showBalance, setShowBalance] = useState(true);
     const [summary, setSummary] = useState<any>(null);
     const [txs, setTxs] = useState<any[]>([]);
@@ -819,9 +822,19 @@ export default function FundPage() {
         .slice(0, 5);
 
     return (
-        <div className="max-w-md mx-auto space-y-5 pb-8 px-3">
+        <div className="max-w-md mx-auto space-y-5 pb-8 md:max-w-none pt-[env(safe-area-inset-top)]">
             <div className="flex items-center justify-between px-1 pt-2 gap-2">
-                <h1 className="text-base font-bold text-[var(--text)] flex-shrink-0">Quỹ chung</h1>
+                <div className="flex flex-shrink-0 items-center gap-3">
+                    {/* Luôn về trang chủ: trang thu/chi quay lại đây bằng link nên lùi lịch sử sẽ bị lặp */}
+                    <button
+                        onClick={() => router.push("/home")}
+                        aria-label="Quay lại"
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] shadow-sm active:scale-95 transition-transform"
+                    >
+                        <ArrowLeft className="h-4 w-4 text-[var(--text-muted)]" />
+                    </button>
+                    <h1 className="text-base font-bold text-[var(--text)]">Quỹ chung</h1>
+                </div>
                 <div className="flex items-center gap-2 flex-wrap justify-end">
                     <button
                         onClick={() => setShowMonthPicker(true)}
@@ -847,64 +860,68 @@ export default function FundPage() {
                 </div>
             </div>
 
-            <div className="bg-gradient-to-br from-blue-50 to-white border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] rounded-3xl p-5 flex items-center justify-between gap-4 relative overflow-hidden">
-                <Sparkles className="w-4 h-4 text-blue-300 absolute top-4 right-24" />
-                <div>
-                    <div className="flex items-center gap-1.5 text-xs text-[var(--text-faint)] mb-1">
-                        Số dư hiện tại
-                        <button onClick={() => setShowBalance((v) => !v)} className="text-[var(--text-faint)] hover:text-[var(--text-muted)]">
-                            {showBalance ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                        </button>
-                    </div>
-                    {loading ? (
-                        <div className="h-8 w-36 bg-[var(--primary-soft)] rounded-lg animate-pulse" />
-                    ) : (
-                        <p className="text-2xl font-black text-[var(--primary)]">
-                            {showBalance ? fmt(summary?.balance ?? 0) : "••••••••"}
+            {/* Trái: số dư, phải: thu / chi / giao dịch */}
+            <div className="space-y-5 md:grid md:grid-cols-2 md:gap-5 md:space-y-0">
+                <div className="bg-gradient-to-br from-blue-700 via-blue-600 to-teal-600 text-white shadow-lg rounded-3xl p-5 flex items-center justify-between gap-4 relative overflow-hidden">
+                    <Sparkles className="w-4 h-4 text-white/50 absolute top-4 right-24" />
+                    <div>
+                        <div className="flex items-center gap-1.5 text-xs text-white/80 mb-1">
+                            Số dư hiện tại
+                            <button onClick={() => setShowBalance((v) => !v)} className="text-white/80 hover:text-white">
+                                {showBalance ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                            </button>
+                        </div>
+                        {loading ? (
+                            <div className="h-8 w-36 bg-white/20 rounded-lg animate-pulse" />
+                        ) : (
+                            <p className="text-2xl font-black text-white lg:text-4xl">
+                                {showBalance ? fmt(summary?.balance ?? 0) : "••••••••"}
+                            </p>
+                        )}
+                        <p className="text-[11px] text-white/70 mt-1">
+                            {summary?.updated_at
+                                ? `Cập nhật lần cuối: ${new Date(summary.updated_at).toLocaleString("vi-VN")}`
+                                : ""}
                         </p>
-                    )}
-                    <p className="text-[11px] text-[var(--text-faint)] mt-1">
-                        {summary?.updated_at
-                            ? `Cập nhật lần cuối: ${new Date(summary.updated_at).toLocaleString("vi-VN")}`
-                            : ""}
-                    </p>
+                    </div>
+                    <div className="relative w-16 h-16 rounded-2xl bg-blue-900 flex items-center justify-center flex-shrink-0">
+                        <Wallet className="w-8 h-8 text-white" />
+                        <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-amber-600 border-2 border-white flex items-center justify-center">
+                            <Coins className="w-3.5 h-3.5 text-white" />
+                        </div>
+                    </div>
                 </div>
-                <div className="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center flex-shrink-0 shadow-lg shadow-blue-200">
-                    <Wallet className="w-8 h-8 text-white" />
-                    <div className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-amber-400 border-2 border-white flex items-center justify-center">
-                        <Coins className="w-3.5 h-3.5 text-[var(--warning)]" />
+
+                <div className="grid grid-cols-3 gap-2.5 md:gap-3">
+                    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3 space-y-1 shadow-sm md:flex md:flex-col md:justify-center lg:p-4">
+                        <div className="w-8 h-8 rounded-full bg-emerald-700 flex items-center justify-center">
+                            <ArrowUp className="w-4 h-4 text-white" />
+                        </div>
+                        <p className="text-[10px] text-[var(--text-faint)] md:text-xs">Thu T{filterMonth}/{filterYear}</p>
+                        <p className="text-sm font-bold md:text-base lg:text-xl text-[var(--success)]">
+                            +{fmt(summary?.month_overview?.total_thu ?? 0)}
+                        </p>
+                    </div>
+                    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3 space-y-1 shadow-sm md:flex md:flex-col md:justify-center lg:p-4">
+                        <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center">
+                            <ArrowDown className="w-4 h-4 text-white" />
+                        </div>
+                        <p className="text-[10px] text-[var(--text-faint)] md:text-xs">Chi T{filterMonth}/{filterYear}</p>
+                        <p className="text-sm font-bold md:text-base lg:text-xl text-[var(--danger)]">
+                            -{fmt(summary?.month_overview?.total_chi ?? 0)}
+                        </p>
+                    </div>
+                    <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3 space-y-1 shadow-sm md:flex md:flex-col md:justify-center lg:p-4">
+                        <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center">
+                            <Receipt className="w-4 h-4 text-white" />
+                        </div>
+                        <p className="text-[10px] text-[var(--text-faint)] md:text-xs">Giao dịch</p>
+                        <p className="text-sm font-bold md:text-base lg:text-xl text-[var(--text)]">{txs.length}</p>
                     </div>
                 </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
-                <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3 space-y-1 shadow-sm">
-                    <div className="w-6 h-6 rounded-full bg-[var(--success-soft)] flex items-center justify-center">
-                        <ArrowUp className="w-3.5 h-3.5 text-[var(--success)]" />
-                    </div>
-                    <p className="text-[10px] text-[var(--text-faint)]">Thu T{filterMonth}/{filterYear}</p>
-                    <p className="text-sm font-bold text-[var(--success)]">
-                        +{fmt(summary?.month_overview?.total_thu ?? 0)}
-                    </p>
-                </div>
-                <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3 space-y-1 shadow-sm">
-                    <div className="w-6 h-6 rounded-full bg-[var(--danger-soft)] flex items-center justify-center">
-                        <ArrowDown className="w-3.5 h-3.5 text-[var(--danger)]" />
-                    </div>
-                    <p className="text-[10px] text-[var(--text-faint)]">Chi T{filterMonth}/{filterYear}</p>
-                    <p className="text-sm font-bold text-[var(--danger)]">
-                        -{fmt(summary?.month_overview?.total_chi ?? 0)}
-                    </p>
-                </div>
-                <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3 space-y-1 shadow-sm">
-                    <div className="w-6 h-6 rounded-full bg-[var(--primary-soft)] flex items-center justify-center">
-                        <Receipt className="w-3.5 h-3.5 text-[var(--primary)]" />
-                    </div>
-                    <p className="text-[10px] text-[var(--text-faint)]">Giao dịch</p>
-                    <p className="text-sm font-bold text-[var(--text)]">{txs.length}</p>
-                </div>
-            </div>
-
+<div className="space-y-5 md:grid md:grid-cols-3 md:gap-5 md:space-y-0 md:items-start">
             <section>
                 <div className="flex items-center justify-between mb-2 px-0.5">
                     <h3 className="text-sm font-bold text-[var(--text)]">Nguồn thu</h3>
@@ -1022,6 +1039,7 @@ export default function FundPage() {
                 </div>
             </section>
 
+</div>
             {showContribute && (
                 <ContributeModal
                     onClose={() => setShowContribute(false)}
