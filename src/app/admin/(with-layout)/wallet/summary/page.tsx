@@ -2535,7 +2535,7 @@ function TopupTotalsModal({ onClose }: { onClose: () => void }) {
 
   const handleClose = () => {
     setVisible(false);
-    setTimeout(onClose, 200);
+    setTimeout(onClose, isMobile ? 320 : 200);
   };
 
   useEffect(() => {
@@ -2571,34 +2571,44 @@ function TopupTotalsModal({ onClose }: { onClose: () => void }) {
   return (
     <>
       <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+        className={`fixed inset-0 z-[9999] flex justify-center ${isMobile ? "items-end" : "items-center p-4"}`}
         style={{
           background: visible ? "var(--overlay)" : "rgba(0,0,0,0)",
-          backdropFilter: visible ? "blur(2px)" : "none",
-          transition: "background .2s ease, backdrop-filter .2s ease",
+          backdropFilter: !isMobile && visible ? "blur(2px)" : "none",
+          transition: isMobile ? "background 320ms ease-out" : "background .2s ease, backdrop-filter .2s ease",
         }}
         onClick={handleClose}
       >
         <div
-          className="w-full max-w-lg bg-[var(--surface)] rounded-2xl shadow-xl h-[80vh] sm:h-[85vh] overflow-hidden relative flex flex-col"
+          className={`w-full bg-[var(--surface)] shadow-xl overflow-hidden relative flex flex-col ${isMobile ? "rounded-t-2xl" : "max-w-lg rounded-2xl h-[85vh]"}`}
           style={
-            isMobile && detailMember
+            isMobile
               ? {
-                // Mobile: modal lùi ra sau (thu nhỏ) khi mở chi tiết, kiểu iOS
-                transform: "scale(0.93)",
-                transformOrigin: "top center",
-                filter: "brightness(0.85)",
+                height: "85dvh",
+                maxHeight: "85dvh",
+                transform: detailMember
+                  ? "scale(0.95) translateY(0)"
+                  : visible
+                    ? "translateY(0)"
+                    : "translateY(100%)",
+                transformOrigin: "bottom center",
+                filter: detailMember ? "brightness(0.85)" : "none",
                 transition: "transform 380ms cubic-bezier(0.32,0.72,0,1), filter 380ms ease",
+                willChange: "transform",
               }
               : {
                 transform: visible ? "scale(1) translateY(0)" : "scale(0.95) translateY(12px)",
                 opacity: visible ? 1 : 0,
-                filter: "none",
-                transition: "transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease, filter 380ms ease",
+                transition: "transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease",
               }
           }
           onClick={(e) => e.stopPropagation()}
         >
+          {isMobile && (
+            <div className="flex justify-center pt-2 pb-1 flex-shrink-0">
+              <span className="w-10 h-1 rounded-full bg-[var(--border-strong)]" />
+            </div>
+          )}
           <button
             onClick={handleClose}
             className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-[var(--surface-muted)] hover:bg-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)] shadow-sm"
@@ -2606,7 +2616,7 @@ function TopupTotalsModal({ onClose }: { onClose: () => void }) {
             <X className="w-4 h-4" />
           </button>
 
-          <div className="flex-shrink-0 px-5 pt-5 pb-3 border-b border-[var(--border)]">
+          <div className="flex-shrink-0 px-5 pt-3 sm:pt-5 pb-3 border-b border-[var(--border)]">
             <h2 className="text-lg font-bold text-[var(--text)] pr-8">Tổng nạp</h2>
             <p className="text-xs text-[var(--text-faint)] mt-0.5">
               Tổng tiền đã nạp của từng thành viên từ trước đến nay
@@ -2743,6 +2753,9 @@ function TopupRequestsModal({
   const [showReject, setShowReject] = useState<string | null>(null);
   const [rejectReason, setRejectReason] = useState<Record<string, string>>({});
   const [viewingBillUrl, setViewingBillUrl] = useState<string | null>(null);
+  const [isMobile] = useState(
+    () => typeof window !== "undefined" && !window.matchMedia("(min-width: 640px)").matches,
+  );
 
   useEffect(() => {
     requestAnimationFrame(() => requestAnimationFrame(() => setVisible(true)));
@@ -2750,7 +2763,7 @@ function TopupRequestsModal({
 
   const handleClose = () => {
     setVisible(false);
-    setTimeout(onClose, 200);
+    setTimeout(onClose, isMobile ? 320 : 200);
   };
 
   const fetchRequests = useCallback(async (status: "pending" | "resolved") => {
@@ -2812,23 +2825,38 @@ function TopupRequestsModal({
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      className={`fixed inset-0 z-[9999] flex justify-center ${isMobile ? "items-end" : "items-center p-4"}`}
       style={{
         background: visible ? "var(--overlay)" : "rgba(0,0,0,0)",
-        backdropFilter: visible ? "blur(2px)" : "none",
-        transition: "background .2s ease, backdrop-filter .2s ease",
+        backdropFilter: !isMobile && visible ? "blur(2px)" : "none",
+        transition: isMobile ? "background 320ms ease-out" : "background .2s ease, backdrop-filter .2s ease",
       }}
       onClick={handleClose}
     >
       <div
-        className="w-full max-w-lg bg-[var(--surface)] rounded-2xl shadow-xl h-[80vh] sm:h-[85vh] overflow-hidden relative flex flex-col"
-        style={{
-          transform: visible ? "scale(1) translateY(0)" : "scale(0.95) translateY(12px)",
-          opacity: visible ? 1 : 0,
-          transition: "transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease",
-        }}
+        className={`w-full bg-[var(--surface)] shadow-xl overflow-hidden relative flex flex-col ${isMobile ? "rounded-t-2xl" : "max-w-lg rounded-2xl h-[85vh]"}`}
+        style={
+          isMobile
+            ? {
+              height: "85dvh",
+              maxHeight: "85dvh",
+              transform: visible ? "translateY(0)" : "translateY(100%)",
+              transition: "transform 380ms cubic-bezier(0.32,0.72,0,1)",
+              willChange: "transform",
+            }
+            : {
+              transform: visible ? "scale(1) translateY(0)" : "scale(0.95) translateY(12px)",
+              opacity: visible ? 1 : 0,
+              transition: "transform .22s cubic-bezier(.34,1.56,.64,1), opacity .18s ease",
+            }
+        }
         onClick={(e) => e.stopPropagation()}
       >
+        {isMobile && (
+          <div className="flex justify-center pt-2 pb-1 flex-shrink-0">
+            <span className="w-10 h-1 rounded-full bg-[var(--border-strong)]" />
+          </div>
+        )}
         <button
           onClick={handleClose}
           className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-[var(--surface-muted)] hover:bg-[var(--border-strong)] flex items-center justify-center text-[var(--text-muted)] shadow-sm"
@@ -2836,7 +2864,7 @@ function TopupRequestsModal({
           <X className="w-4 h-4" />
         </button>
 
-        <div className="flex-shrink-0 px-5 pt-5 pb-3 border-b border-[var(--border)]">
+        <div className="flex-shrink-0 px-5 pt-3 sm:pt-5 pb-3 border-b border-[var(--border)]">
           <h2 className="text-lg font-bold text-[var(--text)] pr-8">Yêu cầu nạp tiền</h2>
           <div className="flex gap-1 bg-[var(--surface-muted)] rounded-lg p-1 w-fit mt-3">
             {(

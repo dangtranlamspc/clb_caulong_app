@@ -183,7 +183,7 @@ export default function MatchesPage() {
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-[10px] text-[var(--text-faint)] bg-[var(--surface-muted)] px-2 py-0.5 rounded-full border border-[var(--border)]">
-                                                {m.match_type === 'doubles' ? '👥 Đôi' : '👤 Đơn'} · BO{m.best_of}
+                                                {m.match_type === 'doubles' ? '👥 Đôi' : '👤 Đơn'}{m.best_of != null ? ` · BO${m.best_of}` : ''}
                                             </span>
                                             {iWon && <span className="text-[10px] font-bold text-[var(--success)] bg-[var(--success-soft)] border border-[color-mix(in_srgb,var(--success)_30%,transparent)] px-2 py-0.5 rounded-full">🏆 Thắng</span>}
                                             {iLost && <span className="text-[10px] font-bold text-[var(--danger)] bg-[var(--danger-soft)] border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] px-2 py-0.5 rounded-full">Thua</span>}
@@ -206,11 +206,11 @@ export default function MatchesPage() {
                                             {m.status === 'approved' || m.status === 'pending_approval' ? (
                                                 <div className="flex items-center gap-1.5">
                                                     <span className={`text-xl font-black ${isTeamA ? m.winner_team === 'A' ? 'text-[var(--success)]' : 'text-[var(--text-faint)]' : m.winner_team === 'B' ? 'text-[var(--success)]' : 'text-[var(--text-faint)]'}`}>
-                                                        {isTeamA ? m.team_a_sets_won : m.team_b_sets_won}
+                                                        {isTeamA ? (m.score_a ?? m.team_a_sets_won ?? 0) : (m.score_b ?? m.team_b_sets_won ?? 0)}
                                                     </span>
                                                     <span className="text-[var(--text-faint)]">–</span>
                                                     <span className={`text-xl font-black ${isTeamA ? m.winner_team === 'B' ? 'text-[var(--success)]' : 'text-[var(--text-faint)]' : m.winner_team === 'A' ? 'text-[var(--success)]' : 'text-[var(--text-faint)]'}`}>
-                                                        {isTeamA ? m.team_b_sets_won : m.team_a_sets_won}
+                                                        {isTeamA ? (m.score_b ?? m.team_b_sets_won ?? 0) : (m.score_a ?? m.team_a_sets_won ?? 0)}
                                                     </span>
                                                 </div>
                                             ) : (
@@ -230,7 +230,7 @@ export default function MatchesPage() {
                                         </div>
                                     </div>
 
-                                    {m.sets?.length > 0 && (
+                                    {m.sets?.length > 1 && (
                                         <div className="flex gap-1.5 mt-3 flex-wrap">
                                             {[...m.sets].sort((a: any, b: any) => a.set_number - b.set_number).map((s: any) => {
                                                 const myScore = isTeamA ? s.score_a : s.score_b;
