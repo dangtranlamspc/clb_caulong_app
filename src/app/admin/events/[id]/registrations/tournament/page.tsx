@@ -1113,7 +1113,6 @@ export default function TournamentRegistrationsPage() {
   const [openStandingsOnEnter, setOpenStandingsOnEnter] = useState(false);
 
   const [confirmingSchedule, setConfirmingSchedule] = useState(false);
-  const [confirmScheduleWarning, setConfirmScheduleWarning] = useState<{ unscheduled: number; total: number } | null>(null);
 
   const tournamentStarted = Boolean(activity?.started_at);
   const tournamentEnded = Boolean(activity?.ended_at);
@@ -1139,16 +1138,12 @@ export default function TournamentRegistrationsPage() {
     setRestoringStep(false);
   }, [activity]);
 
-  const handleConfirmSchedule = async (force: boolean) => {
+  const handleConfirmSchedule = async () => {
     if (!id) return;
     setConfirmingSchedule(true);
     try {
-      const { data } = await eventsAdminApi.confirmTournamentSchedule(id, force);
-      if (data.needs_confirmation) {
-        setConfirmScheduleWarning({ unscheduled: data.unscheduled_count, total: data.total_count });
-        return;
-      }
-      setConfirmScheduleWarning(null);
+      // Không bắt buộc đặt giờ cho các lượt
+      const { data } = await eventsAdminApi.confirmTournamentSchedule(id, true);
       toast.success(data.message ?? "Đã xác nhận lịch thi đấu");
       await load(true);
     } catch (err: any) {
@@ -2653,7 +2648,7 @@ export default function TournamentRegistrationsPage() {
           tournamentStarted={tournamentStarted}
           ended={tournamentEnded}
           confirming={confirmingSchedule}
-          onConfirmSchedule={() => handleConfirmSchedule(false)}
+          onConfirmSchedule={handleConfirmSchedule}
           onEnded={handleTournamentEnded}
           autoOpenStandings={initialShowStandings || (openStandingsOnEnter && tournamentEnded)}
           onOpenPlayoff={() => pushWizardStep("playoff")}
@@ -2675,16 +2670,6 @@ export default function TournamentRegistrationsPage() {
         document.body,
       )}
 
-      {confirmScheduleWarning && createPortal(
-        <ConfirmScheduleWarningModal
-          unscheduledCount={confirmScheduleWarning.unscheduled}
-          totalCount={confirmScheduleWarning.total}
-          confirming={confirmingSchedule}
-          onCancel={() => setConfirmScheduleWarning(null)}
-          onStillSave={() => handleConfirmSchedule(true)}
-        />,
-        document.body
-      )}
     </div>
   );
 }
@@ -3346,69 +3331,6 @@ function ConfirmDeleteRegistrationModal({
     document.body,
   );
 }
-
-function ConfirmScheduleWarningModal({
-  unscheduledCount,
-  totalCount,
-  confirming,
-  onCancel,
-  onStillSave,
-}: {
-  unscheduledCount: number;
-  totalCount: number;
-  confirming: boolean;
-  onCancel: () => void;
-  onStillSave: () => void;
-}) {
-  const { visible, handleClose } = useModalTransition(onCancel);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
-
-  return (
-    <div
-      className={`fixed inset-0 z-[230] flex items-center justify-center p-4 bg-black/40 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"}`}
-      onMouseDown={(e) => e.target === e.currentTarget && handleClose()}
-    >
-      <div
-        className={`bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-sm transition-all duration-200 ease-out ${visible ? "opacity-100 scale-100 translate-y-0" : "opacity-0 scale-95 translate-y-2"}`}
-      >
-        <div className="flex flex-col items-center text-center px-5 pt-6 pb-5">
-          <div className="w-12 h-12 rounded-full bg-[var(--warning-soft)] flex items-center justify-center mb-3">
-            <AlertTriangle className="w-5 h-5 text-[var(--warning)]" />
-          </div>
-          <p className="text-sm font-bold text-[var(--text)]">Còn lượt chưa đặt giờ</p>
-          <p className="text-xs text-[var(--text-faint)] mt-1.5 leading-relaxed">
-            Có <span className="font-semibold text-[var(--warning)]">{unscheduledCount}/{totalCount}</span> trận
-            đấu chưa được đặt giờ thi đấu. Bạn vẫn có thể đặt giờ cho các trận này sau khi giải đấu đã bắt đầu.
-          </p>
-        </div>
-        <div className="flex border-t border-[var(--border)]">
-          <button
-            onClick={handleClose}
-            disabled={confirming}
-            className="flex-1 py-3 text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)] transition-colors border-r border-[var(--border)] disabled:opacity-50"
-          >
-            Đặt tiếp
-          </button>
-          <button
-            onClick={onStillSave}
-            disabled={confirming}
-            className="flex-1 py-3 text-sm font-semibold text-[var(--primary)] hover:bg-[var(--primary-soft)] transition-colors disabled:opacity-50"
-          >
-            {confirming ? "Đang lưu..." : "Vẫn bắt đầu"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 
 function ConfirmDrawTeamsModal({
   unpaidMembers,
@@ -4395,8 +4317,6 @@ function ScheduleScreen({
     | null
   >(null);
 
-  const [showForceScheduleModal, setShowForceScheduleModal] = useState(false);
-  const [forceSaving, setForceSaving] = useState(false);
 
   const [roundDetail, setRoundDetail] = useState<any | null>(null);
 
@@ -4534,11 +4454,6 @@ function ScheduleScreen({
     load();
   }, [activityId]);
 
-  const hasAnySchedule = useMemo(
-    () => mainRounds.some((r) => (r.matches ?? []).some((m: any) => m.scheduled_at)),
-    [mainRounds],
-  );
-
   const hasAnyCompletedMatch = useMemo(
     () => mainRounds.some((r) => (r.matches ?? []).some((m: any) => m.status === "completed")),
     [mainRounds],
@@ -4595,30 +4510,6 @@ function ScheduleScreen({
     } catch (err: any) {
       toast.error(err?.response?.data?.message ?? "Cập nhật thất bại");
     }
-  };
-
-  const handleForceInitialSchedule = async (value: string) => {
-    const targetRound = rounds[0]?.round_number ?? 1;
-    setForceSaving(true);
-    try {
-      await eventsAdminApi.setRoundSchedule(activityId, targetRound, value);
-      toast.success(`Đã đặt giờ cho lượt ${targetRound}`);
-      await load(true);
-      setShowForceScheduleModal(false);
-      onConfirmSchedule();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? "Đặt giờ thất bại");
-    } finally {
-      setForceSaving(false);
-    }
-  };
-
-  const handleConfirmClick = () => {
-    if (!hasAnySchedule) {
-      setShowForceScheduleModal(true);
-      return;
-    }
-    onConfirmSchedule();
   };
 
   const playoffPairSignature = (rs: any[]) => {
@@ -4728,19 +4619,15 @@ function ScheduleScreen({
     <span className="flex items-center gap-1.5 text-xs font-semibold px-3 py-2.5 rounded-xl bg-[var(--success-soft)] text-[var(--success)] border border-[color-mix(in_srgb,var(--success)_30%,transparent)] whitespace-nowrap">
       <Trophy className="w-3.5 h-3.5" /> Đã bắt đầu thi đấu
     </span>
-  ) : hasAnySchedule ? (
+  ) : (
     <button
       onClick={onConfirmSchedule}
-      disabled={confirming}
+      disabled={confirming || loading || mainRounds.length === 0}
       className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white text-sm font-semibold shadow-sm shadow-emerald-200 disabled:opacity-50 transition-colors whitespace-nowrap"
     >
       {confirming ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
       Xác nhận lịch thi đấu
     </button>
-  ) : (
-    <span className="text-xs text-[var(--text-faint)] italic whitespace-nowrap px-1">
-      Đặt giờ ít nhất 1 lượt để xác nhận lịch
-    </span>
   );
 
 
@@ -4956,7 +4843,7 @@ function ScheduleScreen({
       </div>
 
       <div className={`flex-1 overflow-y-auto px-4 sm:px-6 py-4 ${HIDE_SCROLLBAR_CLASS}`}>
-        <div className="max-w-6xl mx-auto w-full">
+        <div className="max-w-7xl mx-auto w-full">
           {loading ? (
             <div className="flex items-center justify-center py-10 text-[var(--text-faint)] text-sm gap-2">
               <Loader2 className="w-4 h-4 animate-spin" /> Đang tải...
@@ -5025,17 +4912,17 @@ function ScheduleScreen({
                   : "Chưa có lịch thi đấu"}
             </p>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
               {displayRounds.map((r) => {
                 const roundHasSchedule = r.matches.some((m: any) => m.scheduled_at);
                 const roundFullyCompleted =
                   r.matches.length > 0 && r.matches.every((m: any) => m.status === "completed");
-                const roundLocked = tournamentStarted && roundHasSchedule && roundFullyCompleted;
+                const roundLocked = tournamentStarted && roundFullyCompleted;
                 const roundStarted = r.matches.some((m: any) => getMatchStatus(m) !== "pending");
                 return (
                   <div
                     key={r.round_number}
-                    className="bg-[var(--surface-muted)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 h-fit"
+                    className="bg-[var(--surface-muted)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 flex flex-col"
                   >
                     <div className="flex items-center justify-between mb-3 gap-2">
                       <div className="flex items-center gap-2 min-w-0">
@@ -5063,7 +4950,7 @@ function ScheduleScreen({
                         </button>
                       )}
                     </div>
-                    <div className="space-y-2">
+                    <div className="space-y-2 mb-3">
                       {r.matches.map((m: any) => {
                         const st = getMatchStatus(m);
                         const isCompleted = st === "completed";
@@ -5072,97 +4959,98 @@ function ScheduleScreen({
                         const winnerName = team1Won ? m.team1?.name : team2Won ? m.team2?.name : null;
 
                         return (
-                          <div key={m.id} className="px-4 py-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm space-y-2">
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-center gap-2 min-w-0 flex-1 pt-1">
+                          <div key={m.id} className="px-4 py-4 min-h-[190px] rounded-xl border border-[var(--border)] bg-[var(--surface)] shadow-sm flex flex-col gap-3">
+                            {/* Trên cùng: sân (trái), thời gian (phải) */}
+                            <div className="flex items-center justify-between gap-2 min-h-6">
+                              <div>
+                                {m.court_number && (
+                                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
+                                    Sân {m.court_number}
+                                  </span>
+                                )}
+                              </div>
+                              {m.scheduled_at && (
+                                <span className="text-xs font-medium text-[var(--text-muted)] text-right">
+                                  🕒 {format(new Date(m.scheduled_at), "HH:mm, dd/MM/yyyy", { locale: vi })}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Giữa: đội 1, tỉ số, đội 2 */}
+                            <div className="flex-1 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+                              <div className="flex flex-col items-center gap-2 min-w-0 text-center">
                                 <TeamBadge index={teamIndexMap.get(m.team1?.id)} />
                                 <span
-                                  className={`font-medium truncate ${team1Won ? "text-[var(--success)]" : team2Won ? "text-[var(--danger)]" : "text-[var(--text)]"
+                                  className={`w-full font-semibold break-words leading-snug ${team1Won ? "text-[var(--success)]" : team2Won ? "text-[var(--danger)]" : "text-[var(--text)]"
                                     }`}
                                 >
                                   {m.team1?.name}
                                 </span>
-                                <span className="text-[var(--text-faint)] flex-shrink-0">vs</span>
+                              </div>
+                              {isCompleted ? (
+                                <div className="text-2xl xl:text-3xl font-black tabular-nums whitespace-nowrap">
+                                  <span className={team1Won ? "text-[var(--success)]" : "text-[var(--danger)]"}>
+                                    {m.team1_score}
+                                  </span>
+                                  <span className="text-[var(--text-faint)] mx-1.5">-</span>
+                                  <span className={team2Won ? "text-[var(--success)]" : "text-[var(--danger)]"}>
+                                    {m.team2_score}
+                                  </span>
+                                </div>
+                              ) : (
+                                <span className="text-xl font-bold text-[var(--text-faint)]">vs</span>
+                              )}
+                              <div className="flex flex-col items-center gap-2 min-w-0 text-center">
                                 <TeamBadge index={teamIndexMap.get(m.team2?.id)} />
                                 <span
-                                  className={`font-medium truncate ${team2Won ? "text-[var(--success)]" : team1Won ? "text-[var(--danger)]" : "text-[var(--text)]"
+                                  className={`w-full font-semibold break-words leading-snug ${team2Won ? "text-[var(--success)]" : team1Won ? "text-[var(--danger)]" : "text-[var(--text)]"
                                     }`}
                                 >
                                   {m.team2?.name}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-2 flex-shrink-0">
-                                {m.court_number && (
-                                  <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
-                                    Sân {m.court_number}
-                                  </span>
-                                )}
-                                {isCompleted ? (
-                                  <span className="text-[10px] font-semibold px-2 py-1 rounded-full bg-[var(--surface-muted)]">
-                                    <span className={team1Won ? "text-[var(--success)]" : "text-[var(--danger)]"}>
-                                      {m.team1_score}
-                                    </span>
-                                    <span className="text-[var(--text-faint)] mx-0.5">-</span>
-                                    <span className={team2Won ? "text-[var(--success)]" : "text-[var(--danger)]"}>
-                                      {m.team2_score}
-                                    </span>
-                                  </span>
-                                ) : (
-                                  <span
-                                    className={`text-[10px] font-semibold px-2 py-1 rounded-full ${st === "ongoing" ? "bg-[var(--primary-soft)] text-[var(--primary)] animate-pulse" : "bg-[var(--warning-soft)] text-[var(--warning)]"
-                                      }`}
-                                  >
-                                    {st === "ongoing" ? "Đang thi đấu" : "Chưa đấu"}
-                                  </span>
-                                )}
-                              </div>
                             </div>
 
-                            {winnerName && (
-                              <p className="flex items-center gap-1 text-xs font-semibold text-[var(--success)]">
-                                <Trophy className="w-3.5 h-3.5" /> {winnerName} thắng
-                              </p>
-                            )}
-
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                                🕒{" "}
-                                {m.scheduled_at ? (
-                                  <span className="font-medium text-[var(--text)]">
-                                    {format(new Date(m.scheduled_at), "HH:mm, dd/MM/yyyy", { locale: vi })}
-                                  </span>
-                                ) : (
-                                  <span className="italic text-[var(--text-faint)]">Chưa đặt giờ</span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-1.5 flex-shrink-0">
-                                {!ended && !roundLocked && (
-                                  <button
-                                    onClick={() =>
-                                      setScheduleModal({
-                                        type: "match",
-                                        matchId: m.id,
-                                        currentValue: m.scheduled_at,
-                                        currentCourt: m.court_number,
-                                        currentStatus: st,
-                                      })
-                                    }
-                                    className="flex items-center gap-1 text-[11px] font-semibold text-white bg-blue-600 hover:bg-blue-700 px-2.5 py-1.5 rounded-lg transition-colors"
-                                  >
-                                    <Pencil className="w-3 h-3" /> Sửa
-                                  </button>
-                                )}
-                              </div>
+                            {/* Dưới: kết quả / trạng thái */}
+                            <div className="flex flex-col items-center gap-2">
+                              {winnerName ? (
+                                <p className="flex items-center justify-center gap-1 text-sm font-semibold text-[var(--success)] text-center">
+                                  <Trophy className="w-4 h-4 flex-shrink-0" /> {winnerName} thắng
+                                </p>
+                              ) : !isCompleted && (
+                                <span
+                                  className={`text-xs font-semibold px-2.5 py-1 rounded-full ${st === "ongoing" ? "bg-[var(--primary-soft)] text-[var(--primary)] animate-pulse" : "bg-[var(--warning-soft)] text-[var(--warning)]"
+                                    }`}
+                                >
+                                  {st === "ongoing" ? "Đang thi đấu" : "Chưa đấu"}
+                                </span>
+                              )}
+                              {!ended && !roundLocked && (
+                                <button
+                                  onClick={() =>
+                                    setScheduleModal({
+                                      type: "match",
+                                      matchId: m.id,
+                                      currentValue: m.scheduled_at,
+                                      currentCourt: m.court_number,
+                                      currentStatus: st,
+                                    })
+                                  }
+                                  className="flex items-center gap-1 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition-colors"
+                                >
+                                  <Pencil className="w-3 h-3" /> Sửa
+                                </button>
+                              )}
                             </div>
                           </div>
                         );
                       })}
                     </div>
 
-                    {(tournamentStarted || ended) && roundHasSchedule && (
+                    {(tournamentStarted || ended) && (
                       <button
                         onClick={() => setRoundDetail(r)}
-                        className="w-full mt-3 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--surface)] text-[var(--primary)] text-sm font-semibold hover:bg-[var(--primary-soft)] transition-colors"
+                        className="w-full mt-auto flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--surface)] text-[var(--primary)] text-sm font-semibold hover:bg-[var(--primary-soft)] transition-colors"
                       >
                         Chi tiết lượt {r.round_number}
                         {roundStats(r.matches).ongoing > 0 && (
@@ -5201,18 +5089,6 @@ function ScheduleScreen({
             dateLocked={scheduleModal.currentStatus != null && scheduleModal.currentStatus !== "pending"}
             onClose={() => setScheduleModal(null)}
             onSave={(value, court) => handleSaveMatchSchedule(scheduleModal.matchId, value, court)}
-          />,
-          document.body,
-        )}
-
-      {showForceScheduleModal &&
-        createPortal(
-          <SetScheduleModal
-            key="force-initial-schedule"
-            title={`Đặt giờ cho Lượt ${rounds[0]?.round_number ?? 1}`}
-            description="Bạn cần đặt giờ cho ít nhất 1 lượt đấu trước khi xác nhận lịch thi đấu. Các lượt khác có thể đặt giờ sau."
-            onClose={() => setShowForceScheduleModal(false)}
-            onSave={handleForceInitialSchedule}
           />,
           document.body,
         )}
@@ -6634,136 +6510,108 @@ function TeamsModal({
   };
 
   return (
-    <div
-      className={`fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/40 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"
-        }`}
-      onMouseDown={(e) => e.target === e.currentTarget && handleClose()}
-    >
+    <>
+      {/* iPad / tablet (cả ngang và dọc): phóng to modal cho dễ nhìn */}
+      <style>{`
+      @media (pointer: coarse) and (min-width: 700px) and (min-height: 600px) {
+        .tm-big.tm-big { max-width: min(96vw, 1200px); max-height: 94vh; }
+        .tm-big .tm-grid { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+        .tm-big .tm-full { grid-column: 1 / -1; }
+        .tm-big h3 { font-size: 20px; }
+        .tm-big [class~="text-[10px]"] { font-size: 13px; padding: 3px 10px; }
+        .tm-big .text-xs { font-size: 15px; line-height: 1.5; }
+        .tm-big .text-sm { font-size: 18px; line-height: 1.4; }
+        .tm-big .tm-grid .truncate { white-space: normal; overflow-wrap: anywhere; }
+        .tm-big img.w-7 { width: 2.75rem; height: 2.75rem; }
+        .tm-big [class~="pl-9"] { padding-left: 3.25rem; }
+        .tm-big button { min-height: 44px; min-width: 44px; }
+      }
+    `}</style>
       <div
-        className={`bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-3xl max-h-[88vh] overflow-hidden flex flex-col transition-all duration-200 ease-out ${visible
-          ? "opacity-100 scale-100 translate-y-0"
-          : "opacity-0 scale-95 translate-y-2"
+        className={`fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/40 transition-opacity duration-200 ${visible ? "opacity-100" : "opacity-0"
           }`}
+        onMouseDown={(e) => e.target === e.currentTarget && handleClose()}
       >
-        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--border)] flex-shrink-0">
-          <h3 className="font-bold text-[var(--text)] text-sm sm:text-base truncate">
-            Kết quả chia đội {teams.length > 0 && `(${teams.length} đội)`}
-          </h3>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <button
-              onClick={onDrawTeams}
-              disabled={drawing}
-              title="Chia lại theo trình độ"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              {drawing ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <RotateCcw className="w-3.5 h-3.5" />
-              )}
-              <span className="hidden sm:inline">Chia theo trình độ</span>
-            </button>
-            <button
-              onClick={onExport}
-              disabled={!hasData || exporting}
-              title="Xuất Excel"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-            >
-              {exporting ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Download className="w-3.5 h-3.5" />
-              )}
-              <span className="hidden sm:inline">Xuất Excel</span>
-            </button>
-            <button
-              onClick={handleClose}
-              className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-faint)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-muted)]"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-
-        <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0">
-          {loading ? (
-            <div className="flex items-center justify-center py-10 text-[var(--text-faint)] text-sm gap-2">
-              <Loader2 className="w-4 h-4 animate-spin" /> Đang tải...
+        <div
+          className={`tm-big bg-[var(--surface)] rounded-2xl shadow-xl w-full max-w-3xl max-h-[88vh] overflow-hidden flex flex-col transition-all duration-200 ease-out ${visible
+            ? "opacity-100 scale-100 translate-y-0"
+            : "opacity-0 scale-95 translate-y-2"
+            }`}
+        >
+          <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3.5 sm:py-4 border-b border-[var(--border)] flex-shrink-0">
+            <h3 className="font-bold text-[var(--text)] text-sm sm:text-base truncate">
+              Kết quả chia đội {teams.length > 0 && `(${teams.length} đội)`}
+            </h3>
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                onClick={onDrawTeams}
+                disabled={drawing}
+                title="Chia lại theo trình độ"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                {drawing ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <RotateCcw className="w-3.5 h-3.5" />
+                )}
+                <span className="hidden sm:inline">Chia theo trình độ</span>
+              </button>
+              <button
+                onClick={onExport}
+                disabled={!hasData || exporting}
+                title="Xuất Excel"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--surface-hover)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+              >
+                {exporting ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Download className="w-3.5 h-3.5" />
+                )}
+                <span className="hidden sm:inline">Xuất Excel</span>
+              </button>
+              <button
+                onClick={handleClose}
+                className="w-8 h-8 rounded-lg flex items-center justify-center text-[var(--text-faint)] hover:bg-[var(--surface-hover)] hover:text-[var(--text-muted)]"
+              >
+                ✕
+              </button>
             </div>
-          ) : teams.length === 0 ? (
-            <p className="text-sm text-[var(--text-faint)] text-center py-10">
-              Chưa có đội nào được chia
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
-              {teams.map((t: any) => (
-                <div key={t.id} className="border border-[var(--border)] rounded-xl overflow-hidden">
-                  <div className="flex items-center justify-between px-3.5 py-2.5 bg-[var(--surface-muted)]">
-                    <p className="font-semibold text-[var(--text)] text-sm">{t.name}</p>
-                    <span className="text-xs text-[var(--text-faint)]">{t.members?.length ?? 0} người</span>
-                  </div>
-                  <div className="divide-y divide-[var(--border)]">
-                    {sortByComposition(t.members).map((m: any) => (
-                      <div key={m.id} className="px-3.5 py-2.5 text-sm">
-                        <div className="flex items-center gap-2 min-w-0 mb-1.5">
-                          <img
-                            src={
-                              m.users?.avatar_url ||
-                              `https://ui-avatars.com/api/?name=${encodeURIComponent(m.users?.full_name ?? m.guest_full_name ?? "?")}`
-                            }
-                            className="w-7 h-7 rounded-full object-cover flex-shrink-0"
-                            alt=""
-                          />
-                          <span className="text-[var(--text)] font-medium truncate">
-                            {m.users?.full_name ?? m.guest_full_name ?? "—"}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5 flex-wrap pl-9">
-                          <span
-                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${m.user_id
-                              ? "bg-[var(--primary-soft)] text-[var(--primary)]"
-                              : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
-                              }`}
-                          >
-                            {m.user_id ? "Thành viên" : "Khách"}
-                          </span>
-                          <span
-                            className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${m.role === "nam" ? "bg-[var(--primary-soft)] text-[var(--primary)]" : "bg-[var(--pink-soft)] text-[var(--pink)]"
-                              }`}
-                          >
-                            {m.role === "nam" ? "Nam" : "Nữ"}
-                          </span>
-                          <span
-                            className="text-[10px] font-semibold rounded-full px-1.5 py-0.5"
-                            style={levelPillStyle(m.level)}
-                          >
-                            {m.level ?? "—"}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                    {(t.members ?? []).length === 0 && (
-                      <p className="text-xs text-[var(--text-faint)] text-center py-3">Chưa có thành viên</p>
-                    )}
-                  </div>
-                </div>
-              ))}
+          </div>
 
-              {unassigned.length > 0 && (
-                <div className="border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] rounded-xl overflow-hidden sm:col-span-2">
-                  <div className="px-3.5 py-2.5 bg-[var(--warning-soft)]">
-                    <p className="font-semibold text-[var(--warning)] text-sm">
-                      Chưa xếp đội ({unassigned.length})
-                    </p>
-                  </div>
-                  <div className="divide-y divide-amber-50">
-                    {sortByComposition(unassigned).map((m: any) => (
-                      <div key={m.id} className="px-3.5 py-2.5 text-sm">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[var(--text)] truncate">
-                            {m.users?.full_name ?? m.guest_full_name ?? "—"}
-                          </span>
-                          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0">
+            {loading ? (
+              <div className="flex items-center justify-center py-10 text-[var(--text-faint)] text-sm gap-2">
+                <Loader2 className="w-4 h-4 animate-spin" /> Đang tải...
+              </div>
+            ) : teams.length === 0 ? (
+              <p className="text-sm text-[var(--text-faint)] text-center py-10">
+                Chưa có đội nào được chia
+              </p>
+            ) : (
+              <div className="tm-grid grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
+                {teams.map((t: any) => (
+                  <div key={t.id} className="border border-[var(--border)] rounded-xl overflow-hidden">
+                    <div className="flex items-center justify-between px-3.5 py-2.5 bg-[var(--surface-muted)]">
+                      <p className="font-semibold text-[var(--text)] text-sm">{t.name}</p>
+                      <span className="text-xs text-[var(--text-faint)]">{t.members?.length ?? 0} người</span>
+                    </div>
+                    <div className="divide-y divide-[var(--border)]">
+                      {sortByComposition(t.members).map((m: any) => (
+                        <div key={m.id} className="px-3.5 py-2.5 text-sm">
+                          <div className="flex items-center gap-2 min-w-0 mb-1.5">
+                            <img
+                              src={
+                                m.users?.avatar_url ||
+                                `https://ui-avatars.com/api/?name=${encodeURIComponent(m.users?.full_name ?? m.guest_full_name ?? "?")}`
+                              }
+                              className="w-7 h-7 rounded-full object-cover flex-shrink-0"
+                              alt=""
+                            />
+                            <span className="text-[var(--text)] font-medium truncate">
+                              {m.users?.full_name ?? m.guest_full_name ?? "—"}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 flex-wrap pl-9">
                             <span
                               className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${m.user_id
                                 ? "bg-[var(--primary-soft)] text-[var(--primary)]"
@@ -6786,37 +6634,83 @@ function TeamsModal({
                             </span>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                      {(t.members ?? []).length === 0 && (
+                        <p className="text-xs text-[var(--text-faint)] text-center py-3">Chưa có thành viên</p>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                ))}
 
-        <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-3.5 border-t border-[var(--border)] flex-shrink-0">
-          <button
-            onClick={onClear}
-            disabled={clearing || !hasData}
-            className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] text-sm font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-          >
-            {clearing ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Trash2 className="w-3.5 h-3.5" />
+                {unassigned.length > 0 && (
+                  <div className="border border-[color-mix(in_srgb,var(--warning)_30%,transparent)] bg-[var(--warning-soft)] rounded-xl overflow-hidden sm:col-span-2 tm-full">
+                    <div className="px-3.5 py-2.5 bg-[var(--warning-soft)]">
+                      <p className="font-semibold text-[var(--warning)] text-sm">
+                        Chưa xếp đội ({unassigned.length})
+                      </p>
+                    </div>
+                    <div className="divide-y divide-amber-50">
+                      {sortByComposition(unassigned).map((m: any) => (
+                        <div key={m.id} className="px-3.5 py-2.5 text-sm">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[var(--text)] truncate">
+                              {m.users?.full_name ?? m.guest_full_name ?? "—"}
+                            </span>
+                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                              <span
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${m.user_id
+                                  ? "bg-[var(--primary-soft)] text-[var(--primary)]"
+                                  : "bg-[var(--surface-muted)] text-[var(--text-muted)]"
+                                  }`}
+                              >
+                                {m.user_id ? "Thành viên" : "Khách"}
+                              </span>
+                              <span
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${m.role === "nam" ? "bg-[var(--primary-soft)] text-[var(--primary)]" : "bg-[var(--pink-soft)] text-[var(--pink)]"
+                                  }`}
+                              >
+                                {m.role === "nam" ? "Nam" : "Nữ"}
+                              </span>
+                              <span
+                                className="text-[10px] font-semibold rounded-full px-1.5 py-0.5"
+                                style={levelPillStyle(m.level)}
+                              >
+                                {m.level ?? "—"}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             )}
-            Xoá đội
-          </button>
-          <button
-            onClick={handleClose}
-            className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
-          >
-            Đóng
-          </button>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 px-4 sm:px-5 py-3 sm:py-3.5 border-t border-[var(--border)] flex-shrink-0">
+            <button
+              onClick={onClear}
+              disabled={clearing || !hasData}
+              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-lg border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] text-sm font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              {clearing ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Trash2 className="w-3.5 h-3.5" />
+              )}
+              Xoá đội
+            </button>
+            <button
+              onClick={handleClose}
+              className="px-4 py-2 rounded-lg border border-[var(--border)] text-sm font-medium text-[var(--text-muted)] hover:bg-[var(--surface-hover)]"
+            >
+              Đóng
+            </button>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }
 
