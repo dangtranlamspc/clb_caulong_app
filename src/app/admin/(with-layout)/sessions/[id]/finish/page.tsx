@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter, useParams } from "next/navigation";
 import {
   
@@ -83,6 +83,20 @@ function emptyOtherFeeItem(): OtherFeeItem {
   };
 }
 
+/* sân mới lấy số kế tiếp: Sân 1, Sân 2, ... (không trùng khi đã xóa sân ở giữa) */
+function newCourt(list: CourtItem[], pricePerHour = 0): CourtItem {
+  const last = list.reduce((max, c) => {
+    const n = Number(/^Sân\s*(\d+)$/i.exec(c.name.trim())?.[1] ?? 0);
+    return Math.max(max, n);
+  }, 0);
+  return {
+    id: newCourtId(),
+    name: `Sân ${Math.max(last, list.length) + 1}`,
+    minutes: 0,
+    pricePerHour,
+  };
+}
+
 function courtTotal(c: CourtItem): number {
   const hours = (Number(c.minutes) || 0) / 60;
   return Math.round((Number(c.pricePerHour) || 0) * hours);
@@ -102,6 +116,13 @@ function parseNumberInput(raw: string): number {
   return digits ? parseInt(digits, 10) : 0;
 }
 
+/* khung nổi cho các dòng tổng: chỉ viền + bóng, không đổi nền */
+const TOTAL_BOX =
+  "flex justify-between gap-3 rounded-xl border border-[var(--border-strong)] px-3 py-2.5 text-sm font-semibold text-[var(--text)] shadow-[0_4px_12px_rgba(0,0,0,0.14)]";
+
+/* bản chữ lớn hơn cho các dòng tổng quan trọng */
+const TOTAL_BOX_LG = TOTAL_BOX.replace("text-sm font-semibold", "items-center text-base font-bold");
+
 type WalletMode = "member_choice" | "grouped" | "separate" | "custom";
 
 export default function SessionFinishPage() {
@@ -118,9 +139,7 @@ export default function SessionFinishPage() {
     "idle" | "loading" | "success"
   >("idle");
 
-  const [courts, setCourts] = useState<CourtItem[]>([
-    { id: newCourtId(), name: "", minutes: 0, pricePerHour: 0 },
-  ]);
+  const [courts, setCourts] = useState<CourtItem[]>(() => [newCourt([])]);
 
   const [emailIds, setEmailIds] = useState<Set<string>>(new Set());
 
@@ -129,29 +148,6 @@ export default function SessionFinishPage() {
   const startNavLoading = useNavLoadingStore((s) => s.start);
 
   const courtFee = courts.reduce((sum, c) => sum + courtTotal(c), 0);
-
-  const addCourt = () => {
-    setCourts((prev) => [
-      ...prev,
-      { id: newCourtId(), name: "", minutes: 0, pricePerHour: 0 },
-    ]);
-  };
-
-  const removeCourt = (id: string) => {
-    setCourts((prev) => (prev.length <= 1 ? prev : prev.filter((c) => c.id !== id)));
-  };
-
-
-  const updateCourt = (
-    id: string,
-    field: "name" | "minutes" | "pricePerHour",
-    value: string | number,
-  ) => {
-    setCourts((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, [field]: value } : c)),
-    );
-  };
-
 
   const [shuttleCount, setShuttleCount] = useState(0);
   const [shuttlePrice, setShuttlePrice] = useState(0);
@@ -163,7 +159,8 @@ export default function SessionFinishPage() {
   >({});
 
   // Chi phí sau 22h: nhập chung (tiền sân + số bông × giá bông), chia đều cho người được bấm nút mặt trăng
-  const [lateCourtFee, setLateCourtFee] = useState(0);
+  const [lateCourts, setLateCourts] = useState<CourtItem[]>(() => [newCourt([])]);
+  const lateCourtFee = lateCourts.reduce((sum, c) => sum + courtTotal(c), 0);
   const [lateShuttleCount, setLateShuttleCount] = useState(0);
   const [lateShuttlePrice, setLateShuttlePrice] = useState(0);
   const [lateIds, setLateIds] = useState<Set<string>>(new Set());
@@ -425,9 +422,17 @@ export default function SessionFinishPage() {
             })),
           );
         } else {
-          setCourts([
-            { id: newCourtId(), name: "", minutes: 0, pricePerHour: s.court_fee ?? 0 },
-          ]);
+          setCourts([newCourt([], s.court_fee ?? 0)]);
+        }
+        if (Array.isArray(s.late_court_breakdown) && s.late_court_breakdown.length > 0) {
+          setLateCourts(
+            s.late_court_breakdown.map((c: any) => ({
+              id: newCourtId(),
+              name: c.name ?? "",
+              minutes: c.minutes ?? 0,
+              pricePerHour: c.price_per_hour ?? 0,
+            })),
+          );
         }
         setShuttleCount(s.shuttle_count ?? 0);
         setShuttlePrice(s.shuttle_price ?? 0);
@@ -754,7 +759,15 @@ export default function SessionFinishPage() {
       await sessionsAdminApi.finish(id, {
         court_fee: courtFee,
         court_breakdown: courts
-          .filter((c) => c.name.trim() || c.pricePerHour > 0)
+          .filter((c) => c.pricePerHour > 0 || c.minutes > 0)
+          .map((c) => ({
+            name: c.name.trim() || "Sân (chưa đặt tên)",
+            minutes: Number(c.minutes) || undefined,
+            price_per_hour: Number(c.pricePerHour) || 0,
+            total: courtTotal(c),
+          })),
+        late_court_breakdown: lateCourts
+          .filter((c) => c.pricePerHour > 0 || c.minutes > 0)
           .map((c) => ({
             name: c.name.trim() || "Sân (chưa đặt tên)",
             minutes: Number(c.minutes) || undefined,
@@ -824,6 +837,119 @@ export default function SessionFinishPage() {
       imageUrl: d.image_url ?? null,
     })),
   ];
+
+  const renderCourtList = (
+    list: CourtItem[],
+    setList: Dispatch<SetStateAction<CourtItem[]>>,
+    onFeeChange?: () => void,
+  ) => {
+    const removeCourt = (courtId: string) => {
+      setList((prev) => (prev.length <= 1 ? prev : prev.filter((c) => c.id !== courtId)));
+      onFeeChange?.();
+    };
+    const updateCourt = (
+      courtId: string,
+      field: "name" | "minutes" | "pricePerHour",
+      value: string | number,
+    ) => {
+      setList((prev) =>
+        prev.map((c) => (c.id === courtId ? { ...c, [field]: value } : c)),
+      );
+      // đổi tên sân không làm đổi tiền nên giữ nguyên số đã sửa tay
+      if (field !== "name") onFeeChange?.();
+    };
+
+    return (
+      <>
+      <div className="space-y-3">
+        {list.map((c, idx) => (
+          <div
+            key={c.id}
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3 space-y-2"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-[var(--text-faint)]">
+                {c.name.trim() || `Sân ${idx + 1}`}
+              </span>
+              {list.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => removeCourt(c.id)}
+                  className="p-1 rounded-lg text-[var(--text-faint)] hover:text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors"
+                  title="Xóa sân này"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2">
+              <div className="col-span-1">
+                <label className="block text-[11px] text-[var(--text-faint)] mb-1">
+                  Tên sân
+                </label>
+                <input
+                  type="text"
+                  value={c.name}
+                  onChange={(e) => updateCourt(c.id, "name", e.target.value)}
+                  className="input-field text-sm w-full"
+                  placeholder={`Sân ${idx + 1}`}
+                />
+              </div>
+              <div className="col-span-1">
+                <label className="block text-[11px] text-[var(--text-faint)] mb-1">
+                  Số phút
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={c.minutes || ""}
+                  onChange={(e) =>
+                    updateCourt(c.id, "minutes", parseNumberInput(e.target.value))
+                  }
+                  className="input-field text-sm text-right w-full"
+                  placeholder="60"
+                />
+              </div>
+              <div className="col-span-1">
+                <label className="block text-[11px] text-[var(--text-faint)] mb-1">
+                  Giá / tiếng
+                </label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={formatNumberInput(c.pricePerHour)}
+                  onChange={(e) =>
+                    updateCourt(c.id, "pricePerHour", parseNumberInput(e.target.value))
+                  }
+                  className="input-field text-sm text-right w-full"
+                  placeholder="0"
+                />
+              </div>
+            </div>
+
+            <div className={TOTAL_BOX_LG}>
+              <span>
+                Tổng ({c.minutes || 0} phút × {fmt(c.pricePerHour || 0)}/tiếng)
+              </span>
+              <span className="shrink-0 tabular-nums">{fmt(courtTotal(c))}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          setList((prev) => [...prev, newCourt(prev)]);
+        }}
+        className="mt-2 flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
+      >
+        <Plus className="w-4 h-4" /> Thêm sân
+      </button>
+      </>
+    );
+  };
 
   const renderLateFeeRow = (regId: string) => {
     const show = lateCourtFee + lateShuttleFee > 0 || lateIds.size > 0;
@@ -1092,94 +1218,11 @@ export default function SessionFinishPage() {
             <label className="block text-sm font-medium text-[var(--text)] mb-2">
               🏟 Tiền sân
             </label>
-            <div className="space-y-3">
-              {courts.map((c, idx) => (
-                <div
-                  key={c.id}
-                  className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-3 space-y-2"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[var(--text-faint)]">
-                      Sân {idx + 1}
-                    </span>
-                    {courts.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => removeCourt(c.id)}
-                        className="p-1 rounded-lg text-[var(--text-faint)] hover:text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors"
-                        title="Xóa sân này"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
+            {renderCourtList(courts, setCourts)}
 
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="col-span-1">
-                      <label className="block text-[11px] text-[var(--text-faint)] mb-1">
-                        Tên sân
-                      </label>
-                      <input
-                        type="text"
-                        value={c.name}
-                        onChange={(e) => updateCourt(c.id, "name", e.target.value)}
-                        className="input-field text-sm w-full"
-                        placeholder="Sân 1"
-                      />
-                    </div>
-                    <div className="col-span-1">
-                      <label className="block text-[11px] text-[var(--text-faint)] mb-1">
-                        Số phút
-                      </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={c.minutes || ""}
-                        onChange={(e) =>
-                          updateCourt(c.id, "minutes", parseNumberInput(e.target.value))
-                        }
-                        className="input-field text-sm text-right w-full"
-                        placeholder="60"
-                      />
-                    </div>
-                    <div className="col-span-1">
-                      <label className="block text-[11px] text-[var(--text-faint)] mb-1">
-                        Giá / tiếng
-                      </label>
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={formatNumberInput(c.pricePerHour)}
-                        onChange={(e) =>
-                          updateCourt(c.id, "pricePerHour", parseNumberInput(e.target.value))
-                        }
-                        className="input-field text-sm text-right w-full"
-                        placeholder="0"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex justify-between text-xs font-semibold text-[var(--text-muted)] pt-1 border-t border-[var(--border)]">
-                    <span>
-                      Tổng ({c.minutes || 0} phút × {fmt(c.pricePerHour || 0)}/tiếng)
-                    </span>
-                    <span>{fmt(courtTotal(c))}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={addCourt}
-              className="mt-2 flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition-colors"
-            >
-              <Plus className="w-4 h-4" /> Thêm sân
-            </button>
-
-            <div className="flex justify-between text-sm font-medium text-[var(--text)] mt-2 pt-2 border-t border-[var(--border)]">
+            <div className={`${TOTAL_BOX} mt-3`}>
               <span>Tổng tiền sân</span>
-              <span>{fmt(courtFee)}</span>
+              <span className="tabular-nums">{fmt(courtFee)}</span>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -1214,9 +1257,13 @@ export default function SessionFinishPage() {
               />
             </div>
           </div>
-          <div className="flex justify-between text-sm font-bold border-t border-[var(--border)] pt-2">
+          <div className={TOTAL_BOX}>
+              <span>Tổng tiền cầu</span>
+              <span className="tabular-nums">{fmt(shuttleCost)}</span>
+            </div>
+          <div className={TOTAL_BOX_LG}>
             <span>Tổng chi phí (chưa khoản khác)</span>
-            <span>{fmt(splittableCost)}</span>
+            <span className="tabular-nums">{fmt(splittableCost)}</span>
           </div>
         </div>
 
@@ -1225,20 +1272,11 @@ export default function SessionFinishPage() {
             🌙 Chi phí đánh thêm
           </p>
           <div>
-            <label className="block text-xs text-[var(--text-muted)] mb-1">
-              Tiền sân đánh thêm
-            </label>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={formatNumberInput(lateCourtFee)}
-              onChange={(e) => {
-                setLateCourtFee(parseNumberInput(e.target.value));
-                resetLateManual();
-              }}
-              className="input-field text-right"
-              placeholder="0"
-            />
+            {renderCourtList(lateCourts, setLateCourts, resetLateManual)}
+            <div className={`${TOTAL_BOX} mt-3`}>
+              <span>Tổng tiền sân đánh thêm</span>
+              <span className="tabular-nums">{fmt(lateCourtFee)}</span>
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -1274,13 +1312,13 @@ export default function SessionFinishPage() {
               />
             </div>
           </div>
-          <div className="flex justify-between text-xs text-[var(--text-muted)]">
-            <span>Tiền cầu đánh thêm</span>
-            <span>{fmt(lateShuttleFee)}</span>
-          </div>
-          <div className="flex justify-between text-sm font-bold border-t border-[var(--border)] pt-2">
+          <div className={TOTAL_BOX}>
+              <span>Tổng tiền cầu đánh thêm</span>
+              <span className="tabular-nums">{fmt(lateShuttleFee)}</span>
+            </div>
+          <div className={TOTAL_BOX_LG}>
             <span>Tổng tiền đánh thêm</span>
-            <span>{fmt(lateCourtFee + lateShuttleFee)}</span>
+            <span className="tabular-nums">{fmt(lateCourtFee + lateShuttleFee)}</span>
           </div>
           <p className="text-xs text-[var(--text-faint)]">
             Bấm nút 🌙 ở từng người bên dưới để chia đều tổng này cho những

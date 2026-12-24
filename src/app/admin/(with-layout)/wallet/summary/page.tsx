@@ -102,24 +102,24 @@ function parseThousands(value: string) {
 function StatusBadge({ balance }: { balance: number }) {
   if (balance < 0)
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--danger-soft)] text-[var(--danger)] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-red-600 text-white whitespace-nowrap">
         Âm ví
       </span>
     );
   if (balance === 0)
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--surface-muted)] text-[var(--text-muted)] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-slate-600 text-white whitespace-nowrap">
         Hết tiền
       </span>
     );
   if (balance < 50000)
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--warning-soft)] text-[var(--warning)] whitespace-nowrap">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-amber-700 text-white whitespace-nowrap">
         Sắp hết
       </span>
     );
   return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-[var(--success-soft)] text-[var(--success)] whitespace-nowrap">
+    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-700 text-white whitespace-nowrap">
       Bình thường
     </span>
   );
@@ -1752,14 +1752,14 @@ function MemberPanel({
               label: "Tổng nạp",
               value: walletStats?.total_topup,
               Icon: ArrowDownToLine,
-              cls: "bg-[var(--success-soft)] text-[var(--success)]",
+              cls: "bg-emerald-700 text-white",
               valueCls: "text-[var(--text)]",
             },
             {
               label: "Tổng chi",
               value: walletStats?.total_spent,
               Icon: ArrowUpFromLine,
-              cls: "bg-[var(--danger-soft)] text-[var(--danger)]",
+              cls: "bg-red-600 text-white",
               valueCls: "text-[var(--text)]",
             },
             {
@@ -1768,8 +1768,8 @@ function MemberPanel({
               Icon: AlertCircle,
               cls:
                 (walletStats?.debt ?? 0) > 0
-                  ? "bg-[var(--danger-soft)] text-[var(--danger)]"
-                  : "bg-[var(--surface-muted)] text-[var(--text-faint)]",
+                  ? "bg-red-600 text-white"
+                  : "bg-slate-600 text-white",
               valueCls:
                 (walletStats?.debt ?? 0) > 0
                   ? "text-[var(--danger)]"
@@ -3262,8 +3262,8 @@ export default function WalletAdminSummaryPage() {
       value: fmt(stats.club_balance),
       delta: `${stats.club_balance_delta >= 0 ? "+" : ""}${fmt(stats.club_balance_delta)} trong 30 ngày qua`,
       deltaPositive: stats.club_balance_delta >= 0,
-      icon: <Wallet className="w-5 h-5 text-[var(--primary)]" />,
-      iconBg: "bg-[var(--primary-soft)]",
+      icon: <Wallet className="w-5 h-5 text-white" />,
+      iconBg: "bg-blue-600",
       status: "", // tất cả
     },
     {
@@ -3271,8 +3271,8 @@ export default function WalletAdminSummaryPage() {
       value: String(stats.member_count),
       delta: `${stats.member_pct}% tổng thành viên`,
       deltaPositive: true,
-      icon: <Users className="w-5 h-5 text-[var(--success)]" />,
-      iconBg: "bg-[var(--success-soft)]",
+      icon: <Users className="w-5 h-5 text-white" />,
+      iconBg: "bg-emerald-700",
       status: "ok",
     },
     {
@@ -3280,8 +3280,8 @@ export default function WalletAdminSummaryPage() {
       value: String(stats.negative_count),
       delta: `${stats.negative_pct}% tổng thành viên`,
       deltaPositive: false,
-      icon: <AlertTriangle className="w-5 h-5 text-[var(--warning)]" />,
-      iconBg: "bg-[var(--warning-soft)]",
+      icon: <AlertTriangle className="w-5 h-5 text-white" />,
+      iconBg: "bg-amber-700",
       status: "negative",
     },
     {
@@ -3289,8 +3289,8 @@ export default function WalletAdminSummaryPage() {
       value: fmt(stats.total_debt),
       delta: "Chưa có dữ liệu so sánh tháng trước",
       deltaPositive: false,
-      icon: <TrendingDown className="w-5 h-5 text-[var(--purple)]" />,
-      iconBg: "bg-[var(--purple-soft)]",
+      icon: <TrendingDown className="w-5 h-5 text-white" />,
+      iconBg: "bg-purple-600",
       status: "negative",
     },
   ];
@@ -3333,7 +3333,9 @@ export default function WalletAdminSummaryPage() {
             onClick={() => setShowTopupTotals(true)}
             className="order-first flex items-center gap-2 px-3 py-2 rounded-lg border border-[var(--border)] text-sm font-medium text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
           >
-            <ArrowDownToLine className="w-4 h-4 text-[var(--success)]" />
+            <span className="w-5 h-5 rounded-md bg-emerald-700 text-white flex items-center justify-center flex-shrink-0">
+              <ArrowDownToLine className="w-3 h-3" />
+            </span>
             <span>Tổng nạp</span>
           </button>
           <button

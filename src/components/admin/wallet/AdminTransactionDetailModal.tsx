@@ -595,7 +595,7 @@ export default function AdminTransactionDetailModal({
 
                     payRows.forEach((r, i) => {
                         if (r.header) {
-                            const hh = 46;
+                            const hh = 32;
                             if (i > 0) dline(PAD, W - PAD, y);
                             const hcy = y + hh / 2;
                             icon(r.solo ? icUser : icUsers, PAD, hcy, 18);
@@ -604,7 +604,7 @@ export default function AdminTransactionDetailModal({
                             return;
                         }
                         if (r.subtotal) {
-                            const sh = 58;
+                            const sh = 40;
                             dline(PAD, W - PAD, y);
                             const scy = y + sh / 2;
                             text(r.label, PAD + 28, scy, { size: 14, weight: 700, color: SOFT });
@@ -615,7 +615,7 @@ export default function AdminTransactionDetailModal({
                         const noteLines = splitNote(r.note);
                         const detail = r.detail ?? [];
                         const blockH = 22 + (r.sub ? 20 : 0) + detail.length * 16 + noteLines.length * 14;
-                        const h = Math.max(60, blockH + 22);
+                        const h = Math.max(40, blockH + 14);
                         if (i > 0) dline(PAD, W - PAD, y);
                         const cy = y + h / 2;
                         const top = cy - blockH / 2;

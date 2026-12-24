@@ -53,14 +53,16 @@ export async function buildGuestReceipt({
     const ROWNUM = `'Barlow Semi Condensed','Barlow',${FALLBACK}`;
     const AMOUNT = `'Barlow Condensed','Barlow',${FALLBACK}`;
 
-    const NAVY = "#10294a";
-    const ICON = "#1e3a5f";
-    const MUTED = "#8a9bb5";
-    const LINE = "rgba(16,41,74,0.14)";
+    // theo chế độ sáng/tối của app
+    const dark = document.documentElement.classList.contains("dark");
+    const NAVY = dark ? "#e8edf6" : "#10294a";
+    const ICON = dark ? "#cfe0ff" : "#1e3a5f";
+    const MUTED = dark ? "#8e9bb3" : "#8a9bb5";
+    const LINE = dark ? "rgba(232,237,246,0.14)" : "rgba(16,41,74,0.14)";
 
     const QR_CROP = { top: 0, bottom: 0, left: 0, right: 0 };
     const QR_SRC = "/qr/qr-ng-ngoi.webp";
-    const BG_SRC = "/bg/receipt-bg.webp";
+    const LOGO_SRC = "/bg/logo_team.webp";
     const SHUTTLE_SRC = "/bg/cau-long-icon.webp";
 
     // ───────── dữ liệu ─────────
@@ -153,7 +155,7 @@ export async function buildGuestReceipt({
         icUtensils,
         icCourt,
         qrImg,
-        bgImg,
+        logoImg,
         shuttleImg,
     ] = await Promise.all([
         svgImg(P.user, ICON, 22),
@@ -175,7 +177,7 @@ export async function buildGuestReceipt({
             18,
         ),
         showQr ? loadImg(QR_SRC, true) : Promise.resolve(null),
-        loadImg(BG_SRC, true),
+        loadImg(LOGO_SRC, true),
         isDining ? Promise.resolve(null) : loadImg(SHUTTLE_SRC, true),
     ]);
 
@@ -354,52 +356,54 @@ export async function buildGuestReceipt({
             if (img) ctx.drawImage(img, x, cy - h / 2, w, h);
         };
 
-        // ── nền: ảnh mẫu (cover, canh trên) ──
-        const baseGrad = ctx.createLinearGradient(0, 0, 0, H);
-        baseGrad.addColorStop(0, "#f6f8fb");
-        baseGrad.addColorStop(1, "#e7edf5");
+        // ── nền: hoa văn kiểu biên lai ngân hàng + logo chìm ──
+        const baseGrad = ctx.createLinearGradient(0, 0, W, H);
+        baseGrad.addColorStop(0, dark ? "#0b1426" : "#f7faff");
+        baseGrad.addColorStop(0.55, dark ? "#101d36" : "#eef4fd");
+        baseGrad.addColorStop(1, dark ? "#0c1a33" : "#e2ecfb");
         ctx.fillStyle = baseGrad;
         ctx.fillRect(0, 0, W, H);
 
-        if (bgImg) {
-            const iw = bgImg.naturalWidth;
-            const ih = bgImg.naturalHeight;
-            const k = W / iw; // luôn khớp theo chiều rộng
-            const fullH = ih * k;
-            if (H <= fullH) {
-                ctx.drawImage(bgImg, 0, 0, W, fullH);
-            } else {
-                // Biên lai dài hơn ảnh: giữ phần trên + phần dưới, chỉ kéo giãn dải giữa.
-                const A = 0.55,
-                    B = 0.68;
-                const topH = ih * A * k;
-                const botH = ih * (1 - B) * k;
-                const midH = H - topH - botH;
-                ctx.imageSmoothingQuality = "high";
-                ctx.drawImage(
-                    bgImg,
-                    0,
-                    ih * A,
-                    iw,
-                    ih * (B - A),
-                    0,
-                    topH - 1,
-                    W,
-                    midH + 2,
-                );
-                ctx.drawImage(bgImg, 0, 0, iw, ih * A, 0, 0, W, topH);
-                ctx.drawImage(
-                    bgImg,
-                    0,
-                    ih * B,
-                    iw,
-                    ih * (1 - B),
-                    0,
-                    H - botH,
-                    W,
-                    botH,
-                );
+        ctx.save();
+        ctx.lineWidth = 0.6;
+        ctx.strokeStyle = dark ? "rgba(122,184,255,0.10)" : "rgba(20,99,184,0.10)";
+        // dải sóng mảnh ở đầu và cuối biên lai
+        for (const base of [56, H - 70]) {
+            for (let i = 0; i < 14; i++) {
+                ctx.beginPath();
+                for (let x = 0; x <= W; x += 3) {
+                    const y = base + i * 5 + Math.sin(x / 46 + i * 0.32) * 18;
+                    if (x === 0) ctx.moveTo(x, y);
+                    else ctx.lineTo(x, y);
+                }
+                ctx.stroke();
             }
+        }
+        // hoa thị (guilloche) ở hai góc
+        for (const [cx, cy] of [[W, H * 0.3], [0, H * 0.72]]) {
+            for (let k = 0; k < 18; k++) {
+                ctx.beginPath();
+                ctx.ellipse(cx, cy, 130, 46, (k * Math.PI) / 18, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
+
+        // logo gốc màu trắng -> tô lại màu rồi in chìm giữa biên lai
+        if (logoImg) {
+            const mark = document.createElement("canvas");
+            mark.width = logoImg.naturalWidth;
+            mark.height = logoImg.naturalHeight;
+            const m = mark.getContext("2d")!;
+            m.drawImage(logoImg, 0, 0);
+            m.globalCompositeOperation = "source-in";
+            m.fillStyle = dark ? "#7ab8ff" : "#1463b8";
+            m.fillRect(0, 0, mark.width, mark.height);
+            const size = 310;
+            ctx.save();
+            ctx.globalAlpha = 0.07;
+            ctx.drawImage(mark, (W - size) / 2, Math.max(230, H * 0.45 - size / 2), size, size);
+            ctx.restore();
         }
 
         // ── header ──
@@ -418,12 +422,12 @@ export async function buildGuestReceipt({
             align: "center",
             spacing: 4,
         });
-        hline(W / 2 - 22, W / 2 + 22, 74, "rgba(16,41,74,0.35)");
+        hline(W / 2 - 22, W / 2 + 22, 74, (dark ? "rgba(232,237,246,0.35)" : "rgba(16,41,74,0.35)"));
         text("PLAY  •  FRIENDS  •  GOOD VIBES", W / 2, 92, {
             size: 8,
             weight: 500,
             family: HEAD,
-            color: "#42536e",
+            color: (dark ? "#b3c0da" : "#42536e"),
             align: "center",
             spacing: 3.5,
         });
@@ -483,12 +487,12 @@ export async function buildGuestReceipt({
         const chipW = measure(chipTxt, { size: 12, weight: 500 }) + 52;
         const chipY = 200;
         const chipX = W / 2 - chipW / 2;
-        fillRR(chipX, chipY, chipW, 26, 13, "rgba(205,218,236,0.75)");
+        fillRR(chipX, chipY, chipW, 26, 13, (dark ? "rgba(64,92,138,0.55)" : "rgba(205,218,236,0.75)"));
         icon(chipIcon, chipX + 12, chipY + 13, 15);
         text(chipTxt, chipX + 34, chipY + 13, {
             size: 12,
             weight: 500,
-            color: "#1e3a5f",
+            color: (dark ? "#cfe0ff" : "#1e3a5f"),
         });
 
         // ── thông tin ──
@@ -522,7 +526,7 @@ export async function buildGuestReceipt({
             if (i > 0) hline(LABEL_X, W - PAD, ry);
             const cy = ry + r.h / 2;
             icon(r.icon, PAD, cy, 22);
-            text(r.label, LABEL_X, cy, { size: 14, weight: 600, color: "#4a5f80" });
+            text(r.label, LABEL_X, cy, { size: 14, weight: 600, color: (dark ? "#a9b9d6" : "#4a5f80") });
             r.lines.forEach((ln, li) => {
                 text(ln, W - PAD, cy + (li - (r.lines.length - 1) / 2) * 17, {
                     size: 14,
@@ -532,7 +536,7 @@ export async function buildGuestReceipt({
             });
             ry += r.h;
         });
-        hline(PAD, W - PAD, ry, "rgba(16,41,74,0.28)");
+        hline(PAD, W - PAD, ry, (dark ? "rgba(232,237,246,0.26)" : "rgba(16,41,74,0.28)"));
         const infoBottom = ry;
 
         // ── chi tiết thanh toán ──
@@ -550,7 +554,7 @@ export async function buildGuestReceipt({
             family: HEAD,
             spacing: 3,
         });
-        hline(PAD + secW + 14, PAD + secW + 14 + 56, secCy, "rgba(16,41,74,0.35)");
+        hline(PAD + secW + 14, PAD + secW + 14 + 56, secCy, (dark ? "rgba(232,237,246,0.35)" : "rgba(16,41,74,0.35)"));
 
         type PayRow = {
             amount: number;
@@ -679,10 +683,10 @@ export async function buildGuestReceipt({
 
         const payLayout = payRows.map((r) => {
             if (r.header) {
-                return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 46 };
+                return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 32 };
             }
             if (r.subtotal) {
-                return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 58 };
+                return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 40 };
             }
             const noteLines = r.note
                 ? r.note
@@ -693,7 +697,7 @@ export async function buildGuestReceipt({
             const detail = r.detail ?? [];
             const blockH =
                 22 + (r.sub ? 20 : 0) + detail.length * 16 + noteLines.length * 14;
-            return { ...r, noteLines, detail, blockH, h: Math.max(60, blockH + 22) };
+            return { ...r, noteLines, detail, blockH, h: Math.max(40, blockH + 14) };
         });
 
         const rowsTop = secCy + 16;
@@ -750,7 +754,7 @@ export async function buildGuestReceipt({
                 text(d.label, tx, yy + 8, {
                     size: 12,
                     weight: 500,
-                    color: d.value > 0 ? "#b91c1c" : "#15803d",
+                    color: d.value > 0 ? (dark ? "#f87171" : "#b91c1c") : (dark ? "#34d399" : "#15803d"),
                 });
                 yy += 16;
             });
@@ -761,7 +765,7 @@ export async function buildGuestReceipt({
 
             if (r.bet) {
                 // thua: "Trả thêm" / thắng: "Được giảm" + số tiền (không dùng dấu +/−)
-                const betColor = r.bet > 0 ? "#dc2626" : "#16a34a";
+                const betColor = r.bet > 0 ? (dark ? "#f87171" : "#dc2626") : (dark ? "#34d399" : "#16a34a");
                 text(r.bet > 0 ? "Trả thêm" : "Được giảm", W - PAD, cy - 11, {
                     size: 11,
                     weight: 700,
@@ -781,7 +785,7 @@ export async function buildGuestReceipt({
                     weight: 500,
                     family: ROWNUM,
                     align: "right",
-                    color: r.amber ? "#b45309" : NAVY,
+                    color: r.amber ? (dark ? "#fbbf24" : "#b45309") : NAVY,
                 });
             }
             py += r.h;
@@ -789,7 +793,7 @@ export async function buildGuestReceipt({
 
         // ── tổng cộng ──
         const totalY = py + 2;
-        hline(PAD, W - PAD, totalY, "rgba(16,41,74,0.28)");
+        hline(PAD, W - PAD, totalY, (dark ? "rgba(232,237,246,0.26)" : "rgba(16,41,74,0.28)"));
         const totalCy = totalY + 32;
         text("Tổng phải trả", PAD, totalCy, {
             size: 15,
@@ -822,19 +826,19 @@ export async function buildGuestReceipt({
             family: HEAD,
             align: "center",
             spacing: 2.5,
-            color: "#2b3f63",
+            color: (dark ? "#cfe0ff" : "#2b3f63"),
         });
         hline(
             W / 2 - qTitleW / 2 - 14 - 38,
             W / 2 - qTitleW / 2 - 14,
             qTop,
-            "rgba(16,41,74,0.4)",
+            (dark ? "rgba(232,237,246,0.4)" : "rgba(16,41,74,0.4)"),
         );
         hline(
             W / 2 + qTitleW / 2 + 14,
             W / 2 + qTitleW / 2 + 14 + 38,
             qTop,
-            "rgba(16,41,74,0.4)",
+            (dark ? "rgba(232,237,246,0.4)" : "rgba(16,41,74,0.4)"),
         );
 
         const FR = 140;
@@ -884,7 +888,7 @@ export async function buildGuestReceipt({
 
         // 4 góc khung
         ctx.save();
-        ctx.strokeStyle = NAVY;
+        ctx.strokeStyle = dark ? "#5b9cf5" : NAVY;
         ctx.lineWidth = 3;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
@@ -940,11 +944,11 @@ export async function buildGuestReceipt({
             avail,
             measure(transferNote, { size: noteSize, weight: 600 }) + 42,
         );
-        fillRR(tx, nt + 14, nW, 24, 12, "rgba(205,218,236,0.75)");
+        fillRR(tx, nt + 14, nW, 24, 12, (dark ? "rgba(64,92,138,0.55)" : "rgba(205,218,236,0.75)"));
         text(transferNote, tx + 12, nt + 26, {
             size: noteSize,
             weight: 600,
-            color: "#1e3a5f",
+            color: (dark ? "#cfe0ff" : "#1e3a5f"),
         });
         icon(icCopy, tx + nW - 24, nt + 26, 14);
 

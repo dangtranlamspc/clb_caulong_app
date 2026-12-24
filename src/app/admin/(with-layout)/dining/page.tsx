@@ -160,6 +160,11 @@ export default function AdminDiningPage() {
                                     </div>
                                     <p className="mt-2 pr-10 text-sm font-bold text-[var(--text)]">
                                         {Number(e.total_bill) > 0 ? formatVnd(Number(e.total_bill)) : "Chưa nhập bill"}
+                                        {e.status !== "open" && Number(e.surplus_amount) > 0 && (
+                                            <span className="ml-2 text-xs font-semibold text-[var(--primary)]">
+                                                Thu dư +{formatVnd(Number(e.surplus_amount))}
+                                            </span>
+                                        )}
                                     </p>
                                 </button>
 

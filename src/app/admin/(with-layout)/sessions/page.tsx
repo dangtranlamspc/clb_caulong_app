@@ -13,6 +13,7 @@ import {
   Eye,
   Loader2,
   Wallet,
+  Landmark,
   CornerDownRight,
   CheckCircle2,
 } from "lucide-react";
@@ -39,14 +40,14 @@ const BTN3D = {
 };
 
 const STATUS_CONFIG: Record<string, { label: string; cls: string }> = {
-  open: { label: "Mở đăng ký", cls: "bg-[var(--success-soft)] text-[var(--success)]" },
-  full: { label: "Đã đầy", cls: "bg-[var(--warning-soft)] text-[var(--warning)]" },
+  open: { label: "Mở đăng ký", cls: "bg-emerald-700 text-white" },
+  full: { label: "Đã đầy", cls: "bg-amber-700 text-white" },
   waiting_payment: {
     label: "Chờ thanh toán",
-    cls: "bg-[var(--primary-soft)] text-[var(--primary)]",
+    cls: "bg-blue-600 text-white",
   },
-  cancelled: { label: "Đã hủy", cls: "bg-[var(--danger-soft)] text-[var(--danger)]" },
-  completed: { label: "Hoàn thành", cls: "bg-[var(--surface-muted)] text-[var(--text-muted)]" },
+  cancelled: { label: "Đã hủy", cls: "bg-red-600 text-white" },
+  completed: { label: "Hoàn thành", cls: "bg-slate-600 text-white" },
 };
 
 const STATUS_NEXT: Record<
@@ -408,8 +409,9 @@ export default function SessionsPage() {
       }
       if (Boolean(reg.payment_reference) && reg.payment_reference !== "TIEN_MAT")
         return {
-          label: "🏦 Chuyển khoản (đã nộp bill)",
-          cls: "bg-[var(--primary-soft)] text-[var(--primary)]",
+          label: "Chuyển khoản (đã nộp bill)",
+          cls: "bg-blue-600 text-white",
+          isTransfer: true,
         };
       if (reg.payment_method === "cash")
         return {
@@ -530,7 +532,7 @@ export default function SessionsPage() {
                     )}
 
                     {isMember && hostPending && (
-                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
+                      <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
                         <Wallet className="w-2.5 h-2.5" /> Ví BNB
                       </span>
                     )}
@@ -545,6 +547,7 @@ export default function SessionsPage() {
                       <span
                         className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${tag.cls}`}
                       >
+                        {tag.isTransfer && <Landmark className="w-2.5 h-2.5" />}
                         {tag.label}
                       </span>
                     )}
@@ -561,7 +564,7 @@ export default function SessionsPage() {
                           <span>
                             {g.is_guest ? g.guest_full_name : g.users?.full_name}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)]">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-blue-600 text-white">
                             <Wallet className="w-2.5 h-2.5" /> Ví BNB của {name}
                           </span>
                         </li>
@@ -580,6 +583,7 @@ export default function SessionsPage() {
                             <span
                               className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${gTag.cls}`}
                             >
+                              {gTag.isTransfer && <Landmark className="w-2.5 h-2.5" />}
                               {gTag.label}
                             </span>
                           </li>
@@ -681,7 +685,7 @@ export default function SessionsPage() {
                   s.status === "waiting_payment"
                     ? s.pending_action_count > 0
                       ? STATUS_CONFIG.waiting_payment
-                      : { label: "Chờ chốt thanh toán", cls: "bg-[var(--primary-soft)] text-[var(--primary)]" }
+                      : { label: "Chờ chốt thanh toán", cls: "bg-blue-600 text-white" }
                     : (STATUS_CONFIG[s.status] ?? STATUS_CONFIG.open);
                 const nextActions = STATUS_NEXT[s.status] ?? [];
                 const busy = actionId === s.id;

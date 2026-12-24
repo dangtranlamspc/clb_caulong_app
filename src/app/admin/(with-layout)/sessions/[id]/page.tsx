@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type ReactNode, useCallback } from "react";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import {
-  
+
   Clock,
   MapPin,
   Users,
@@ -20,6 +20,7 @@ import {
   Calculator,
   RotateCcw,
   Wallet,
+  Landmark,
   ChevronDown,
   ShieldAlert,
   Share2,
@@ -55,6 +56,7 @@ import {
   SESSION_UI_CSS,
   Switch,
   TONE_SOFT,
+  TONE_SOLID,
   formatVnd,
   type BtnTone,
   type Tone,
@@ -792,7 +794,7 @@ export default function SessionDetailPage() {
     const getPaymentTag = (
       reg: any,
       hostName?: string,
-    ): { label: string; tone: Tone } => {
+    ): { label: string; tone: Tone; isTransfer?: boolean } => {
       const isIndependentGuest = reg.is_guest && !reg.user_id;
       if (isIndependentGuest && reg.payment_method === "cash")
         return { label: "💵 Tiền mặt", tone: "success" };
@@ -800,7 +802,7 @@ export default function SessionDetailPage() {
         Boolean(reg.payment_reference) &&
         reg.payment_reference !== "TIEN_MAT"
       )
-        return { label: "🏦 Chuyển khoản (đã nộp bill)", tone: "primary" };
+        return { label: "Chuyển khoản (đã nộp bill)", tone: "primary", isTransfer: true };
       if (reg.payment_method === "cash")
         return { label: "💵 Tiền mặt (tự yêu cầu)", tone: "success" };
       if (reg.payment_method === "grouped_with_host")
@@ -865,6 +867,7 @@ export default function SessionDetailPage() {
                         {isMember && hostPending && (
                           <Chip
                             tone="primary"
+                            solid
                             icon={<Wallet className="h-3 w-3" />}
                           >
                             Ví BNB
@@ -876,7 +879,13 @@ export default function SessionDetailPage() {
                           </Chip>
                         )}
                         {hostReview && tag && (
-                          <Chip tone={tag.tone}>{tag.label}</Chip>
+                          <Chip
+                            tone={tag.tone}
+                            solid={tag.isTransfer}
+                            icon={tag.isTransfer ? <Landmark className="h-3 w-3" /> : undefined}
+                          >
+                            {tag.label}
+                          </Chip>
                         )}
                       </div>
 
@@ -892,6 +901,7 @@ export default function SessionDetailPage() {
                                 <span>{nameOf(g)}</span>
                                 <Chip
                                   tone="primary"
+                                  solid
                                   icon={<Wallet className="h-3 w-3" />}
                                 >
                                   Ví BNB của {name}
@@ -907,7 +917,13 @@ export default function SessionDetailPage() {
                                 >
                                   <CornerDownRight className="h-3 w-3 shrink-0 text-[var(--text-faint)]" />
                                   <span>{nameOf(g)}</span>
-                                  <Chip tone={gTag.tone}>{gTag.label}</Chip>
+                                  <Chip
+                                    tone={gTag.tone}
+                                    solid={gTag.isTransfer}
+                                    icon={gTag.isTransfer ? <Landmark className="h-3 w-3" /> : undefined}
+                                  >
+                                    {gTag.label}
+                                  </Chip>
                                 </li>
                               );
                             })}
@@ -1933,14 +1949,15 @@ export default function SessionDetailPage() {
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <Chip
                 tone={cfg.tone}
+                solid={attention || cfg.tone === "success"}
                 className="relative"
                 icon={<StatusIcon className="h-3 w-3" />}
               >
                 {cfg.label}
                 {attention && (
                   <span className="absolute -right-0.5 -top-0.5 flex h-2 w-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-current opacity-60 motion-reduce:animate-none" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-current" />
+                    <span className={`absolute inline-flex h-full w-full animate-ping rounded-full ${RAIL[cfg.tone]} opacity-60 motion-reduce:animate-none`} />
+                    <span className={`relative inline-flex h-2 w-2 rounded-full ${RAIL[cfg.tone]}`} />
                   </span>
                 )}
               </Chip>
@@ -1949,7 +1966,9 @@ export default function SessionDetailPage() {
                 <Chip tone="success">💵 Tiền mặt</Chip>
               )}
               {reg.payment_method === "bank_transfer" && (
-                <Chip tone="primary">🏦 Chuyển khoản</Chip>
+                <Chip tone="primary" solid icon={<Landmark className="h-3 w-3" />}>
+                  Chuyển khoản
+                </Chip>
               )}
 
               {!hideWalletChip &&
@@ -1962,14 +1981,14 @@ export default function SessionDetailPage() {
               {!hideWalletChip &&
                 reg.payment_method === "wallet_grouped" &&
                 reg.host_registration_id && (
-                  <Chip tone="primary" icon={<Wallet className="h-3 w-3" />}>
+                  <Chip tone="primary" solid icon={<Wallet className="h-3 w-3" />}>
                     Ví BNB của {hostName ?? "host"}
                   </Chip>
                 )}
               {!hideWalletChip &&
                 reg.payment_method === "wallet" &&
                 reg.host_registration_id && (
-                  <Chip tone="primary" icon={<Wallet className="h-3 w-3" />}>
+                  <Chip tone="primary" solid icon={<Wallet className="h-3 w-3" />}>
                     Ví BNB của {displayName}
                   </Chip>
                 )}
@@ -1989,7 +2008,7 @@ export default function SessionDetailPage() {
                   (reg.payment_method === "wallet_grouped" && !reg.host_registration_id) ||
                   (reg.payment_method === "wallet_pending_confirm" &&
                     !reg.host_registration_id)) && (
-                  <Chip tone="primary" icon={<Wallet className="h-3 w-3" />}>
+                  <Chip tone="primary" solid icon={<Wallet className="h-3 w-3" />}>
                     Ví BNB
                     {reg.payment_method === "wallet_pending_confirm" ? " (chờ xác nhận)" : ""}
                   </Chip>
@@ -2403,10 +2422,11 @@ export default function SessionDetailPage() {
                     {session.title}
                   </h1>
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <Chip tone={statusMeta.tone}>{statusMeta.label}</Chip>
+                    <Chip tone={statusMeta.tone} solid>{statusMeta.label}</Chip>
                     {canAddMember && hintText && (
                       <Chip
                         tone="warning"
+                        solid
                         icon={<Hourglass className="h-3 w-3" />}
                       >
                         Còn {hintText}
@@ -2523,10 +2543,10 @@ export default function SessionDetailPage() {
                     {pipeline.map((p) => (
                       <span
                         key={p.label}
-                        className={`inline-flex shrink-0 items-center gap-2 rounded-full border py-1 pl-3 pr-1 text-xs font-medium ${TONE_SOFT[p.tone]}`}
+                        className={`inline-flex shrink-0 items-center gap-2 rounded-full border py-1 pl-3 pr-1 text-xs font-medium ${["warning", "primary", "success"].includes(p.tone) ? TONE_SOLID[p.tone] : TONE_SOFT[p.tone]}`}
                       >
                         {p.label}
-                        <span className="min-w-[22px] rounded-full bg-[var(--surface)] px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums">
+                        <span className="min-w-[22px] rounded-full bg-[var(--surface)] px-1.5 py-0.5 text-center text-[11px] font-bold tabular-nums text-[var(--text)]">
                           {p.count}
                         </span>
                       </span>

@@ -26,6 +26,15 @@ export const TONE_SOFT: Record<Tone, string> = {
         "bg-[var(--surface-muted)] text-[var(--text-muted)] border-[var(--border)]",
 };
 
+export const TONE_SOLID: Record<Tone, string> = {
+    primary: "bg-blue-600 text-white border-transparent",
+    success: "bg-emerald-700 text-white border-transparent",
+    warning: "bg-amber-700 text-white border-transparent",
+    danger: "bg-red-600 text-white border-transparent",
+    purple: "bg-purple-600 text-white border-transparent",
+    neutral: "bg-slate-600 text-white border-transparent",
+};
+
 export const TONE_ICON: Record<Tone, string> = {
     primary: "bg-[var(--primary-soft)] text-[var(--primary)]",
     success: "bg-[var(--success-soft)] text-[var(--success)]",
@@ -57,18 +66,20 @@ export const SESSION_UI_CSS = `
 
 export function Chip({
     tone = "neutral",
+    solid = false,
     icon,
     className = "",
     children,
 }: {
     tone?: Tone;
+    solid?: boolean;
     icon?: ReactNode;
     className?: string;
     children: ReactNode;
 }) {
     return (
         <span
-            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium ${TONE_SOFT[tone]} ${className}`}
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-medium ${(solid ? TONE_SOLID : TONE_SOFT)[tone]} ${className}`}
         >
             {icon}
             {children}

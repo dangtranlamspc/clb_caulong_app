@@ -7,8 +7,6 @@ import {
     Landmark,
     Receipt,
     Share2,
-    LockOpen,
-    Lock
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
@@ -39,6 +37,10 @@ const METHOD_OPTS: { v: SettleMode; label: string; icon: any; memberOnly?: boole
 ];
 
 const fmtNum = (n: number) => (n ? n.toLocaleString("vi-VN") : "");
+/* tìm không phân biệt dấu: "duc" khớp "Đức" */
+const noAccent = (v: string) =>
+    v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().trim();
+
 const parseNum = (raw: string) => {
     const d = raw.replace(/\D/g, "");
     return d ? parseInt(d, 10) : 0;
@@ -125,17 +127,17 @@ export default function AdminDiningDetailPage() {
         return () => { supabase.removeChannel(ch); };
     }, [id]);
 
+    /* mở modal: tải toàn bộ thành viên một lần, lọc ngay trên máy */
     useEffect(() => {
-        if (!showAdd || tab !== "member") return;
-        const t = setTimeout(async () => {
-            setSearching(true);
-            try {
-                const { data } = await membersAdminApi.searchMembers(search.trim());
-                setResults(data ?? []);
-            } finally { setSearching(false); }
-        }, 300);
-        return () => clearTimeout(t);
-    }, [search, showAdd, tab]);
+        if (!showAdd) return;
+        let stale = false;
+        setSearching(true);
+        membersAdminApi.searchAllMembers()
+            .then(({ data }) => { if (!stale) setResults(data ?? []); })
+            .catch(() => { })
+            .finally(() => { if (!stale) setSearching(false); });
+        return () => { stale = true; };
+    }, [showAdd]);
 
     const run = async (key: string, fn: () => Promise<any>, ok: string) => {
         setBusy(key);
@@ -167,6 +169,20 @@ export default function AdminDiningDetailPage() {
     const requests = all.filter((p) => p.approval_status === "pending");
     const n = parts.length;
     const existingIds = new Set(all.map((p) => p.user_id).filter(Boolean));
+    const term = noAccent(search);
+    const filtered = results.filter(
+        (m) => noAccent(m.full_name ?? "").includes(term) || (m.phone ?? "").includes(term),
+    );
+    const selectedIds = new Set(selected.map((m) => m.id));
+    const selectable = filtered.filter((m) => !existingIds.has(m.id));
+    const allPicked = selectable.length > 0 && selectable.every((m) => selectedIds.has(m.id));
+    const toggleAll = () => {
+        const ids = new Set(selectable.map((m) => m.id));
+        setSelected((prev) => {
+            const rest = prev.filter((m) => !ids.has(m.id));
+            return allPicked ? rest : [...rest, ...selectable];
+        });
+    };
     const st = DINING_STATUS[ev.status] ?? DINING_STATUS.open;
     const isOpen = ev.status === "open";
     const total = Number(bill) || 0;
@@ -183,7 +199,15 @@ export default function AdminDiningDetailPage() {
 
     const sumAmounts = parts.reduce((s, p) => s + (amounts[p.id] ?? 0), 0);
     const diff = total - sumAmounts;
-    const canSend = isOpen && n > 0 && total > 0 && diff === 0;
+    const surplus = Math.max(0, -diff);
+    /* cho phép thu nhiều hơn bill, chỉ chặn khi còn thiếu */
+    const canSend = isOpen && n > 0 && total > 0 && diff <= 0;
+    const share = n > 0 ? Math.floor(total / n) : 0;
+
+    /* sau khi gửi hóa đơn: tính từ dữ liệu đã lưu */
+    const billTotal = Number(ev.total_bill ?? 0);
+    const billedSum = parts.reduce((s, p) => s + Number(p.amount ?? 0), 0);
+    const savedSurplus = Number(ev.surplus_amount ?? Math.max(0, billedSum - billTotal));
 
     const handleSplitEqually = () => {
         if (n === 0) return toast.error("Chưa có ai tham gia để chia tiền");
@@ -211,20 +235,16 @@ export default function AdminDiningDetailPage() {
         return next;
     };
 
-    /* sửa tay 1 người: khóa người đó, chia lại phần còn lại */
+    /* sửa tay 1 người: chỉ đổi số của người đó, người khác giữ nguyên */
     const handleAmountChange = (pid: string, value: number) => {
-        const newLocked = new Set(lockedIds);
-        newLocked.add(pid);
-        setLockedIds(newLocked);
-        setAmounts(redistribute(newLocked, { ...amounts, [pid]: value }));
+        setLockedIds((prev) => new Set(prev).add(pid));
+        setAmounts((prev) => ({ ...prev, [pid]: value }));
     };
 
-    /* mở khóa 1 người: số của họ sẽ được tính lại theo phần còn lại */
-    const handleUnlock = (pid: string) => {
-        const newLocked = new Set(lockedIds);
-        newLocked.delete(pid);
-        setLockedIds(newLocked);
-        setAmounts(redistribute(newLocked, amounts));
+    /* trả 1 người về mức chia đều */
+    const handleResetAmount = (pid: string) => {
+        setLockedIds((prev) => new Set([...prev].filter((i) => i !== pid)));
+        setAmounts((prev) => ({ ...prev, [pid]: share }));
     };
 
     const toggleMode = (pid: string, m: SettleMode, isGuest: boolean) =>
@@ -235,6 +255,7 @@ export default function AdminDiningDetailPage() {
         const walletCount = parts.filter((p) => modes[p.id] === "wallet").length;
         const msg =
             `Gửi hóa đơn ${formatVnd(total)} cho ${n} người?` +
+            (surplus > 0 ? `\nTổng thu ${formatVnd(sumAmounts)}, thu dư ${formatVnd(surplus)}.` : "") +
             (walletCount ? `\n${walletCount} người sẽ bị trừ thẳng ví BNB.` : "");
         if (!confirm(msg)) return;
 
@@ -242,6 +263,7 @@ export default function AdminDiningDetailPage() {
         try {
             const { data } = await diningAdminApi.issueBill(id, {
                 total_bill: total,
+                ...(surplus > 0 ? { surplus_amount: surplus } : {}),
                 amounts: parts.map((p) => ({
                     participant_id: p.id,
                     amount: amounts[p.id] ?? 0,
@@ -385,12 +407,28 @@ export default function AdminDiningDetailPage() {
                 <section className={`${CARD} space-y-3 p-5`}>
                     <div className="flex items-center justify-between">
                         <span className="text-sm text-[var(--text-muted)]">
-                            Đã thu <strong className="text-[var(--text)]">{formatVnd(collected)}</strong> / {formatVnd(Number(ev.total_bill))}
+                            Đã thu <strong className="text-[var(--text)]">{formatVnd(collected)}</strong> / {formatVnd(billedSum)}
                         </span>
                         <Btn k="reopen" tone="gray" onClick={() => setShowReopen(true)}>
                             <RotateCcw className="h-3 w-3" /> Mở lại
                         </Btn>
                     </div>
+                    {savedSurplus > 0 && (
+                        <dl className="space-y-1 border-t border-[var(--border)] pt-3 text-sm">
+                            <div className="flex justify-between text-[var(--text-muted)]">
+                                <dt>Tiền bill</dt>
+                                <dd className="tabular-nums">{formatVnd(billTotal)}</dd>
+                            </div>
+                            <div className="flex justify-between text-[var(--text-muted)]">
+                                <dt>Tổng phải thu</dt>
+                                <dd className="tabular-nums">{formatVnd(billedSum)}</dd>
+                            </div>
+                            <div className="flex justify-between font-bold text-[var(--primary)]">
+                                <dt>Thu dư</dt>
+                                <dd className="tabular-nums">+{formatVnd(savedSurplus)}</dd>
+                            </div>
+                        </dl>
+                    )}
                 </section>
             )}
 
@@ -617,15 +655,15 @@ export default function AdminDiningDetailPage() {
                                                 <button
                                                     type="button"
                                                     disabled={!locked}
-                                                    onClick={() => handleUnlock(p.id)}
-                                                    aria-label={locked ? "Bỏ khóa, tính lại số tiền" : "Số tiền tự động chia đều"}
-                                                    title={locked ? "Đã sửa tay, bấm để tự chia lại" : "Đang tự chia đều"}
+                                                    onClick={() => handleResetAmount(p.id)}
+                                                    aria-label="Trả về mức chia đều"
+                                                    title={locked ? "Đã sửa tay, bấm để trả về mức chia đều" : "Chưa sửa tay"}
                                                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors ${locked
                                                         ? "border-amber-500/40 bg-[var(--warning-soft)] text-[var(--warning)]"
                                                         : "border-[var(--border)] text-[var(--text-faint)] opacity-60"
                                                         }`}
                                                 >
-                                                    {locked ? <Lock className="h-4 w-4" /> : <LockOpen className="h-4 w-4" />}
+                                                    <RotateCcw className="h-4 w-4" />
                                                 </button>
                                             </div>
 
@@ -666,18 +704,31 @@ export default function AdminDiningDetailPage() {
                             <div className="space-y-3 border-t border-[var(--border)] pt-3">
                                 <div className="flex justify-between text-sm font-bold">
                                     <span>Tổng cộng</span>
-                                    <span className={diff === 0 && total > 0 ? "text-[var(--primary)]" : "text-[var(--warning)]"}>
+                                    <span className={diff <= 0 && total > 0 ? "text-[var(--primary)]" : "text-[var(--warning)]"}>
                                         {formatVnd(sumAmounts)} / {formatVnd(total)}
                                     </span>
                                 </div>
 
-                                {total > 0 && diff !== 0 && (
-                                    <p className="text-xs text-[var(--warning)]">
-                                        {diff > 0
-                                            ? `Còn thiếu ${formatVnd(diff)} so với tổng bill.`
-                                            : `Đang dư ${formatVnd(-diff)} so với tổng bill.`}{" "}
-                                        Bấm "Chia đều" hoặc chỉnh lại số tiền từng người.
-                                    </p>
+                                {total > 0 && diff > 0 && (
+                                    <div className="space-y-1 text-xs text-[var(--warning)]">
+                                        <p>Còn thiếu {formatVnd(diff)} so với tổng bill.</p>
+                                        {parts.some((p) => !lockedIds.has(p.id)) && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setAmounts(redistribute(lockedIds, amounts))}
+                                                className="font-semibold underline"
+                                            >
+                                                Chia phần còn lại cho người chưa sửa
+                                            </button>
+                                        )}
+                                    </div>
+                                )}
+
+                                {total > 0 && surplus > 0 && (
+                                    <div className="flex justify-between rounded-lg bg-[var(--success-soft)] px-3 py-2 text-sm font-semibold text-[var(--text)]">
+                                        <span>Thu dư</span>
+                                        <span className="tabular-nums">+{formatVnd(surplus)}</span>
+                                    </div>
                                 )}
 
                                 {parts.some((p) => modes[p.id] === "wallet") && (
@@ -735,20 +786,35 @@ export default function AdminDiningDetailPage() {
                                             />
                                         </div>
                                         {selected.length > 0 && (
-                                            <div className="flex flex-wrap gap-1.5">
+                                            <div className="flex max-h-20 flex-wrap gap-1.5 overflow-y-auto">
                                                 {selected.map((m) => (
-                                                    <Chip key={m.id} tone="primary">{m.full_name}</Chip>
+                                                    <button
+                                                        key={m.id} type="button"
+                                                        aria-label={`Bỏ chọn ${m.full_name}`}
+                                                        onClick={() => setSelected((prev) => prev.filter((x) => x.id !== m.id))}
+                                                    >
+                                                        <Chip tone="primary">{m.full_name} ×</Chip>
+                                                    </button>
                                                 ))}
                                             </div>
                                         )}
-                                        <div className="max-h-64 overflow-y-auto rounded-xl border border-[var(--border)]">
+                                        <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                                            <span>Đã chọn {selected.length} · {filtered.length} thành viên</span>
+                                            <button
+                                                type="button" onClick={toggleAll} disabled={selectable.length === 0}
+                                                className="font-semibold text-[var(--primary)] disabled:opacity-40"
+                                            >
+                                                {allPicked ? "Bỏ chọn tất cả" : `Chọn tất cả (${selectable.length})`}
+                                            </button>
+                                        </div>
+                                        <div className="max-h-[45vh] overflow-y-auto rounded-xl border border-[var(--border)]">
                                             {searching ? (
-                                                <p className="py-4 text-center text-sm text-[var(--text-faint)]">Đang tìm...</p>
-                                            ) : results.length === 0 ? (
+                                                <p className="py-4 text-center text-sm text-[var(--text-faint)]">Đang tải...</p>
+                                            ) : filtered.length === 0 ? (
                                                 <p className="py-4 text-center text-sm text-[var(--text-faint)]">Không tìm thấy</p>
                                             ) : (
                                                 <ul className="divide-y divide-[var(--border)]">
-                                                    {results.map((m) => {
+                                                    {filtered.map((m) => {
                                                         const already = existingIds.has(m.id);
                                                         const on = selected.some((x) => x.id === m.id);
                                                         return (
