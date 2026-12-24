@@ -1,4 +1,5 @@
 import { lateFeeOf } from "./late-fee";
+import { drawPatternBackground } from "./receipt-canvas";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 
@@ -356,55 +357,7 @@ export async function buildGuestReceipt({
             if (img) ctx.drawImage(img, x, cy - h / 2, w, h);
         };
 
-        // ── nền: hoa văn kiểu biên lai ngân hàng + logo chìm ──
-        const baseGrad = ctx.createLinearGradient(0, 0, W, H);
-        baseGrad.addColorStop(0, dark ? "#0b1426" : "#f7faff");
-        baseGrad.addColorStop(0.55, dark ? "#101d36" : "#eef4fd");
-        baseGrad.addColorStop(1, dark ? "#0c1a33" : "#e2ecfb");
-        ctx.fillStyle = baseGrad;
-        ctx.fillRect(0, 0, W, H);
-
-        ctx.save();
-        ctx.lineWidth = 0.6;
-        ctx.strokeStyle = dark ? "rgba(122,184,255,0.10)" : "rgba(20,99,184,0.10)";
-        // dải sóng mảnh ở đầu và cuối biên lai
-        for (const base of [56, H - 70]) {
-            for (let i = 0; i < 14; i++) {
-                ctx.beginPath();
-                for (let x = 0; x <= W; x += 3) {
-                    const y = base + i * 5 + Math.sin(x / 46 + i * 0.32) * 18;
-                    if (x === 0) ctx.moveTo(x, y);
-                    else ctx.lineTo(x, y);
-                }
-                ctx.stroke();
-            }
-        }
-        // hoa thị (guilloche) ở hai góc
-        for (const [cx, cy] of [[W, H * 0.3], [0, H * 0.72]]) {
-            for (let k = 0; k < 18; k++) {
-                ctx.beginPath();
-                ctx.ellipse(cx, cy, 130, 46, (k * Math.PI) / 18, 0, Math.PI * 2);
-                ctx.stroke();
-            }
-        }
-        ctx.restore();
-
-        // logo gốc màu trắng -> tô lại màu rồi in chìm giữa biên lai
-        if (logoImg) {
-            const mark = document.createElement("canvas");
-            mark.width = logoImg.naturalWidth;
-            mark.height = logoImg.naturalHeight;
-            const m = mark.getContext("2d")!;
-            m.drawImage(logoImg, 0, 0);
-            m.globalCompositeOperation = "source-in";
-            m.fillStyle = dark ? "#7ab8ff" : "#1463b8";
-            m.fillRect(0, 0, mark.width, mark.height);
-            const size = 310;
-            ctx.save();
-            ctx.globalAlpha = 0.07;
-            ctx.drawImage(mark, (W - size) / 2, Math.max(230, H * 0.45 - size / 2), size, size);
-            ctx.restore();
-        }
+        drawPatternBackground(ctx, logoImg, W, H, dark);
 
         // ── header ──
         text("BIÊN LAI THANH TOÁN", W / 2, 38, {

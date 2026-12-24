@@ -8,7 +8,7 @@ import { eventsAdminApi, registrationsAdminApi, walletAdminApi, sessionBetsAdmin
 import { betBreakdown, buildBetLineMaps, pickBetLines, type BetLineMaps } from '@/lib/bet-lines';
 import toast from 'react-hot-toast';
 import ReceiptPreviewModal from '@/components/admin/shared/ReceiptPreviewModal';
-import { drawReceiptBackground, ensureReceiptFonts } from '@/lib/receipt-canvas';
+import { drawPatternBackground, ensureReceiptFonts } from '@/lib/receipt-canvas';
 import { normalizeFee, lateFeeOf } from '@/lib/late-fee';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import LateFeeCard from '@/components/member/sessions/LateFeeCard';
@@ -295,17 +295,18 @@ export default function AdminTransactionDetailModal({
             const ROWNUM = `'Barlow Semi Condensed','Barlow',${FALLBACK}`;
             const AMOUNT = `'Barlow Condensed','Barlow',${FALLBACK}`;
 
-            const NAVY = '#10294a';
-            const ICON = '#1e3a5f';
-            const MUTED = '#8a9bb5';
-            const SOFT = '#445a7a'; // chữ phụ đủ đậm để nổi trên nền
-            const LINE = 'rgba(16,41,74,0.14)';
-            const STRONG_LINE = 'rgba(16,41,74,0.28)';
-            const GREEN = '#059669';
-            const RED = '#dc2626';
-            const AMBER = '#b45309';
+            const dark = document.documentElement.classList.contains('dark');
+            const NAVY = dark ? '#e8edf6' : '#10294a';
+            const ICON = dark ? '#cfe0ff' : '#1e3a5f';
+            const MUTED = dark ? '#8e9bb3' : '#8a9bb5';
+            const SOFT = dark ? '#a9b9d6' : '#445a7a'; // chữ phụ đủ đậm để nổi trên nền
+            const LINE = dark ? 'rgba(232,237,246,0.14)' : 'rgba(16,41,74,0.14)';
+            const STRONG_LINE = dark ? 'rgba(232,237,246,0.28)' : 'rgba(16,41,74,0.28)';
+            const GREEN = dark ? '#34d399' : '#059669';
+            const RED = dark ? '#f87171' : '#dc2626';
+            const AMBER = dark ? '#fbbf24' : '#b45309';
 
-            const BG_SRC = '/bg/receipt-bg.webp';
+            const LOGO_SRC = '/bg/logo_team.webp';
             const QR_SRC = '/qr/qr-ng-ngoi.webp';
             const SHUTTLE_SRC = '/bg/cau-long-icon.webp';
 
@@ -351,7 +352,7 @@ export default function AdminTransactionDetailModal({
 
             const [
                 icUser, icUsers, icCal, icClock, icChat, icWallet, icCard, icBank, icDoc, icPlus,
-                icCourt, qrImg, bgImg, shuttleImg,
+                icCourt, qrImg, logoImg, shuttleImg,
             ] = await Promise.all([
                 svgImg(P.user, ICON, 22),
                 svgImg(P.users, ICON, 22),
@@ -368,7 +369,7 @@ export default function AdminTransactionDetailModal({
                     'none', 26, '0 0 44 30', 18,
                 ),
                 loadImg(QR_SRC, true),
-                loadImg(BG_SRC, true),
+                loadImg(LOGO_SRC, true),
                 loadImg(SHUTTLE_SRC, true),
             ]);
 
@@ -480,13 +481,13 @@ export default function AdminTransactionDetailModal({
                     if (img) ctx.drawImage(img, x, cy - h / 2, w, h);
                 };
 
-                drawReceiptBackground(ctx, bgImg, W, H);
+                drawPatternBackground(ctx, logoImg, W, H, dark);
 
                 text('BIÊN LAI GIAO DỊCH', W / 2, 38, { size: 20, weight: 500, family: HEAD, align: 'center', spacing: 3 });
                 text('BNB BADMINTON CLUB', W / 2, 62, { size: 9, weight: 500, family: HEAD, color: MUTED, align: 'center', spacing: 4 });
-                hline(W / 2 - 22, W / 2 + 22, 74, 'rgba(16,41,74,0.35)');
+                hline(W / 2 - 22, W / 2 + 22, 74, dark ? 'rgba(232,237,246,0.35)' : 'rgba(16,41,74,0.35)');
                 text('PLAY  •  FRIENDS  •  GOOD VIBES', W / 2, 92, {
-                    size: 8, weight: 500, family: HEAD, color: '#42536e', align: 'center', spacing: 3.5,
+                    size: 8, weight: 500, family: HEAD, color: dark ? '#b3c0da' : '#42536e', align: 'center', spacing: 3.5,
                 });
 
                 text('SỐ TIỀN GIAO DỊCH', W / 2, 128, { size: 9, weight: 500, family: HEAD, align: 'center', spacing: 3 });
@@ -501,7 +502,7 @@ export default function AdminTransactionDetailModal({
                 const chipW = measure(chipTxt, { size: 12, weight: 500 }) + 52;
                 const chipY = 200;
                 const chipX = W / 2 - chipW / 2;
-                fillRR(chipX, chipY, chipW, 26, 13, 'rgba(205,218,236,0.75)');
+                fillRR(chipX, chipY, chipW, 26, 13, dark ? 'rgba(64,92,138,0.55)' : 'rgba(205,218,236,0.75)');
                 icon(icWallet, chipX + 12, chipY + 13, 15);
                 text(chipTxt, chipX + 34, chipY + 13, { size: 12, weight: 500, color: ICON });
 
@@ -522,15 +523,15 @@ export default function AdminTransactionDetailModal({
                 const VAL_W = CW - 40 - 125;
                 let y = 244;
                 infoRows.forEach((r, i) => {
-                    const lines = wrap(r.value, VAL_W, { size: 13, weight: 600 });
+                    const lines = wrap(r.value, VAL_W, { size: 14, weight: 700 });
                     const h = Math.max(42, lines.length * 17 + 16);
                     if (i > 0) hline(LABEL_X, W - PAD, y);
                     const cy = y + h / 2;
                     icon(r.icon, PAD, cy, 22);
-                    text(r.label, LABEL_X, cy, { size: 13, color: SOFT });
+                    text(r.label, LABEL_X, cy, { size: 14, weight: 600, color: dark ? '#a9b9d6' : '#4a5f80' });
                     lines.forEach((ln, li) =>
                         text(ln, W - PAD, cy + (li - (lines.length - 1) / 2) * 17, {
-                            size: 13, weight: r.bold ? 700 : 600, align: 'right',
+                            size: 14, weight: 700, align: 'right',
                         }));
                     y += h;
                 });
@@ -540,7 +541,7 @@ export default function AdminTransactionDetailModal({
                     const cy = y + 28;
                     const tw = measure(title, { size: 12, weight: 500, family: HEAD, spacing: 3 });
                     text(title, PAD, cy, { size: 12, weight: 500, family: HEAD, spacing: 3 });
-                    hline(PAD + tw + 14, PAD + tw + 14 + 56, cy, 'rgba(16,41,74,0.35)');
+                    hline(PAD + tw + 14, PAD + tw + 14 + 56, cy, dark ? 'rgba(232,237,246,0.35)' : 'rgba(16,41,74,0.35)');
                     y = cy + 16;
                 };
 
@@ -639,7 +640,7 @@ export default function AdminTransactionDetailModal({
                         }
                         detail.forEach((d) => {
                             // chỉ in tên trận + mức cược; số cộng/trừ chỉ hiện 1 lần ở bên phải
-                            text(d.label, tx0, yy + 8, { size: 12, weight: 500, color: d.value > 0 ? '#b91c1c' : '#15803d' });
+                            text(d.label, tx0, yy + 8, { size: 12, weight: 500, color: d.value > 0 ? (dark ? '#f87171' : '#b91c1c') : (dark ? '#34d399' : '#15803d') });
                             yy += 16;
                         });
                         noteLines.forEach((ln) => {
@@ -648,7 +649,7 @@ export default function AdminTransactionDetailModal({
                         });
                         if (r.bet) {
                             // thua: "Trả thêm" / thắng: "Được giảm" + số tiền (không dùng dấu +/−)
-                            const betColor = r.bet > 0 ? '#dc2626' : '#16a34a';
+                            const betColor = r.bet > 0 ? RED : (dark ? '#34d399' : '#16a34a');
                             text(r.bet > 0 ? 'Trả thêm' : 'Được giảm', W - PAD, cy - 11, { size: 11, weight: 700, align: 'right', color: betColor });
                             text(fmt(Math.abs(r.bet)), W - PAD, cy + 7, { size: 16, weight: 500, family: ROWNUM, align: 'right', color: betColor });
                         } else {
@@ -729,9 +730,9 @@ export default function AdminTransactionDetailModal({
                 const qTop = y + 30;
                 const qTitle = 'QUÉT MÃ ĐỂ CHUYỂN KHOẢN';
                 const qTitleW = measure(qTitle, { size: 11, weight: 500, family: HEAD, spacing: 2.5 });
-                text(qTitle, W / 2, qTop, { size: 11, weight: 500, family: HEAD, align: 'center', spacing: 2.5, color: '#2b3f63' });
-                hline(W / 2 - qTitleW / 2 - 14 - 38, W / 2 - qTitleW / 2 - 14, qTop, 'rgba(16,41,74,0.4)');
-                hline(W / 2 + qTitleW / 2 + 14, W / 2 + qTitleW / 2 + 14 + 38, qTop, 'rgba(16,41,74,0.4)');
+                text(qTitle, W / 2, qTop, { size: 11, weight: 500, family: HEAD, align: 'center', spacing: 2.5, color: dark ? '#cfe0ff' : '#2b3f63' });
+                hline(W / 2 - qTitleW / 2 - 14 - 38, W / 2 - qTitleW / 2 - 14, qTop, dark ? 'rgba(232,237,246,0.4)' : 'rgba(16,41,74,0.4)');
+                hline(W / 2 + qTitleW / 2 + 14, W / 2 + qTitleW / 2 + 14 + 38, qTop, dark ? 'rgba(232,237,246,0.4)' : 'rgba(16,41,74,0.4)');
 
                 const FR = 140;
                 const fx = PAD + 6;
@@ -764,7 +765,7 @@ export default function AdminTransactionDetailModal({
                 }
 
                 ctx.save();
-                ctx.strokeStyle = NAVY;
+                ctx.strokeStyle = dark ? '#5b9cf5' : NAVY;
                 ctx.lineWidth = 3;
                 ctx.lineCap = 'round';
                 ctx.lineJoin = 'round';
@@ -797,7 +798,7 @@ export default function AdminTransactionDetailModal({
                 });
 
                 const fEnd = fy + FR + 26;
-                hline(W / 2 - 22, W / 2 + 22, fEnd, 'rgba(16,41,74,0.3)');
+                hline(W / 2 - 22, W / 2 + 22, fEnd, dark ? 'rgba(232,237,246,0.3)' : 'rgba(16,41,74,0.3)');
                 text(exportedAt, W / 2, fEnd + 18, { size: 10, color: SOFT, align: 'center' });
 
                 return fEnd + 44;
