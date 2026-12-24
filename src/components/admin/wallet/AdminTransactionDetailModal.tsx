@@ -48,6 +48,14 @@ const TX_TYPE_LABEL: Record<string, string> = {
     refund: 'Hoàn tiền',
 };
 
+// "Lưới 66u" -> "Thanh toán lưới 66u" (giữ nguyên chữ viết tắt như "CLB", không lặp "Thanh toán")
+function expenseTitle(description: string) {
+    const text = description.trim();
+    if (/^thanh toán/i.test(text.normalize('NFC'))) return text;
+    const isAcronym = text.length > 1 && text[1] !== text[1].toLowerCase();
+    return `Thanh toán ${isAcronym ? text : text.charAt(0).toLowerCase() + text.slice(1)}`;
+}
+
 function txIcon(tx: any) {
     switch (tx.type) {
         case 'topup': return { Icon: ArrowDownToLine, cls: 'bg-[var(--success-soft)] text-[var(--success)]' };
@@ -315,8 +323,7 @@ export default function AdminTransactionDetailModal({
 
             const exportedAt = `Xuất lúc ${format(new Date(), 'HH:mm, dd/MM/yyyy', { locale: vi })}`;
             const typeLabel: string =
-                shirtOrderLabel ??
-                (badgeUsesDescription ? tx.description : (TX_TYPE_LABEL[tx.type] ?? tx.type));
+                typeText;
             const splitNote = (n?: string) =>
                 n ? n.split('\n').map((l: string) => l.trim()).filter(Boolean) : [];
 
@@ -507,7 +514,7 @@ export default function AdminTransactionDetailModal({
                 text(chipTxt, chipX + 34, chipY + 13, { size: 12, weight: 500, color: ICON });
 
                 const infoRows: { icon: HTMLImageElement | null; label: string; value: string; bold?: boolean }[] = [
-                    { icon: icDoc, label: 'Tiêu đề', value: tx.title ?? '' },
+                    { icon: icDoc, label: 'Tiêu đề', value: titleText },
                 ];
                 if (tx.description && !badgeUsesDescription)
                     infoRows.push({ icon: icChat, label: 'Diễn giải', value: tx.description });
@@ -859,6 +866,13 @@ export default function AdminTransactionDetailModal({
     const isManualType = tx.type === 'manual_expense' || tx.type === 'manual_credit';
     const badgeUsesDescription = !isShirtOrder && isManualType && Boolean(tx.description);
 
+    // Admin tự trừ tiền: nhãn là "Thanh toán hoá đơn", tiêu đề lấy theo nội dung đã nhập
+    const isAdminExpense = !isShirtOrder && tx.type === 'manual_expense';
+    const typeText: string = isAdminExpense
+        ? 'Thanh toán hoá đơn'
+        : shirtOrderLabel ?? (badgeUsesDescription ? tx.description : (TX_TYPE_LABEL[tx.type] ?? tx.type));
+    const titleText: string = isAdminExpense && tx.description ? expenseTitle(tx.description) : (tx.title ?? '');
+
     return createPortal(
         <>
             <div
@@ -954,15 +968,14 @@ export default function AdminTransactionDetailModal({
                                     {isPositive ? '+' : ''}{fmt(tx.amount)}
                                 </p>
                                 <span className="text-xs font-medium text-[var(--text-faint)] bg-[var(--surface-muted)] px-2.5 py-1 rounded-full">
-                                    {shirtOrderLabel
-                                        ?? (badgeUsesDescription ? tx.description : (TX_TYPE_LABEL[tx.type] ?? tx.type))}
+                                    {typeText}
                                 </span>
                             </div>
 
                             <div className="bg-[var(--surface-muted)] rounded-xl divide-y divide-[var(--border)] overflow-hidden">
                                 <div className="flex justify-between px-4 py-3 text-sm">
                                     <span className="text-[var(--text-faint)]">Tiêu đề</span>
-                                    <span className="font-semibold text-[var(--text)] text-right">{tx.title}</span>
+                                    <span className="font-semibold text-[var(--text)] text-right">{titleText}</span>
                                 </div>
                                 {/* {tx.description && (
                                 <div className="px-4 py-3 text-sm">
@@ -1268,13 +1281,12 @@ export default function AdminTransactionDetailModal({
                                     {isPositive ? '+' : ''}{fmt(tx.amount)}
                                 </p>
                                 <span style={{ display: 'inline-block', marginTop: 10, fontSize: 11, color: '#9ca3af', background: '#f9fafb', padding: '4px 10px', borderRadius: 999 }}>
-                                    {shirtOrderLabel
-                                        ?? (badgeUsesDescription ? tx.description : (TX_TYPE_LABEL[tx.type] ?? tx.type))}
+                                    {typeText}
                                 </span>
                             </div>
 
                             <div style={{ background: '#f9fafb', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }}>
-                                <Row label="Tiêu đề" value={tx.title} />
+                                <Row label="Tiêu đề" value={titleText} />
                                 {tx.description && !badgeUsesDescription && <Row label="Diễn giải" value={tx.description} />}
                                 <Row label="Thời gian" value={format(new Date(tx.created_at), 'HH:mm, dd/MM/yyyy', { locale: vi })} />
                                 <Row label="Số dư sau giao dịch" value={fmt(tx.balance_after)} bold />
