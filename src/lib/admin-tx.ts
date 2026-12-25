@@ -4,8 +4,12 @@
  */
 export const isManualTopupTx = (tx: any) => tx?.title === "Nạp tiền thủ công";
 
-export const adminTxTitle = (tx: any): string =>
-  isManualTopupTx(tx) ? "Admin nạp giúp" : friendlyText(tx?.title);
+export const adminTxTitle = (tx: any): string => {
+  if (isManualTopupTx(tx)) return "Admin nạp giúp";
+  // phần tiền thắng còn dư sau khi trừ chi phí buổi, hoàn vào ví
+  if (tx?.title === "Tiền thắng độ") return "Hoàn tiền dư của buổi";
+  return friendlyText(tx?.title);
+};
 
 /** Đổi cách gọi trong nội dung đã lưu ở DB (vd "Tiền thắng độ"), chỉ lúc hiển thị. */
 export function friendlyText(text?: string | null): string {
