@@ -591,19 +591,46 @@ export default function SessionFinishPage() {
     betData?.ledger.find((l) => l.registration_id === regId)?.net ?? 0;
   const withBet = (regId: string, base: number) =>
     Math.max(0, base + betNetOf(regId));
-  const renderBetTag = (regId: string) => {
-    const n = betNetOf(regId);
-    if (!n) return null;
+  // thắng độ vượt chi phí buổi -> phần dư trả lại (member được tick Ví: cộng ví, còn lại: chuyển khoản)
+  const renderTotals = (reg: any, cost: number) => {
+    const bet = betNetOf(reg.id);
+    const total = cost + bet;
+    const box =
+      "flex items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 whitespace-nowrap";
+    const label = "text-xs font-medium text-[var(--text-faint)]";
+    const value = "text-base font-bold text-[var(--text)]";
     return (
-      <span
-        className={`text-[10px] font-semibold whitespace-nowrap ${
-          n > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"
-        }`}
-        title="Tiền đánh độ đã ghi nhận"
-      >
-        độ {n > 0 ? "+" : "−"}
-        {fmt(Math.abs(n))}
-      </span>
+      <div className="flex flex-col items-end gap-1.5">
+        <div className="flex flex-wrap justify-end gap-1.5">
+          <div className={box}>
+            <span className={label}>{bet ? "Tổng chi phí" : "Tổng thu"}</span>
+            <span className={value}>{fmt(cost)}</span>
+          </div>
+          {!!bet && (
+            <div
+              className={`${box} text-sm font-bold ${bet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
+              title="Tiền đánh độ đã ghi nhận"
+            >
+              {bet > 0 ? "Thua độ +" : "Thắng độ −"}
+              {fmt(Math.abs(bet))}
+            </div>
+          )}
+        </div>
+        {!!bet && total >= 0 && (
+          <div className={box}>
+            <span className={label}>Tổng thu</span>
+            <span className={value}>{fmt(total)}</span>
+          </div>
+        )}
+        {total < 0 && (
+          <div className={`${box} !whitespace-normal text-right text-sm font-bold text-[var(--warning)]`}>
+            {reg.user_id && !reg.is_guest &&
+            (walletDeductIds.has(reg.id) || walletDeductIds.has(reg.host_registration_id))
+              ? `Dư ${fmt(-total)} — cộng vào ví`
+              : `Tiền thừa ${fmt(-total)} — Khách nhận lại`}
+          </div>
+        )}
+      </div>
     );
   };
 
@@ -1180,7 +1207,7 @@ export default function SessionFinishPage() {
         }
         .tick-flash { animation: rowFlash 0.45s ease-out; }
     `}</style>
-      <div className="max-w-2xl mx-auto space-y-4 pb-28 md:pb-4">
+      <div className="max-w-2xl mx-auto space-y-4 pb-28 md:pb-4 lg:landscape:max-w-7xl">
         <div className="flex items-center gap-3">
           <BackButton onClick={goBack} variant="icon" className="hidden md:inline-flex" />
           <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -1210,602 +1237,579 @@ export default function SessionFinishPage() {
           </div>
         </div>
 
-        <div className="card space-y-4">
-          <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
-            Chi phí thực tế
-          </p>
-          <div>
-            <label className="block text-sm font-medium text-[var(--text)] mb-2">
-              🏟 Tiền sân
-            </label>
-            {renderCourtList(courts, setCourts)}
-
-            <div className={`${TOTAL_BOX} mt-3`}>
-              <span>Tổng tiền sân</span>
-              <span className="tabular-nums">{fmt(courtFee)}</span>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs text-[var(--text-muted)] mb-1">
-                Số bông cầu
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={formatNumberInput(shuttleCount)}
-                onChange={(e) =>
-                  setShuttleCount(parseNumberInput(e.target.value))
-                }
-                className="input-field"
-                placeholder="0"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-muted)] mb-1">
-                Giá 1 bông
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={formatNumberInput(shuttlePrice)}
-                onChange={(e) =>
-                  setShuttlePrice(parseNumberInput(e.target.value))
-                }
-                className="input-field"
-                placeholder="0"
-              />
-            </div>
-          </div>
-          <div className={TOTAL_BOX}>
-              <span>Tổng tiền cầu</span>
-              <span className="tabular-nums">{fmt(shuttleCost)}</span>
-            </div>
-          <div className={TOTAL_BOX_LG}>
-            <span>Tổng chi phí (chưa khoản khác)</span>
-            <span className="tabular-nums">{fmt(splittableCost)}</span>
-          </div>
-        </div>
-
-        <div className="card space-y-3">
-          <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
-            🌙 Chi phí đánh thêm
-          </p>
-          <div>
-            {renderCourtList(lateCourts, setLateCourts, resetLateManual)}
-            <div className={`${TOTAL_BOX} mt-3`}>
-              <span>Tổng tiền sân đánh thêm</span>
-              <span className="tabular-nums">{fmt(lateCourtFee)}</span>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs text-[var(--text-muted)] mb-1">
-                Số bông cầu
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={formatNumberInput(lateShuttleCount)}
-                onChange={(e) => {
-                  setLateShuttleCount(parseNumberInput(e.target.value));
-                  resetLateManual();
-                }}
-                className="input-field"
-                placeholder="0"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-[var(--text-muted)] mb-1">
-                Giá 1 bông
-              </label>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={formatNumberInput(lateShuttlePrice)}
-                onChange={(e) => {
-                  setLateShuttlePrice(parseNumberInput(e.target.value));
-                  resetLateManual();
-                }}
-                className="input-field"
-                placeholder="0"
-              />
-            </div>
-          </div>
-          <div className={TOTAL_BOX}>
-              <span>Tổng tiền cầu đánh thêm</span>
-              <span className="tabular-nums">{fmt(lateShuttleFee)}</span>
-            </div>
-          <div className={TOTAL_BOX_LG}>
-            <span>Tổng tiền đánh thêm</span>
-            <span className="tabular-nums">{fmt(lateCourtFee + lateShuttleFee)}</span>
-          </div>
-          <p className="text-xs text-[var(--text-faint)]">
-            Bấm nút 🌙 ở từng người bên dưới để chia đều tổng này cho những
-            người được chọn
-            {lateSelected.length > 0 &&
-              ` (${lateSelected.length} người · ~${fmt(Math.floor((lateCourtFee + lateShuttleFee) / lateSelected.length))}/người)`}
-            .
-          </p>
-          {/* Tạm ẩn: chọn người chia theo danh sách chip (đã thay bằng nút 🌙 ở từng người) */}
-        </div>
-
-        {id && <SessionPenaltiesCard ref={penaltiesCardRef} sessionId={id} />}
-
-        {betData && betData.bets.length > 0 && (
-          <div className="card space-y-2">
-            <div className="flex items-center gap-2">
-              <Swords className="w-4 h-4 text-[var(--primary)]" />
+        {/* Desktop / tablet ngang: chi phí bên trái, tiền từng người bên phải */}
+        <div className="space-y-4 lg:landscape:grid lg:landscape:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:landscape:items-start lg:landscape:gap-6 lg:landscape:space-y-0">
+          <div className="min-w-0 space-y-4">
+            <div className="card space-y-4">
               <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
-                Đánh độ trong buổi
+                Chi phí thực tế
               </p>
+              <div>
+                <label className="block text-sm font-medium text-[var(--text)] mb-2">
+                  🏟 Tiền sân
+                </label>
+                {renderCourtList(courts, setCourts)}
+
+                <div className={`${TOTAL_BOX} mt-3`}>
+                  <span>Tổng tiền sân</span>
+                  <span className="tabular-nums">{fmt(courtFee)}</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">
+                    Số bông cầu
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberInput(shuttleCount)}
+                    onChange={(e) =>
+                      setShuttleCount(parseNumberInput(e.target.value))
+                    }
+                    className="input-field"
+                    placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">
+                    Giá 1 bông
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberInput(shuttlePrice)}
+                    onChange={(e) =>
+                      setShuttlePrice(parseNumberInput(e.target.value))
+                    }
+                    className="input-field"
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+              <div className={TOTAL_BOX}>
+                  <span>Tổng tiền cầu</span>
+                  <span className="tabular-nums">{fmt(shuttleCost)}</span>
+                </div>
+              <div className={TOTAL_BOX_LG}>
+                <span>Tổng chi phí (chưa khoản khác)</span>
+                <span className="tabular-nums">{fmt(splittableCost)}</span>
+              </div>
             </div>
-            <p className="text-sm text-[var(--text-muted)]">
-              {betData.finished_count} trận đã có kết quả. Người thua được cộng
-              thêm, người thắng được trừ bớt trong hóa đơn — hệ thống tự áp dụng
-              khi bạn bấm kết thúc buổi.
-            </p>
-            {betData.pending_count > 0 && (
-              <div className="flex items-start gap-2 rounded-xl bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--warning)]">
-                <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-px" />
-                <span>
-                  Còn {betData.pending_count} trận chưa có kết quả. Hãy xác nhận
-                  hoặc huỷ ở màn hình buổi đánh trước khi kết thúc, nếu không hệ
-                  thống sẽ không cho chốt hóa đơn.
-                </span>
+
+            <div className="card space-y-3">
+              <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
+                🌙 Chi phí đánh thêm
+              </p>
+              <div>
+                {renderCourtList(lateCourts, setLateCourts, resetLateManual)}
+                <div className={`${TOTAL_BOX} mt-3`}>
+                  <span>Tổng tiền sân đánh thêm</span>
+                  <span className="tabular-nums">{fmt(lateCourtFee)}</span>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">
+                    Số bông cầu
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberInput(lateShuttleCount)}
+                    onChange={(e) => {
+                      setLateShuttleCount(parseNumberInput(e.target.value));
+                      resetLateManual();
+                    }}
+                    className="input-field"
+                    placeholder="0"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-[var(--text-muted)] mb-1">
+                    Giá 1 bông
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={formatNumberInput(lateShuttlePrice)}
+                    onChange={(e) => {
+                      setLateShuttlePrice(parseNumberInput(e.target.value));
+                      resetLateManual();
+                    }}
+                    className="input-field"
+                    placeholder="0"
+                  />
+                </div>
+              </div>
+              <div className={TOTAL_BOX}>
+                  <span>Tổng tiền cầu đánh thêm</span>
+                  <span className="tabular-nums">{fmt(lateShuttleFee)}</span>
+                </div>
+              <div className={TOTAL_BOX_LG}>
+                <span>Tổng tiền đánh thêm</span>
+                <span className="tabular-nums">{fmt(lateCourtFee + lateShuttleFee)}</span>
+              </div>
+              <p className="text-xs text-[var(--text-faint)]">
+                Bấm nút 🌙 ở từng người bên dưới để chia đều tổng này cho những
+                người được chọn
+                {lateSelected.length > 0 &&
+                  ` (${lateSelected.length} người · ~${fmt(Math.floor((lateCourtFee + lateShuttleFee) / lateSelected.length))}/người)`}
+                .
+              </p>
+              {/* Tạm ẩn: chọn người chia theo danh sách chip (đã thay bằng nút 🌙 ở từng người) */}
+            </div>
+
+            {id && <SessionPenaltiesCard ref={penaltiesCardRef} sessionId={id} />}
+
+            {betData && betData.bets.length > 0 && (
+              <div className="card space-y-2">
+                <div className="flex items-center gap-2">
+                  <Swords className="w-4 h-4 text-[var(--primary)]" />
+                  <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
+                    Đánh độ trong buổi
+                  </p>
+                </div>
+                <p className="text-sm text-[var(--text-muted)]">
+                  {betData.finished_count} trận đã có kết quả. Người thua được cộng
+                  thêm, người thắng được trừ bớt trong hóa đơn — hệ thống tự áp dụng
+                  khi bạn bấm kết thúc buổi.
+                </p>
+                {betData.pending_count > 0 && (
+                  <div className="flex items-start gap-2 rounded-xl bg-[var(--warning-soft)] px-3 py-2 text-xs text-[var(--warning)]">
+                    <AlertTriangle className="w-4 h-4 flex-shrink-0 mt-px" />
+                    <span>
+                      Còn {betData.pending_count} trận chưa có kết quả. Hãy xác nhận
+                      hoặc huỷ ở màn hình buổi đánh trước khi kết thúc, nếu không hệ
+                      thống sẽ không cho chốt hóa đơn.
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </div>
-        )}
 
-        <div className="card !p-0 overflow-hidden">
-          <div className="flex flex-col gap-2 px-4 pt-4 pb-3">
-            <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
-              Số tiền từng người phải trả
-            </p>
-            <div className="flex items-center justify-end gap-2">
-              <button
-                onClick={toggleMailAll}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${mailAll
-                  ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                  : "bg-[var(--surface-muted)] hover:bg-[var(--border-strong)] text-[var(--text-muted)]"
-                  }`}
-              >
-                <Mail className="w-4 h-4" /> {mailAll ? "Mail all: Bật" : "Mail all"}
-              </button>
-              <button
-                onClick={handleSplitEqually}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold whitespace-nowrap transition-colors"
-              >
-                <Divide className="w-4 h-4" /> Chia đều
-              </button>
-            </div>
-          </div>
-
-
-
-          <div className="p-4 space-y-4">
-            {hostRows.map((h) => {
-              const guests = guestsOf(h.id);
-              const name = h.is_guest ? h.guest_full_name : h.users?.full_name;
-              const isRealUser = !!h.user_id && !h.is_guest;
-              const isWalletDeduct = walletDeductIds.has(h.id);
-
-              return (
-                <div
-                  key={h.id}
-                  className={`rounded-2xl border-2 p-3 space-y-3 transition-colors duration-300 ${isWalletDeduct
-                    ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)]"
-                    : "border-[var(--border)] bg-[var(--surface)]"
-                    }`}
-                >
-                  <div
-                    className={`rounded-xl border p-3 space-y-2 transition-colors ${isWalletDeduct
-                      ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)]"
-                      : "border-[var(--border)] bg-[var(--surface-muted)]"
+          <div className="min-w-0">
+            <div className="card !p-0 overflow-hidden">
+              <div className="flex flex-col gap-2 px-4 pt-4 pb-3">
+                <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
+                  Số tiền từng người phải trả
+                </p>
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    onClick={toggleMailAll}
+                    className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-colors ${mailAll
+                      ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                      : "bg-[var(--surface-muted)] hover:bg-[var(--border-strong)] text-[var(--text-muted)]"
                       }`}
                   >
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-[var(--text)] truncate">
-                            {name}
-                            {h.is_guest && (
-                              <span className="text-xs text-[var(--text-faint)] ml-1">(khách)</span>
-                            )}
-                          </p>
-                          {isWalletDeduct && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] flex-shrink-0">
-                              <Wallet className="w-2.5 h-2.5" /> Ví BNB
-                            </span>
-                          )}
-                        </div>
+                    <Mail className="w-4 h-4" /> {mailAll ? "Mail all: Bật" : "Mail all"}
+                  </button>
+                  <button
+                    onClick={handleSplitEqually}
+                    className="flex items-center gap-2 px-4 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold whitespace-nowrap transition-colors"
+                  >
+                    <Divide className="w-4 h-4" /> Chia đều
+                  </button>
+                </div>
+              </div>
 
-                        <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
-                          {renderMoonButton(h.id)}
-                          {h.is_guest && (
-                            <button
-                              type="button"
-                              onClick={() => toggleEmailFor(h.id)}
-                              title={emailIds.has(h.id) ? "Sẽ gửi mail" : "Không gửi mail"}
-                              className={`flex-shrink-0 h-10 w-12 sm:h-8 sm:w-auto sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 transition-all ${emailIds.has(h.id)
-                                ? "bg-emerald-600 border-emerald-600 text-white"
-                                : "border-[var(--border)] text-[var(--text-faint)] hover:border-[color-mix(in_srgb,var(--success)_30%,transparent)] hover:text-[var(--success)]"
-                                }`}
-                            >
-                              <Mail className="w-4 h-4 flex-shrink-0" />
-                              <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">Mail</span>
-                            </button>
-                          )}
-                          {isRealUser && (
-                            <button
-                              type="button"
-                              onClick={() => toggleWalletDeduct(h.id)}
-                              title={isWalletDeduct ? "Bỏ trừ ví" : "Trừ thẳng ví BNB"}
-                              className={`flex-shrink-0 h-10 w-12 sm:h-8 sm:w-auto sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 transition-all ${isWalletDeduct
-                                ? "bg-blue-600 border-blue-600 text-white"
-                                : "border-[var(--border)] text-[var(--text-faint)] hover:border-[color-mix(in_srgb,var(--primary)_30%,transparent)] hover:text-[var(--primary)]"
-                                }`}
-                            >
-                              <Wallet className="w-4 h-4 flex-shrink-0" />
-                              <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
-                                Ví
-                              </span>
-                            </button>
-                          )}
-                          {isRealUser && (
-                            <button
-                              type="button"
-                              onClick={() => setPenaltyTarget({ id: h.user_id, name })}
-                              title="Phạt thành viên này"
-                              className="flex-shrink-0 h-10 w-12 sm:h-8 sm:w-auto sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 bg-red-500 border-red-500 text-white sm:bg-transparent sm:border-[var(--border)] sm:text-[var(--text-faint)] sm:hover:border-[color-mix(in_srgb,var(--danger)_30%,transparent)] sm:hover:text-[var(--danger)] transition-all"
-                            >
-                              <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                              <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
-                                Phạt
-                              </span>
-                            </button>
-                          )}
-                        </div>
-                      </div>
 
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={formatNumberInput(amounts[h.id] ?? 0)}
-                        onChange={(e) =>
-                          handleAmountChange(h.id, parseNumberInput(e.target.value))
-                        }
-                        className="input-field w-full text-right text-sm"
-                        placeholder="0"
-                      />
-                    </div>
 
-                    {renderLateFeeRow(h.id)}
+              <div className="p-4 space-y-4">
+                {hostRows.map((h) => {
+                  const guests = guestsOf(h.id);
+                  const name = h.is_guest ? h.guest_full_name : h.users?.full_name;
+                  const isRealUser = !!h.user_id && !h.is_guest;
+                  const isWalletDeduct = walletDeductIds.has(h.id);
 
-                    {renderOtherFeeEditor(
-                      h.id,
-                      "💰 Khoản khác của host...",
-                      "space-y-1.5 pl-2",
-                    )}
-
-                    <div className="flex justify-end">
-                      <div className="w-fit text-right text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[var(--border)] rounded-lg flex items-center gap-1.5 px-2.5 py-1.5">
-                        <span className="text-[10px] font-medium text-[var(--text-faint)] whitespace-nowrap">
-                          Tổng thu
-                        </span>
-                        <span className="whitespace-nowrap">
-                          {fmt(
-                            withBet(
-                              h.id,
-                              (Number(amounts[h.id]) || 0) + otherFeeSum(h.id) + lateOf(h.id),
-                            ),
-                          )}
-                        </span>
-                        {renderBetTag(h.id)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {guests.length > 0 && (
+                  return (
                     <div
-                      className={`grid transition-all duration-300 ease-in-out ${isWalletDeduct
-                        ? "grid-rows-[1fr] opacity-100"
-                        : "grid-rows-[0fr] opacity-0"
+                      key={h.id}
+                      className={`rounded-2xl border-2 p-3 space-y-3 transition-colors duration-300 ${isWalletDeduct
+                        ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)]"
+                        : "border-[var(--border)] bg-[var(--surface)]"
                         }`}
                     >
-                      <div className="overflow-hidden">
-                        {/* <div className="pt-1 pb-1">
-                        <p className="text-[11px] font-medium text-[var(--text-faint)] mb-1.5">
-                          Cách xử lý thanh toán cho khách đi cùng
-                        </p>
-                        <div className="grid grid-cols-3 gap-1 p-1 bg-[var(--surface-muted)] rounded-xl">
-                          {[
-                            { val: "member_choice", label: "Member tự chọn" },
-                            { val: "grouped", label: "Gộp trừ ví" },
-                            { val: "separate", label: "Tách riêng" },
-                          ].map(({ val, label }) => {
-                            const active =
-                              (walletModes[h.id] ?? "grouped") === val;
-                            return (
-                              <button
-                                key={val}
-                                type="button"
-                                onClick={() => setWalletMode(h.id, val as any)}
-                                className={`px-2 py-3 min-h-[38px] rounded-lg text-[11px] sm:text-xs font-medium text-center leading-tight transition-all ${active
-                                  ? "bg-blue-600 text-white shadow-sm"
-                                  : "text-[var(--text-muted)] hover:bg-[var(--border-strong)]/70"
-                                  }`}
-                              >
-                                {label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div> */}
-                        <div className="pt-1 pb-1">
-                          <p className="text-[11px] font-medium text-[var(--text-faint)] mb-1.5">
-                            Cách xử lý thanh toán cho khách đi cùng
-                          </p>
-                          <div
-                            className={`grid gap-1 p-1 bg-[var(--surface-muted)] rounded-xl ${guests.length >= 2 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
-                              }`}
-                          >
-                            {[
-                              { val: "member_choice", label: "Member tự chọn" },
-                              { val: "grouped", label: "Gộp trừ ví" },
-                              { val: "separate", label: "Tách riêng" },
-                              ...(guests.length >= 2 ? [{ val: "custom", label: "Chọn người gộp" }] : []),
-                            ].map(({ val, label }) => {
-                              const active = (walletModes[h.id] ?? "grouped") === val;
-                              return (
+                      <div
+                        className={`rounded-xl border p-3 space-y-2 transition-colors ${isWalletDeduct
+                          ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)]"
+                          : "border-[var(--border)] bg-[var(--surface-muted)]"
+                          }`}
+                      >
+                        <div className="space-y-2">
+                          <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 min-w-0 flex-1">
+                              <p className="text-sm font-semibold text-[var(--text)] truncate">
+                                {name}
+                                {h.is_guest && (
+                                  <span className="text-xs text-[var(--text-faint)] ml-1">(khách)</span>
+                                )}
+                              </p>
+                              {isWalletDeduct && (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[var(--primary-soft)] text-[var(--primary)] flex-shrink-0">
+                                  <Wallet className="w-2.5 h-2.5" /> Ví BNB
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="flex items-center gap-2 flex-shrink-0 ml-auto">
+                              {renderMoonButton(h.id)}
+                              {h.is_guest && (
                                 <button
-                                  key={val}
                                   type="button"
-                                  onClick={() => setWalletMode(h.id, val as WalletMode)}
-                                  className={`px-2 py-3 min-h-[38px] rounded-lg text-[11px] sm:text-xs font-medium text-center leading-tight transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "text-[var(--text-muted)] hover:bg-[var(--border-strong)]/70"
+                                  onClick={() => toggleEmailFor(h.id)}
+                                  title={emailIds.has(h.id) ? "Sẽ gửi mail" : "Không gửi mail"}
+                                  className={`flex-shrink-0 h-10 w-12 sm:h-8 sm:w-auto sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 transition-all ${emailIds.has(h.id)
+                                    ? "bg-emerald-600 border-emerald-600 text-white"
+                                    : "border-[var(--border)] text-[var(--text-faint)] hover:border-[color-mix(in_srgb,var(--success)_30%,transparent)] hover:text-[var(--success)]"
                                     }`}
                                 >
-                                  {label}
+                                  <Mail className="w-4 h-4 flex-shrink-0" />
+                                  <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">Mail</span>
                                 </button>
-                              );
-                            })}
+                              )}
+                              {isRealUser && (
+                                <button
+                                  type="button"
+                                  onClick={() => toggleWalletDeduct(h.id)}
+                                  title={isWalletDeduct ? "Bỏ trừ ví" : "Trừ thẳng ví BNB"}
+                                  className={`flex-shrink-0 h-10 w-12 sm:h-8 sm:w-auto sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 transition-all ${isWalletDeduct
+                                    ? "bg-blue-600 border-blue-600 text-white"
+                                    : "border-[var(--border)] text-[var(--text-faint)] hover:border-[color-mix(in_srgb,var(--primary)_30%,transparent)] hover:text-[var(--primary)]"
+                                    }`}
+                                >
+                                  <Wallet className="w-4 h-4 flex-shrink-0" />
+                                  <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
+                                    Ví
+                                  </span>
+                                </button>
+                              )}
+                              {isRealUser && (
+                                <button
+                                  type="button"
+                                  onClick={() => setPenaltyTarget({ id: h.user_id, name })}
+                                  title="Phạt thành viên này"
+                                  className="flex-shrink-0 h-10 w-12 sm:h-8 sm:w-auto sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 bg-red-500 border-red-500 text-white sm:bg-transparent sm:border-[var(--border)] sm:text-[var(--text-faint)] sm:hover:border-[color-mix(in_srgb,var(--danger)_30%,transparent)] sm:hover:text-[var(--danger)] transition-all"
+                                >
+                                  <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                                  <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
+                                    Phạt
+                                  </span>
+                                </button>
+                              )}
+                            </div>
                           </div>
 
-                          {walletModes[h.id] === "custom" && (
-                            <div className="mt-2 rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--surface)] p-2 space-y-1.5">
-                              <p className="text-[11px] text-[var(--text-faint)] px-1">
-                                Chạm để chọn người thanh toán chung ví với {name}. Người không chọn sẽ
-                                tự thanh toán riêng.
-                              </p>
-                              {guests.map((g: any) => {
-                                const gName = g.is_guest ? g.guest_full_name : g.users?.full_name;
-                                const grouped = isGuestGrouped(h.id, g.id);
-                                const fallback = g.user_id ? "Trừ ví riêng" : "Tiền mặt";
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            value={formatNumberInput(amounts[h.id] ?? 0)}
+                            onChange={(e) =>
+                              handleAmountChange(h.id, parseNumberInput(e.target.value))
+                            }
+                            className="input-field w-full text-right text-sm"
+                            placeholder="0"
+                          />
+                        </div>
+
+                        {renderLateFeeRow(h.id)}
+
+                        {renderOtherFeeEditor(
+                          h.id,
+                          "💰 Khoản khác của host...",
+                          "space-y-1.5 pl-2",
+                        )}
+
+                        {renderTotals(h, (Number(amounts[h.id]) || 0) + otherFeeSum(h.id) + lateOf(h.id))}
+                      </div>
+
+                      {guests.length > 0 && (
+                        <div
+                          className={`grid transition-all duration-300 ease-in-out ${isWalletDeduct
+                            ? "grid-rows-[1fr] opacity-100"
+                            : "grid-rows-[0fr] opacity-0"
+                            }`}
+                        >
+                          <div className="overflow-hidden">
+                            {/* <div className="pt-1 pb-1">
+                            <p className="text-[11px] font-medium text-[var(--text-faint)] mb-1.5">
+                              Cách xử lý thanh toán cho khách đi cùng
+                            </p>
+                            <div className="grid grid-cols-3 gap-1 p-1 bg-[var(--surface-muted)] rounded-xl">
+                              {[
+                                { val: "member_choice", label: "Member tự chọn" },
+                                { val: "grouped", label: "Gộp trừ ví" },
+                                { val: "separate", label: "Tách riêng" },
+                              ].map(({ val, label }) => {
+                                const active =
+                                  (walletModes[h.id] ?? "grouped") === val;
                                 return (
                                   <button
-                                    key={g.id}
+                                    key={val}
                                     type="button"
-                                    onClick={() => toggleGroupedGuest(h.id, g.id)}
-                                    className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl border-2 text-left transition-all duration-200 active:scale-[0.98] ${grouped
-                                      ? "border-blue-500 bg-[var(--primary-soft)]"
-                                      : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]"
+                                    onClick={() => setWalletMode(h.id, val as any)}
+                                    className={`px-2 py-3 min-h-[38px] rounded-lg text-[11px] sm:text-xs font-medium text-center leading-tight transition-all ${active
+                                      ? "bg-blue-600 text-white shadow-sm"
+                                      : "text-[var(--text-muted)] hover:bg-[var(--border-strong)]/70"
                                       }`}
                                   >
-                                    <span
-                                      className={`relative flex-shrink-0 w-7 h-7 rounded-lg border-2 flex items-center justify-center transition-all duration-200 ${grouped
-                                        ? "bg-blue-600 border-blue-600"
-                                        : "bg-[var(--surface)] border-[var(--border-strong)]"
-                                        }`}
-                                    >
-                                      {grouped && (
-                                        <>
-                                          <Check
-                                            key={`tick-${grouped}`}
-                                            className="w-4.5 h-4.5 text-white tick-pop"
-                                            strokeWidth={3.5}
-                                          />
-                                          <span
-                                            key={`flash-${grouped}`}
-                                            className="absolute inset-0 rounded-lg tick-flash pointer-events-none"
-                                          />
-                                        </>
-                                      )}
-                                    </span>
-
-                                    <span
-                                      className={`flex-1 min-w-0 text-sm truncate transition-colors ${grouped ? "font-semibold text-[var(--primary)]" : "text-[var(--text)]"
-                                        }`}
-                                    >
-                                      {gName}
-                                    </span>
-
-                                    <span
-                                      className={`text-[11px] font-semibold px-2 py-1 rounded-full flex-shrink-0 transition-colors duration-200 ${grouped
-                                        ? "bg-[var(--primary-soft)] text-[var(--primary)]"
-                                        : g.user_id
-                                          ? "bg-[var(--primary-soft)] text-[var(--primary)]"
-                                          : "bg-[var(--success-soft)] text-[var(--success)]"
-                                        }`}
-                                    >
-                                      {grouped ? "Gộp ví host" : fallback}
-                                    </span>
+                                    {label}
                                   </button>
                                 );
                               })}
                             </div>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {guests.length > 0 && (
-                    <div className="relative pl-6">
-                      <div
-                        className={`absolute left-2 top-0 bottom-4 w-px ${isWalletDeduct ? "bg-blue-300" : "bg-gray-300"
-                          }`}
-                      />
-
-                      <div className="space-y-3">
-                        {guests.map((g: any) => (
-                          <div key={g.id} className="relative">
-                            <div
-                              className={`absolute -left-4 top-5 w-4 h-px ${isWalletDeduct ? "bg-blue-300" : "bg-gray-300"
-                                }`}
-                            />
-
-                            <div
-                              className={`rounded-xl border p-3 space-y-2 transition-colors ${isWalletDeduct
-                                ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)]"
-                                : "border-[color-mix(in_srgb,var(--purple)_30%,transparent)] bg-[var(--purple-soft)]"
-                                }`}
-                            >
-                              <div className="space-y-2">
-                                <div className="flex items-center gap-2">
-                                  <p className="flex-1 text-xs text-[var(--purple)] truncate">
-                                    +{" "}
-                                    {g.is_guest
-                                      ? g.guest_full_name
-                                      : g.users?.full_name}
-                                    <span className="text-[var(--text-faint)] ml-1">
-                                      (đi cùng)
-                                    </span>
-                                    {isWalletDeduct && (
-                                      <span className="text-[var(--primary)] ml-1">
-                                        · chờ xác nhận
-                                      </span>
-                                    )}
-                                  </p>
-
-                                  {renderMoonButton(g.id, true)}
-                                  {/* {!h.is_guest &&
-                                  isWalletDeduct &&
-                                  (walletModes[h.id] ?? "grouped") === "separate" && ( */}
-                                  {!h.is_guest && isWalletDeduct && paysSeparately(h.id, g.id) && (
+                          </div> */}
+                            <div className="pt-1 pb-1">
+                              <p className="text-[11px] font-medium text-[var(--text-faint)] mb-1.5">
+                                Cách xử lý thanh toán cho khách đi cùng
+                              </p>
+                              <div
+                                className={`grid gap-1 p-1 bg-[var(--surface-muted)] rounded-xl ${guests.length >= 2 ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3"
+                                  }`}
+                              >
+                                {[
+                                  { val: "member_choice", label: "Member tự chọn" },
+                                  { val: "grouped", label: "Gộp trừ ví" },
+                                  { val: "separate", label: "Tách riêng" },
+                                  ...(guests.length >= 2 ? [{ val: "custom", label: "Chọn người gộp" }] : []),
+                                ].map(({ val, label }) => {
+                                  const active = (walletModes[h.id] ?? "grouped") === val;
+                                  return (
                                     <button
+                                      key={val}
                                       type="button"
-                                      onClick={() => toggleEmailFor(g.id)}
-                                      title={emailIds.has(g.id) ? "Sẽ gửi mail" : "Không gửi mail"}
-                                      className={`flex-shrink-0 h-7 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 transition-all ${emailIds.has(g.id)
-                                        ? "bg-emerald-600 border-emerald-600 text-white"
-                                        : "border-[var(--border)] text-[var(--text-faint)] hover:border-[color-mix(in_srgb,var(--success)_30%,transparent)] hover:text-[var(--success)]"
+                                      onClick={() => setWalletMode(h.id, val as WalletMode)}
+                                      className={`px-2 py-3 min-h-[38px] rounded-lg text-[11px] sm:text-xs font-medium text-center leading-tight transition-all ${active ? "bg-blue-600 text-white shadow-sm" : "text-[var(--text-muted)] hover:bg-[var(--border-strong)]/70"
                                         }`}
                                     >
-                                      <Mail className="w-3.5 h-3.5 flex-shrink-0" />
-                                      <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">Mail</span>
+                                      {label}
                                     </button>
-                                  )}
-
-                                  {!!g.user_id && !g.is_guest && (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setPenaltyTarget({
-                                          id: g.user_id,
-                                          name: g.users?.full_name,
-                                        })
-                                      }
-                                      title="Phạt thành viên này"
-                                      className="flex-shrink-0 h-7 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 bg-red-500 border-red-500 text-white sm:bg-transparent sm:border-[var(--border)] sm:text-[var(--text-faint)] sm:hover:border-[color-mix(in_srgb,var(--danger)_30%,transparent)] sm:hover:text-[var(--danger)] transition-all"
-                                    >
-                                      <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
-                                      <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
-                                        Phạt
-                                      </span>
-                                    </button>
-                                  )}
-                                </div>
-
-                                <input
-                                  type="text"
-                                  inputMode="numeric"
-                                  value={formatNumberInput(
-                                    guestAmounts[g.id] ?? 0,
-                                  )}
-                                  onChange={(e) =>
-                                    handleAmountChange(
-                                      g.id,
-                                      parseNumberInput(e.target.value),
-                                    )
-                                  }
-                                  className="input-field w-full text-right text-sm"
-                                  placeholder="0"
-                                />
+                                  );
+                                })}
                               </div>
 
-                              {renderLateFeeRow(g.id)}
+                              {walletModes[h.id] === "custom" && (
+                                <div className="mt-2 rounded-xl border border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--surface)] p-2 space-y-1.5">
+                                  <p className="text-[11px] text-[var(--text-faint)] px-1">
+                                    Chạm để chọn người thanh toán chung ví với {name}. Người không chọn sẽ
+                                    tự thanh toán riêng.
+                                  </p>
+                                  {guests.map((g: any) => {
+                                    const gName = g.is_guest ? g.guest_full_name : g.users?.full_name;
+                                    const grouped = isGuestGrouped(h.id, g.id);
+                                    const fallback = g.user_id ? "Trừ ví riêng" : "Tiền mặt";
+                                    return (
+                                      <button
+                                        key={g.id}
+                                        type="button"
+                                        onClick={() => toggleGroupedGuest(h.id, g.id)}
+                                        className={`w-full flex items-center gap-3 px-3 py-3 rounded-xl border-2 text-left transition-all duration-200 active:scale-[0.98] ${grouped
+                                          ? "border-blue-500 bg-[var(--primary-soft)]"
+                                          : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]"
+                                          }`}
+                                      >
+                                        <span
+                                          className={`relative flex-shrink-0 w-7 h-7 rounded-lg border-2 flex items-center justify-center transition-all duration-200 ${grouped
+                                            ? "bg-blue-600 border-blue-600"
+                                            : "bg-[var(--surface)] border-[var(--border-strong)]"
+                                            }`}
+                                        >
+                                          {grouped && (
+                                            <>
+                                              <Check
+                                                key={`tick-${grouped}`}
+                                                className="w-4.5 h-4.5 text-white tick-pop"
+                                                strokeWidth={3.5}
+                                              />
+                                              <span
+                                                key={`flash-${grouped}`}
+                                                className="absolute inset-0 rounded-lg tick-flash pointer-events-none"
+                                              />
+                                            </>
+                                          )}
+                                        </span>
 
-                    {renderOtherFeeEditor(
-                                g.id,
-                                "💰 Khoản khác của khách...",
-                                "space-y-1.5",
+                                        <span
+                                          className={`flex-1 min-w-0 text-sm truncate transition-colors ${grouped ? "font-semibold text-[var(--primary)]" : "text-[var(--text)]"
+                                            }`}
+                                        >
+                                          {gName}
+                                        </span>
+
+                                        <span
+                                          className={`text-[11px] font-semibold px-2 py-1 rounded-full flex-shrink-0 transition-colors duration-200 ${grouped
+                                            ? "bg-[var(--primary-soft)] text-[var(--primary)]"
+                                            : g.user_id
+                                              ? "bg-[var(--primary-soft)] text-[var(--primary)]"
+                                              : "bg-[var(--success-soft)] text-[var(--success)]"
+                                            }`}
+                                        >
+                                          {grouped ? "Gộp ví host" : fallback}
+                                        </span>
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                               )}
-
-                              <div className="flex justify-end">
-                                <div className="w-fit text-right text-xs font-bold text-[var(--text)] bg-[var(--surface)] border border-[color-mix(in_srgb,var(--purple)_30%,transparent)] rounded-lg flex items-center gap-1.5 px-2.5 py-1.5">
-                                  <span className="text-[10px] font-medium text-[var(--text-faint)] whitespace-nowrap">
-                                    Tổng thu
-                                  </span>
-                                  <span className="whitespace-nowrap">
-                                    {fmt(
-                                      withBet(
-                                        g.id,
-                                        (Number(guestAmounts[g.id]) || 0) + otherFeeSum(g.id) + lateOf(g.id),
-                                      ),
-                                    )}
-                                  </span>
-                                  {renderBetTag(g.id)}
-                                </div>
-                              </div>
                             </div>
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      )}
+
+                      {guests.length > 0 && (
+                        <div className="relative pl-6">
+                          <div
+                            className={`absolute left-2 top-0 bottom-4 w-px ${isWalletDeduct ? "bg-blue-300" : "bg-gray-300"
+                              }`}
+                          />
+
+                          <div className="space-y-3">
+                            {guests.map((g: any) => (
+                              <div key={g.id} className="relative">
+                                <div
+                                  className={`absolute -left-4 top-5 w-4 h-px ${isWalletDeduct ? "bg-blue-300" : "bg-gray-300"
+                                    }`}
+                                />
+
+                                <div
+                                  className={`rounded-xl border p-3 space-y-2 transition-colors ${isWalletDeduct
+                                    ? "border-[color-mix(in_srgb,var(--primary)_30%,transparent)] bg-[var(--primary-soft)]"
+                                    : "border-[color-mix(in_srgb,var(--purple)_30%,transparent)] bg-[var(--purple-soft)]"
+                                    }`}
+                                >
+                                  <div className="space-y-2">
+                                    <div className="flex items-center gap-2">
+                                      <p className="flex-1 text-xs text-[var(--purple)] truncate">
+                                        +{" "}
+                                        {g.is_guest
+                                          ? g.guest_full_name
+                                          : g.users?.full_name}
+                                        <span className="text-[var(--text-faint)] ml-1">
+                                          (đi cùng)
+                                        </span>
+                                        {isWalletDeduct && (
+                                          <span className="text-[var(--primary)] ml-1">
+                                            · chờ xác nhận
+                                          </span>
+                                        )}
+                                      </p>
+
+                                      {renderMoonButton(g.id, true)}
+                                      {/* {!h.is_guest &&
+                                      isWalletDeduct &&
+                                      (walletModes[h.id] ?? "grouped") === "separate" && ( */}
+                                      {!h.is_guest && isWalletDeduct && paysSeparately(h.id, g.id) && (
+                                        <button
+                                          type="button"
+                                          onClick={() => toggleEmailFor(g.id)}
+                                          title={emailIds.has(g.id) ? "Sẽ gửi mail" : "Không gửi mail"}
+                                          className={`flex-shrink-0 h-7 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 transition-all ${emailIds.has(g.id)
+                                            ? "bg-emerald-600 border-emerald-600 text-white"
+                                            : "border-[var(--border)] text-[var(--text-faint)] hover:border-[color-mix(in_srgb,var(--success)_30%,transparent)] hover:text-[var(--success)]"
+                                            }`}
+                                        >
+                                          <Mail className="w-3.5 h-3.5 flex-shrink-0" />
+                                          <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">Mail</span>
+                                        </button>
+                                      )}
+
+                                      {!!g.user_id && !g.is_guest && (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setPenaltyTarget({
+                                              id: g.user_id,
+                                              name: g.users?.full_name,
+                                            })
+                                          }
+                                          title="Phạt thành viên này"
+                                          className="flex-shrink-0 h-7 px-2 sm:px-3 rounded-lg flex items-center justify-center gap-1.5 border-2 bg-red-500 border-red-500 text-white sm:bg-transparent sm:border-[var(--border)] sm:text-[var(--text-faint)] sm:hover:border-[color-mix(in_srgb,var(--danger)_30%,transparent)] sm:hover:text-[var(--danger)] transition-all"
+                                        >
+                                          <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+                                          <span className="hidden sm:inline text-xs font-semibold whitespace-nowrap">
+                                            Phạt
+                                          </span>
+                                        </button>
+                                      )}
+                                    </div>
+
+                                    <input
+                                      type="text"
+                                      inputMode="numeric"
+                                      value={formatNumberInput(
+                                        guestAmounts[g.id] ?? 0,
+                                      )}
+                                      onChange={(e) =>
+                                        handleAmountChange(
+                                          g.id,
+                                          parseNumberInput(e.target.value),
+                                        )
+                                      }
+                                      className="input-field w-full text-right text-sm"
+                                      placeholder="0"
+                                    />
+                                  </div>
+
+                                  {renderLateFeeRow(g.id)}
+
+                        {renderOtherFeeEditor(
+                                    g.id,
+                                    "💰 Khoản khác của khách...",
+                                    "space-y-1.5",
+                                  )}
+
+                                  {renderTotals(g, (Number(guestAmounts[g.id]) || 0) + otherFeeSum(g.id) + lateOf(g.id))}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
-                  )}
+                  );
+                })}
+              </div>
+
+              <div className="flex justify-between text-sm font-bold px-4 py-3 bg-[var(--surface-muted)] border-t border-[var(--border)]">
+                <span>Tổng cộng</span>
+                <span className="text-[var(--primary)]">{fmt(totalCollected)}</span>
+              </div>
+
+              {walletDeductIds.size > 0 && (
+                <div className="px-4 py-3 bg-[var(--primary-soft)] border-t border-[color-mix(in_srgb,var(--primary)_30%,transparent)] flex items-center gap-2 text-xs text-[var(--primary)]">
+                  <Wallet className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span>
+                    {walletDeductIds.size} thành viên sẽ được trừ thẳng ví BNB — tổng{" "}
+                    {fmt(
+                      Array.from(walletDeductIds).reduce((sum, regId) => {
+                        return (
+                          sum +
+                          withBet(
+                            regId,
+                            (Number(amounts[regId]) || 0) + otherFeeSum(regId) + lateOf(regId),
+                          )
+                        );
+                      }, 0),
+                    )}
+                  </span>
                 </div>
-              );
-            })}
-          </div>
+              )}
 
-          <div className="flex justify-between text-sm font-bold px-4 py-3 bg-[var(--surface-muted)] border-t border-[var(--border)]">
-            <span>Tổng cộng</span>
-            <span className="text-[var(--primary)]">{fmt(totalCollected)}</span>
-          </div>
-
-          {walletDeductIds.size > 0 && (
-            <div className="px-4 py-3 bg-[var(--primary-soft)] border-t border-[color-mix(in_srgb,var(--primary)_30%,transparent)] flex items-center gap-2 text-xs text-[var(--primary)]">
-              <Wallet className="w-3.5 h-3.5 flex-shrink-0" />
-              <span>
-                {walletDeductIds.size} thành viên sẽ được trừ thẳng ví BNB — tổng{" "}
-                {fmt(
-                  Array.from(walletDeductIds).reduce((sum, regId) => {
-                    return (
-                      sum +
-                      withBet(
-                        regId,
-                        (Number(amounts[regId]) || 0) + otherFeeSum(regId) + lateOf(regId),
-                      )
-                    );
-                  }, 0),
-                )}
-              </span>
+              {penaltyTarget && (
+                <PenaltyModal
+                  open={!!penaltyTarget}
+                  onClose={() => {
+                    setPenaltyTarget(null);
+                    penaltiesCardRef.current?.refresh();
+                  }}
+                  sessionId={id}
+                  memberId={penaltyTarget.id}
+                  memberName={penaltyTarget.name}
+                />
+              )}
             </div>
-          )}
-
-          {penaltyTarget && (
-            <PenaltyModal
-              open={!!penaltyTarget}
-              onClose={() => {
-                setPenaltyTarget(null);
-                penaltiesCardRef.current?.refresh();
-              }}
-              sessionId={id}
-              memberId={penaltyTarget.id}
-              memberName={penaltyTarget.name}
-            />
-          )}
+          </div>
         </div>
 
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[var(--border)] bg-[color-mix(in_srgb,var(--surface)_92%,transparent)] px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:hidden">

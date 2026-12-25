@@ -12,6 +12,7 @@ import { drawPatternBackground, ensureReceiptFonts } from '@/lib/receipt-canvas'
 import { normalizeFee, lateFeeOf } from '@/lib/late-fee';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
 import LateFeeCard from '@/components/member/sessions/LateFeeCard';
+import SessionRefundDetail, { isSessionRefundTx, refundSections } from '@/components/wallet/SessionRefundDetail';
 
 function LateBoxLight({ reg, indent = false }: { reg: any; indent?: boolean }) {
     const { court, shuttle, total } = lateFeeOf(reg);
@@ -278,12 +279,14 @@ export default function AdminTransactionDetailModal({
 
 
     const receiptRef = useRef<HTMLDivElement>(null);
+    // chi tiết hoàn tiền thắng độ (undefined = đang tải), dùng để vẽ ảnh bill
+    const [refundBill, setRefundBill] = useState<any>(undefined);
     const [sharing, setSharing] = useState(false);
     const [receiptPreview, setReceiptPreview] = useState<{ blob: Blob; fileName: string } | null>(null);
 
     const handleShareImage = async () => {
         if (sharing) return;
-        if (loadingDetail) {
+        if (loadingDetail || (isSessionRefundTx(tx) && refundBill === undefined)) {
             toast.error('Đang tải chi tiết, vui lòng thử lại sau giây lát');
             return;
         }
@@ -520,6 +523,8 @@ export default function AdminTransactionDetailModal({
                     infoRows.push({ icon: icChat, label: 'Diễn giải', value: tx.description });
                 if (isSessionPayment && displaySessionTitle)
                     infoRows.push({ icon: icCal, label: 'Buổi đánh', value: displaySessionTitle });
+                if (isSessionRefundTx(tx) && refundBill?.session_title)
+                    infoRows.push({ icon: icCal, label: 'Buổi đánh', value: refundBill.session_title });
                 infoRows.push({
                     icon: icClock, label: 'Thời gian',
                     value: format(new Date(tx.created_at), 'HH:mm, dd/MM/yyyy', { locale: vi }),
@@ -669,6 +674,41 @@ export default function AdminTransactionDetailModal({
                     });
 
                     totalRow('Tổng phải trả', fmt(displayTotal));
+                }
+
+                else if (isSessionRefundTx(tx) && refundBill) {
+                    const toneColor = { green: GREEN, red: RED, amber: AMBER, purple: dark ? '#c4b5fd' : '#6d28d9' };
+
+                    refundSections(refundBill, tx.amount).forEach((sec) => {
+                        // tiêu đề có tên người nên có thể dài -> xuống dòng
+                        const titleStyle: TOpt = { size: 12, weight: 700, family: HEAD, spacing: 1 };
+                        y += 22;
+                        wrap(sec.title.toUpperCase(), CW - 30, titleStyle).forEach((ln) => {
+                            text(ln, PAD, y, titleStyle);
+                            y += 17;
+                        });
+                        hline(PAD, W - PAD, y, STRONG_LINE);
+
+                        sec.rows.forEach((r, i) => {
+                            const valueStyle: TOpt = {
+                                size: r.bold ? 20 : 16, weight: r.bold ? 700 : 500, family: ROWNUM,
+                                align: 'right', color: r.tone ? toneColor[r.tone] : NAVY,
+                            };
+                            const labelStyle: TOpt = { size: 13, weight: r.bold ? 700 : 500, color: r.bold ? NAVY : SOFT };
+                            const labelW = CW - measure(r.value, valueStyle) - 16;
+                            const lines = wrap(r.label, labelW, labelStyle);
+                            const notes = splitNote(r.note).flatMap((n) => wrap(n, CW, { size: 11, italic: true }));
+                            const rowH = Math.max(34, lines.length * 17 + 16);
+                            const h = rowH + notes.length * 14;
+                            if (i > 0) dline(PAD, W - PAD, y);
+                            const cy = y + rowH / 2;
+                            lines.forEach((ln, li) => text(ln, PAD, cy + (li - (lines.length - 1) / 2) * 17, labelStyle));
+                            text(r.value, W - PAD, cy, valueStyle);
+                            notes.forEach((n, ni) =>
+                                text(n, PAD, y + rowH + ni * 14, { size: 11, italic: true, color: SOFT }));
+                            y += h;
+                        });
+                    });
                 }
 
                 else if (isShirtOrder && shirtItems.length > 0) {
@@ -994,6 +1034,8 @@ export default function AdminTransactionDetailModal({
                                     <span className="font-bold text-[var(--text)]">{fmt(tx.balance_after)}</span>
                                 </div>
                             </div>
+
+                            {isSessionRefundTx(tx) && <SessionRefundDetail tx={tx} adminUserId={tx.user_id} onBill={setRefundBill} />}
 
                             {isSessionPayment && (
                                 <div>

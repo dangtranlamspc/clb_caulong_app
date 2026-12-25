@@ -44,6 +44,7 @@ import SessionCostCard from "@/components/admin/sessions/SessionCostCard";
 import SessionPenaltiesCard from "@/components/admin/sessions/SessionPenaltiesCard";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import BetModal from "@/components/admin/sessions/BetModal";
+import BetSurplusCard from "@/components/admin/sessions/BetSurplusCard";
 import {
   Avatar,
   CARD,
@@ -67,6 +68,8 @@ import { splitFee, lateFeeOf } from "@/lib/late-fee";
 import LateFeeCard from "@/components/member/sessions/LateFeeCard";
 import { floatStyle } from "@/lib/card-float";
 import BetCostBlock from "@/components/bet/BetCostBlock";
+import BetSurplusLines from "@/components/bet/BetSurplusLines";
+import { offsetOf, surplusInfo } from "@/lib/bet-surplus";
 import OtherFeeCard from "@/components/member/sessions/OtherFeeCard";
 import { betBreakdown, buildBetLineMaps, pickBetLines, type BetLineMaps } from "@/lib/bet-lines";
 import BackButton from "@/components/common/BackButton";
@@ -1716,12 +1719,28 @@ export default function SessionDetailPage() {
     );
   };
 
+  /** host + người đi cùng của đăng ký này */
+  const groupOf = (reg: any): any[] => {
+    const hostId = reg.host_registration_id ?? reg.id;
+    return registrations.filter((r: any) => r.id === hostId || r.host_registration_id === hostId);
+  };
+  const surplusOf = (reg: any) => {
+    const group = groupOf(reg);
+    return {
+      ...surplusInfo(reg, group, pickBetLines(betMaps, reg.id)),
+      offset: offsetOf(reg, group),
+      toWallet: Boolean(reg.bet_surplus_wallet),
+    };
+  };
+
   const hasBreakdownOf = (reg: any) =>
     reg.amount_override != null &&
     reg.base_amount != null &&
     ((reg.other_fee_amount ?? 0) > 0 ||
       lateFeeOf(reg).total > 0 ||
-      (reg.bet_adjustment ?? 0) !== 0);
+      (reg.bet_adjustment ?? 0) !== 0 ||
+      surplusOf(reg).excess > 0 ||
+      surplusOf(reg).offset > 0);
 
   const renderRowContent = (
     reg: any,
@@ -1779,7 +1798,11 @@ export default function SessionDetailPage() {
       (SKILL_LABEL[reg.guest_skill_level] ?? reg.guest_skill_level)
       : user?.level && (LEVEL_LABELS[user.level] ?? user.level);
 
-    const totalAmount = reg.amount_override;
+    // tổng riêng của từng người, chưa trừ tiền thừa của người gộp chung (tổng gộp vẫn đã trừ)
+    const totalAmount =
+      reg.amount_override == null
+        ? reg.amount_override
+        : reg.amount_override + offsetOf(reg, groupOf(reg));
     const hasBreakdown = hasBreakdownOf(reg);
 
     const canShare =
@@ -2090,13 +2113,14 @@ export default function SessionDetailPage() {
                         items={feeItems(p.reg)}
                       />
                     )}
-                    {p.bet !== 0 && (
+                    {surplusOf(p.reg).bet !== 0 && (
                       <BetCostBlock
                         compact
-                        total={p.bet}
-                        detail={betBreakdown(pickBetLines(betMaps, p.reg.id, p.name), p.bet)}
+                        total={surplusOf(p.reg).bet}
+                        detail={betBreakdown(pickBetLines(betMaps, p.reg.id, p.name), surplusOf(p.reg).bet)}
                       />
                     )}
+                    <BetSurplusLines {...surplusOf(p.reg)} />
                   </div>
                 </div>
               ))}
@@ -2107,7 +2131,9 @@ export default function SessionDetailPage() {
         {hasBreakdown && !hasBehalf && (
           <div className={isNested ? "px-3 pb-3" : "px-4 pb-4"}>
             <CostDropdown
-              total={totalAmount}
+              // thắng độ vượt chi phí: tiêu đề là số được hoàn
+              label={surplusOf(reg).excess > 0 ? "Được hoàn" : undefined}
+              total={surplusOf(reg).excess > 0 ? surplusOf(reg).excess : totalAmount}
               open={openCostId === reg.id}
               onToggle={() =>
                 setOpenCostId((cur) => (cur === reg.id ? null : reg.id))
@@ -2124,15 +2150,16 @@ export default function SessionDetailPage() {
                     {split.otherFee > 0 && (
                       <OtherFeeCard amount={split.otherFee} lines={split.otherLines} />
                     )}
-                    {(reg.bet_adjustment ?? 0) !== 0 && (
+                    {surplusOf(reg).bet !== 0 && (
                       <BetCostBlock
-                        total={reg.bet_adjustment}
+                        total={surplusOf(reg).bet}
                         detail={betBreakdown(
                           pickBetLines(betMaps, reg.id, nameOfReg(reg)),
-                          reg.bet_adjustment,
+                          surplusOf(reg).bet,
                         )}
                       />
                     )}
+                    <BetSurplusLines {...surplusOf(reg)} />
                   </>
                 );
               })()}
@@ -2237,6 +2264,12 @@ export default function SessionDetailPage() {
     const groupedTotal =
       (host.amount_override ?? 0) +
       groupedGuestsAll.reduce((s, g) => s + (g.amount_override ?? 0), 0);
+    // cả nhóm gộp không phải trả mà còn được hoàn (phần còn lại sau khi trừ cho nhau)
+    const groupedRefund = [host, ...groupedGuestsAll].reduce(
+      (s, r) => s + (r.bet_surplus ?? 0),
+      0,
+    );
+    const showGroupRefund = groupedTotal === 0 && groupedRefund > 0;
     const soloTotal = soloGuestsAll.reduce(
       (s, g) => s + (g.amount_override ?? 0),
       0,
@@ -2300,8 +2333,8 @@ export default function SessionDetailPage() {
 
         {guests.length > 0 && billIssued && (
           <div className="divide-y divide-[var(--border)] border-t border-[var(--border)] bg-[var(--surface-muted)]">
-            <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-              <span className="text-xs font-semibold text-[var(--text-muted)]">
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+              <span className="text-base font-semibold text-[var(--text-muted)]">
                 {hasGrouped
                   ? isHostMember
                     ? `Gộp ví ${hostDisplayName}`
@@ -2314,8 +2347,13 @@ export default function SessionDetailPage() {
                   </span>
                 )}
               </span>
-              <span className="text-sm font-bold tabular-nums text-[var(--text)]">
-                {formatVnd(groupedTotal)}
+              <span className="flex items-baseline gap-2 whitespace-nowrap">
+                {showGroupRefund && (
+                  <span className="text-base font-semibold text-[var(--success)]">Tổng được hoàn</span>
+                )}
+                <span className="text-xl font-bold tabular-nums text-[var(--text)]">
+                  {formatVnd(showGroupRefund ? groupedRefund : groupedTotal)}
+                </span>
               </span>
             </div>
 
@@ -2517,6 +2555,7 @@ export default function SessionDetailPage() {
                 allConfirmed={allConfirmed}
               />
             )}
+            <BetSurplusCard registrations={registrations} />
             <SessionPenaltiesCard sessionId={id!} />
           </aside>
 

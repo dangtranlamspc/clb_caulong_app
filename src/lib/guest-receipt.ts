@@ -1,4 +1,5 @@
 import { lateFeeOf } from "./late-fee";
+import { offsetOf, surplusInfo } from "./bet-surplus";
 import { drawPatternBackground } from "./receipt-canvas";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
@@ -92,7 +93,15 @@ export async function buildGuestReceipt({
         (s, g) => s + g.baseAmount + (g.otherFeeAmount ?? 0) + g.lateTotal + g.bet,
         0,
     );
-    const totalAmount = hostAmount + guestsTotal;
+    // tiền thừa thắng độ của người gộp chung đã được trừ vào số phải trả
+    const group = [reg, ...(groupedGuests ?? [])];
+    const offsets = group.map((r) => offsetOf(r, group));
+    const groupOffset = offsets.reduce((s, n) => s + n, 0);
+    // phần của host đã nằm sẵn trong amount_override
+    const totalAmount = hostAmount + guestsTotal - (groupOffset - offsets[0]);
+    // không ai phải trả mà còn được hoàn -> bill hiện số được hoàn thay cho 0đ
+    const groupRefund: number = group.reduce((s, r) => s + (r.bet_surplus ?? 0), 0);
+    const isRefundBill = totalAmount === 0 && groupRefund > 0;
 
     const lastName = displayName.trim().split(/\s+/).pop() ?? "";
     const noDiacritics = lastName
@@ -386,14 +395,14 @@ export async function buildGuestReceipt({
         });
 
         // ── số tiền ──
-        text("SỐ TIỀN THANH TOÁN", W / 2, 128, {
+        text(isRefundBill ? "SỐ TIỀN ĐƯỢC HOÀN" : "SỐ TIỀN THANH TOÁN", W / 2, 128, {
             size: 9,
             weight: 500,
             family: HEAD,
             align: "center",
             spacing: 3,
         });
-        const amountStr = formatVnd(totalAmount);
+        const amountStr = formatVnd(isRefundBill ? groupRefund : totalAmount);
         let amountSize = 62;
         while (
             amountSize > 28 &&
@@ -522,6 +531,8 @@ export async function buildGuestReceipt({
             header?: boolean;
             /** dòng tổng của từng người, đặt dưới các khoản chi tiết */
             subtotal?: boolean;
+            /** dòng tổng của người được hoàn tiền (amount = số được hoàn) */
+            refund?: boolean;
             /** chi tiết từng trận độ, in gọn bên trong 1 khối "Tiền độ" */
             detail?: { label: string; value: number }[];
         };
@@ -595,6 +606,10 @@ export async function buildGuestReceipt({
             })),
         ];
         people.forEach((pp) => {
+            // thắng độ: in đủ số được giảm, kể cả phần vượt quá chi phí buổi
+            const source = group.find((r) => r.id === pp.id) ?? reg;
+            const { bet: fullBet, excess } = surplusInfo(source, group, betLines?.[pp.id]);
+            const shownBet = excess > 0 ? fullBet : pp.bet;
             if (grouped) {
                 payRows.push({ amount: 0, label: pp.name, header: true, solo: pp.host });
             }
@@ -610,14 +625,16 @@ export async function buildGuestReceipt({
                     amber: true,
                     note: pp.otherNote,
                 });
-            pushBetRows(pp.id, pp.bet, undefined, true);
+            pushBetRows(pp.id, shownBet, undefined, true);
             // Chỉ hiện dòng tổng khi người đó có thêm khoản ngoài tiền sân + cầu
             const hasExtra = pp.late.length > 0 || pp.other > 0 || !!pp.bet;
-            if (grouped && hasExtra) {
+            if ((grouped && hasExtra) || excess > 0) {
                 // Tổng của từng người đặt dưới các khoản chi tiết
                 payRows.push({
-                    amount:
-                        pp.base +
+                    refund: excess > 0,
+                    amount: excess > 0
+                        ? excess
+                        : pp.base +
                         pp.late.reduce((n, it) => n + it.amount, 0) +
                         pp.other +
                         pp.bet,
@@ -639,7 +656,7 @@ export async function buildGuestReceipt({
                 return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 32 };
             }
             if (r.subtotal) {
-                return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: 40 };
+                return { ...r, noteLines: [] as string[], detail: [], blockH: 0, h: r.refund ? 52 : 40 };
             }
             const noteLines = r.note
                 ? r.note
@@ -669,13 +686,21 @@ export async function buildGuestReceipt({
 
             if (r.subtotal) {
                 text(r.label, PAD + 28, cy, { size: 14, weight: 700, color: MUTED });
-                text(formatVnd(r.amount), W - PAD, cy, {
+                text(formatVnd(r.amount), W - PAD, r.refund ? cy + 8 : cy, {
                     size: 26,
                     weight: 700,
                     family: ROWNUM,
                     align: "right",
-                    color: NAVY,
+                    color: r.refund ? (dark ? "#34d399" : "#059669") : NAVY,
                 });
+                if (r.refund) {
+                    text("Được hoàn", W - PAD, cy - 15, {
+                        size: 12,
+                        weight: 700,
+                        align: "right",
+                        color: dark ? "#34d399" : "#059669",
+                    });
+                }
                 py += r.h;
                 return;
             }
@@ -748,7 +773,7 @@ export async function buildGuestReceipt({
         const totalY = py + 2;
         hline(PAD, W - PAD, totalY, (dark ? "rgba(232,237,246,0.26)" : "rgba(16,41,74,0.28)"));
         const totalCy = totalY + 32;
-        text("Tổng phải trả", PAD, totalCy, {
+        text(isRefundBill ? "Tổng được hoàn" : "Tổng phải trả", PAD, totalCy, {
             size: 15,
             weight: 500,
             family: HEAD,
@@ -762,7 +787,7 @@ export async function buildGuestReceipt({
         });
 
         // dining + tiền mặt: không vẽ QR / thông tin ngân hàng
-        if (!showQr) return totalY + 64;
+        if (!showQr || isRefundBill) return totalY + 64;
 
         // ── QR + tài khoản ──
         const qTop = totalY + 64 + 14;

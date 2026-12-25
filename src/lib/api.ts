@@ -236,6 +236,8 @@ export const walletApi = {
   getMe: () => api.get("/wallet/me"),
   getTransactions: (params?: { type?: string; reference_id?: string; page?: number; limit?: number }) =>
     api.get("/wallet/me/transactions", { params }),
+  getSessionBill: (txId: string) =>
+    api.get(`/wallet/me/transactions/${txId}/session-bill`),
   requestTopup: (data: {
     amount: number;
     payment_method?: "transfer" | "cash";
@@ -623,6 +625,8 @@ export const rankingsAdminApi = {
 };
 
 export const walletAdminApi = {
+  getSessionBill: (userId: string, txId: string) =>
+    api.get(`/wallet/admin/users/${userId}/transactions/${txId}/session-bill`),
   getSummary: () => api.get("/wallet/admin/summary"),
   listMembers: (params?: any) => api.get("/wallet/admin/members", { params }),
   getMemberTopups: (userId: string) =>

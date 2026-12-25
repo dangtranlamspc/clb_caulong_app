@@ -1,5 +1,6 @@
 import { normalizeFee, lateFeeOf, lateBoxHtml } from "@/lib/late-fee";
 import LateFeeCard from "@/components/member/sessions/LateFeeCard";
+import SessionRefundDetail, { isSessionRefundTx } from "@/components/wallet/SessionRefundDetail";
 import { Loader2, Users, XIcon, Ban, AlertTriangle, Share2 } from "lucide-react";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
@@ -504,6 +505,8 @@ export function TransactionDetailModal({
                 </span>
               </div>
             </div>
+
+            {isSessionRefundTx(tx) && <SessionRefundDetail tx={tx} />}
 
             {isPenaltyPayment && (
               <div>
