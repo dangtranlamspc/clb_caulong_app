@@ -141,7 +141,22 @@ type PersonPart = {
   lateCourt: number;
   lateShuttle: number;
   bet: number;
+  matches: { index: number; bet: number }[];
+  surplus: number;
+  surplusWallet: boolean;
 };
+
+/** Chi phí buổi của một người, chưa tính tiền độ. */
+const costOfPart = (p: PersonPart) => p.base + p.other + p.lateCourt + p.lateShuttle;
+
+/** Tiền độ ròng: âm = thắng. Dữ liệu không có từng trận thì suy từ số đã chốt vào bill. */
+const betOfPart = (p: PersonPart) =>
+  p.matches.length ? p.matches.reduce((n, m) => n + m.bet, 0) : p.bet - p.surplus;
+
+/** Dương = phải trả, âm = được hoàn. */
+const netOfPart = (p: PersonPart) => costOfPart(p) + betOfPart(p);
+
+const signed = (v: number) => `${v > 0 ? "+" : "−"}${fmtFull(Math.abs(v))}`;
 
 /** Chuẩn hoá chi tiết tiền của 1 dòng paid_list (kể cả API cũ chưa có `people`). */
 function partsOfPaid(p: any): PersonPart[] {
@@ -155,6 +170,9 @@ function partsOfPaid(p: any): PersonPart[] {
       lateCourt: x.late_court ?? 0,
       lateShuttle: x.late_shuttle ?? 0,
       bet: x.bet ?? 0,
+      matches: x.bet_matches ?? [],
+      surplus: x.bet_surplus ?? 0,
+      surplusWallet: Boolean(x.bet_surplus_wallet),
     }));
   }
   const other = p.other_only_amount ?? p.other_fee_amount ?? 0;
@@ -170,6 +188,9 @@ function partsOfPaid(p: any): PersonPart[] {
       lateCourt: late,
       lateShuttle: 0,
       bet,
+      matches: [],
+      surplus: 0,
+      surplusWallet: false,
     },
   ];
 }
@@ -223,17 +244,34 @@ function DetailLine({
   );
 }
 
-/** Số dòng chi phí hiển thị của một người (sân + cầu luôn có). */
-const lineCountOf = (part: PersonPart) =>
-  1 +
-  (part.other > 0 ? 1 : 0) +
-  (part.lateCourt > 0 ? 1 : 0) +
-  (part.lateShuttle > 0 ? 1 : 0) +
-  (part.bet !== 0 ? 1 : 0);
+function TotalLine({ label, value, color }: { label: string; value: number; color?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="min-w-0 text-sm font-semibold text-[var(--text)]">{label}</span>
+      <span className="shrink-0 text-sm font-bold tabular-nums" style={{ color: color ?? "var(--text)" }}>
+        {fmtFull(value)}
+      </span>
+    </div>
+  );
+}
+
+/** "Được hoàn" khi thắng độ lớn hơn chi phí, ngược lại là số phải trả. */
+function NetLine({ net, prefix }: { net: number; prefix: string }) {
+  return (
+    <TotalLine
+      label={net < 0 ? `${prefix} được hoàn` : `${prefix} phải trả`}
+      value={Math.abs(net)}
+      color={net < 0 ? "var(--success)" : undefined}
+    />
+  );
+}
 
 function PersonBreakdown({ part }: { part: PersonPart }) {
-  return (
-    <div className="space-y-2.5 pb-1">
+  const bet = betOfPart(part);
+  const hasBet = bet !== 0 || part.matches.length > 0;
+  const boxCls = "space-y-2.5 rounded-xl border border-[var(--border-strong)] p-2.5";
+  const costLines = (
+    <>
       <DetailLine label="Tiền sân + cầu" value={fmtFull(part.base)} />
       {part.other > 0 && (
         <DetailLine
@@ -244,26 +282,44 @@ function PersonBreakdown({ part }: { part: PersonPart }) {
         />
       )}
       {part.lateCourt > 0 && (
-        <DetailLine
-          label="Tiền sân đánh thêm"
-          value={fmtFull(part.lateCourt)}
-          tone="warning"
-        />
+        <DetailLine label="Tiền sân đánh thêm" value={fmtFull(part.lateCourt)} tone="warning" />
       )}
       {part.lateShuttle > 0 && (
-        <DetailLine
-          label="Tiền cầu đánh thêm"
-          value={fmtFull(part.lateShuttle)}
-          tone="warning"
-        />
+        <DetailLine label="Tiền cầu đánh thêm" value={fmtFull(part.lateShuttle)} tone="warning" />
       )}
-      {part.bet !== 0 && (
-        <DetailLine
-          label={part.bet > 0 ? "Tiền độ (thua)" : "Tiền độ (thắng)"}
-          value={`${part.bet > 0 ? "+" : "−"}${fmtFull(Math.abs(part.bet))}`}
-          tone={part.bet > 0 ? "danger" : "success"}
-        />
-      )}
+    </>
+  );
+
+  if (!hasBet) return <div className="space-y-2.5 pb-1">{costLines}</div>;
+
+  return (
+    <div className="space-y-2.5 pb-1">
+      <div className={boxCls}>
+        {costLines}
+        <div className="border-t border-dashed border-[var(--border-strong)] px-1 pt-2.5">
+          <TotalLine label="Tổng chi phí" value={costOfPart(part)} />
+        </div>
+      </div>
+
+      <div className={boxCls}>
+        <p className="px-1 text-sm font-semibold text-[var(--text)]">Giao hữu</p>
+        {part.matches.map((m) => (
+          <DetailLine
+            key={m.index}
+            label={`Trận ${String(m.index).padStart(2, "0")} · ${m.bet < 0 ? "Thắng" : "Thua"}`}
+            // thắng: cộng cho người chơi, thua: trừ
+            value={signed(-m.bet)}
+            tone={m.bet < 0 ? "success" : "danger"}
+          />
+        ))}
+        {bet !== 0 && (
+          <DetailLine
+            label={bet > 0 ? "Tổng tiền thua" : "Tổng tiền thắng"}
+            value={fmtFull(Math.abs(bet))}
+            tone={bet > 0 ? "danger" : "success"}
+          />
+        )}
+      </div>
     </div>
   );
 }
@@ -282,6 +338,9 @@ function PaidPersonItem({
   const initial = p.full_name?.trim()?.[0]?.toUpperCase() ?? "?";
   const parts = partsOfPaid(p);
   const multi = parts.length > 1;
+  const groupNet = parts.reduce((n, x) => n + netOfPart(x), 0);
+  // phần tiền thừa đã cộng vào ví của từng người
+  const toWallet = parts.filter((x) => x.surplusWallet && x.surplus > 0);
 
   return (
     <li className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-md shadow-black/20">
@@ -323,10 +382,10 @@ function PaidPersonItem({
 
         <span className="flex shrink-0 items-center gap-2">
           <span
-            className={`overflow-hidden whitespace-nowrap text-sm font-bold tabular-nums text-[var(--text)] transition-all duration-300 ${open && multi ? "max-w-0 opacity-0" : "max-w-[160px] opacity-100"
+            className={`overflow-hidden whitespace-nowrap text-sm font-bold tabular-nums transition-all duration-300 ${groupNet < 0 ? "text-[var(--success)]" : "text-[var(--text)]"} ${open && multi ? "max-w-0 opacity-0" : "max-w-[220px] opacity-100"
               }`}
           >
-            {fmtFull(p.total_amount)}
+            {groupNet < 0 ? `Được hoàn ${fmtFull(-groupNet)}` : fmtFull(p.total_amount)}
           </span>
           <ChevronDown
             className={`h-4 w-4 text-[var(--text-muted)] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
@@ -358,30 +417,30 @@ function PaidPersonItem({
                       )}
                     </div>
                     <PersonBreakdown part={part} />
-                    {lineCountOf(part) > 1 && (
-                      <div className="mt-1 flex items-center justify-between gap-3 border-t border-dashed border-[var(--border-strong)] pt-2.5">
-                        <span className="text-sm font-semibold text-[var(--text)]">
-                          Tổng của {part.name}
-                        </span>
-                        <span className="text-sm font-bold tabular-nums text-[var(--text)]">
-                          {fmtFull(part.amount)}
-                        </span>
-                      </div>
-                    )}
+                    <div className="mt-1 border-t border-dashed border-[var(--border-strong)] pt-2.5">
+                      <NetLine net={netOfPart(part)} prefix={`${part.name}`} />
+                    </div>
                   </div>
                 ))}
-                <div className="flex items-center justify-between gap-3 border-t border-[var(--border-strong)] pt-2.5">
-                  <span className="min-w-0 text-sm font-semibold text-[var(--text)]">
-                    Tổng của {parts.map((x) => x.name).filter(Boolean).join(" + ")}
-                  </span>
-                  <span className="shrink-0 text-sm font-bold tabular-nums text-[var(--primary)]">
-                    {fmtFull(p.total_amount)}
-                  </span>
+                <div className="border-t border-[var(--border-strong)] pt-2.5">
+                  <NetLine net={groupNet} prefix="Tổng cả nhóm" />
                 </div>
               </>
             ) : (
-              <PersonBreakdown part={parts[0]} />
+              <>
+                <PersonBreakdown part={parts[0]} />
+                {(groupNet < 0 || parts[0].matches.length > 0) && (
+                  <div className="border-t border-[var(--border-strong)] pt-2.5">
+                    <NetLine net={groupNet} prefix="Tổng" />
+                  </div>
+                )}
+              </>
             )}
+            {toWallet.map((x, i) => (
+              <p key={i} className="text-xs text-[var(--success)]">
+                Đã hoàn {fmtFull(x.surplus)} vào ví của {x.name}
+              </p>
+            ))}
           </div>
         </div>
       </div>

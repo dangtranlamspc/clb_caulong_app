@@ -6,7 +6,7 @@ import {
     Loader2, Divide, RotateCcw, CheckCircle2, Send, Wallet, Banknote,
     Landmark,
     Receipt,
-    Share2,
+    Eye,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { format } from "date-fns";
@@ -19,6 +19,7 @@ import {
 } from "@/components/admin/sessions/session-ui";
 import { MoneyInput } from "@/components/admin/dining/fields";
 import { buildGuestReceipt } from "@/lib/guest-receipt";
+import ReceiptPreviewModal from "@/components/admin/shared/ReceiptPreviewModal";
 import BackButton from "@/components/common/BackButton";
 
 const BTN: Record<string, string> = {
@@ -68,6 +69,7 @@ export default function AdminDiningDetailPage() {
     const [guestName, setGuestName] = useState("");
     const [showDelete, setShowDelete] = useState(false);
     const [showReopen, setShowReopen] = useState(false);
+    const [receipt, setReceipt] = useState<{ blob: Blob; fileName: string } | null>(null);
 
     const handleDeleteEvent = async () => {
         setBusy("delete");
@@ -282,7 +284,7 @@ export default function AdminDiningDetailPage() {
         } catch { } finally { setBusy(null); }
     };
 
-    const sendReceipt = async (p: any) => {
+    const viewReceipt = async (p: any) => {
         if (busy) return;
         setBusy(`rc:${p.id}`);
         try {
@@ -290,16 +292,16 @@ export default function AdminDiningDetailPage() {
             const { blob, fileName } = await buildGuestReceipt({
                 reg: {
                     id: p.id,
-                    is_guest: true,
-                    user_id: null,
+                    is_guest: p.is_guest,
+                    user_id: p.user_id ?? null,
                     guest_full_name: p.guest_full_name,
-                    payment_method: p.payment_method ?? "cash",
+                    payment_method: p.payment_method ?? null,
                     payment_status: p.payment_status,
                     amount_override: amount,
                     base_amount: amount,
                     other_fee_amount: 0,
                     other_fee_note: null,
-                    users: null,
+                    users: p.users ?? null,
                 },
                 session: {
                     id: ev.id,
@@ -312,30 +314,10 @@ export default function AdminDiningDetailPage() {
                 variant: "dining",
             });
 
-            const file = new File([blob], fileName, { type: "image/png" });
-
-            if (
-                typeof navigator !== "undefined" &&
-                (navigator as any).canShare?.({ files: [file] })
-            ) {
-                await (navigator as any).share({
-                    files: [file],
-                    title: `Biên lai: ${ev.title}`,
-                });
-            } else {
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement("a");
-                a.href = url;
-                a.download = fileName;
-                a.click();
-                setTimeout(() => URL.revokeObjectURL(url), 1000);
-                toast.success("Đã tải ảnh biên lai xuống");
-            }
+            setReceipt({ blob, fileName });
         } catch (err: any) {
-            if (err?.name !== "AbortError") {
-                console.error("[sendReceipt]", err);
-                toast.error("Tạo ảnh biên lai thất bại");
-            }
+            console.error("[viewReceipt]", err);
+            toast.error("Tạo ảnh biên lai thất bại");
         } finally {
             setBusy(null);
         }
@@ -515,14 +497,28 @@ export default function AdminDiningDetailPage() {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-start justify-between gap-3">
                                         <p className="truncate text-[15px] font-semibold text-[var(--text)]">{pName(p)}</p>
-                                        <p className="shrink-0 text-base font-bold tabular-nums text-[var(--text)]">
-                                            {p.amount != null ? formatVnd(Number(p.amount)) : "—"}
-                                        </p>
+                                        <button
+                                            type="button"
+                                            title="Xem bill"
+                                            disabled={busy !== null || p.amount == null}
+                                            onClick={() => viewReceipt(p)}
+                                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full bg-[var(--primary-soft)] px-2.5 text-[11px] font-semibold text-[var(--primary)] transition-colors hover:brightness-95 disabled:opacity-50"
+                                        >
+                                            {busy === `rc:${p.id}` ? (
+                                                <Loader2 className="h-3 w-3 animate-spin" />
+                                            ) : (
+                                                <Eye className="h-3 w-3" />
+                                            )}
+                                            Xem bill
+                                        </button>
                                     </div>
                                     <p className="mt-0.5 text-xs text-[var(--text-muted)]">{isGuest ? "Khách" : "Thành viên"}</p>
                                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                                         <Chip tone={ps.tone}>{ps.label}</Chip>
                                         {p.payment_method && <Chip>{METHOD_LABEL[p.payment_method]}</Chip>}
+                                        <p className="ml-auto shrink-0 pl-2 text-base font-bold tabular-nums text-[var(--text)]">
+                                            {p.amount != null ? formatVnd(Number(p.amount)) : "—"}
+                                        </p>
                                     </div>
                                 </div>
                             </div>
@@ -545,12 +541,6 @@ export default function AdminDiningDetailPage() {
                                     )}
 
                                     <div className="flex flex-wrap gap-2">
-                                        {isGuest && (
-                                            <Btn k={`rc:${p.id}`} tone="gray" onClick={() => sendReceipt(p)}>
-                                                <Share2 className="h-3 w-3" /> Biên lai
-                                            </Btn>
-                                        )}
-
                                         {(p.payment_method === "bank_transfer" || p.payment_method === "cash") ? (
                                             <Btn
                                                 k={`ok:${p.id}`}
@@ -757,6 +747,13 @@ export default function AdminDiningDetailPage() {
                     )}
                 </section>
             )}
+
+            <ReceiptPreviewModal
+                blob={receipt?.blob ?? null}
+                fileName={receipt?.fileName ?? "bill.png"}
+                title={`Biên lai: ${ev.title}`}
+                onClose={() => setReceipt(null)}
+            />
 
             {showAdd && (
                 <ModalShell onClose={closeAdd} dismissible={false}>

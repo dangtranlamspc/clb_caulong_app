@@ -1605,7 +1605,7 @@ export default function SessionDetailPage() {
   if (canViewBets) {
     acts.push({
       key: "bet",
-      label: "Đánh độ",
+      label: "Giao hữu",
       icon: <Swords className={ic} />,
       tone: "sky",
       onClick: () => setShowBetModal(true),

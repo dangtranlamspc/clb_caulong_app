@@ -69,7 +69,7 @@ export function betBreakdown(
     const won = lines.filter((l) => l.won).length;
     return {
         rows: lines.map((l) => ({
-            label: `Trận ${String(l.index).padStart(2, "0")} · ${l.won ? "Thắng độ" : "Thua độ"}`,
+            label: `Trận ${String(l.index).padStart(2, "0")} · ${l.won ? "Thắng" : "Thua"}`,
             bet: l.won ? -l.amount : l.amount,
         })),
         won,

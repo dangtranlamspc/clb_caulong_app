@@ -9,7 +9,7 @@ export default function BetSurplusCard({ registrations }: { registrations: any[]
     return (
         <div className="card space-y-2">
             <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
-                Tiền thắng độ còn dư
+                Tiền thắng còn dư
             </p>
             {rows.map((r) => {
                 const host = registrations.find((h) => h.id === r.host_registration_id);

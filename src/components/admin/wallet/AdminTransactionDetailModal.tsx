@@ -11,6 +11,7 @@ import ReceiptPreviewModal from '@/components/admin/shared/ReceiptPreviewModal';
 import { drawPatternBackground, ensureReceiptFonts } from '@/lib/receipt-canvas';
 import { normalizeFee, lateFeeOf } from '@/lib/late-fee';
 import { useScrollReveal } from '@/hooks/useScrollReveal';
+import { friendlyText, isManualTopupTx, txDetailTitle } from '@/lib/admin-tx';
 import LateFeeCard from '@/components/member/sessions/LateFeeCard';
 import SessionRefundDetail, { isSessionRefundTx, refundSections } from '@/components/wallet/SessionRefundDetail';
 
@@ -237,12 +238,12 @@ export default function AdminTransactionDetailModal({
         if (!d) {
             return light ? (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: col(total), paddingLeft: 12, marginTop: 2 }}>
-                    <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ'}</span>
+                    <span>🏸 {total > 0 ? 'Thua' : 'Thắng'}</span>
                     <span>{word(total)}</span>
                 </div>
             ) : (
                 <div className={`flex justify-between text-xs mt-0.5 ${indent ? 'pl-3' : ''}`} style={{ color: col(total) }}>
-                    <span>🏸 {total > 0 ? 'Thua độ' : 'Thắng độ'}</span>
+                    <span>🏸 {total > 0 ? 'Thua' : 'Thắng'}</span>
                     <span>{word(total)}</span>
                 </div>
             );
@@ -256,7 +257,7 @@ export default function AdminTransactionDetailModal({
                     </div>
                 ))}
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 700, color: col(d.total), marginTop: 4, paddingTop: 4, borderTop: `1px dashed ${light ? '#e5e7eb' : 'var(--border)'}` }}>
-                    <span>Tổng tiền độ · Thắng {d.won} · Thua {d.lost} trận</span>
+                    <span>Tổng tiền giao hữu · Thắng {d.won} · Thua {d.lost} trận</span>
                     <span>{word(d.total)}</span>
                 </div>
             </div>
@@ -266,12 +267,12 @@ export default function AdminTransactionDetailModal({
     const pushBetRows = (payRows: any[], d: ReturnType<typeof betBreakdown>, total: number, sub?: string, solo?: boolean) => {
         if (!total) return;
         if (!d) {
-            payRows.push({ amount: 0, bet: total, label: total > 0 ? 'Thua độ' : 'Thắng độ', sub, solo });
+            payRows.push({ amount: 0, bet: total, label: total > 0 ? 'Thua' : 'Thắng', sub, solo });
             return;
         }
         // 1 khối duy nhất: tổng bên phải, từng trận liệt kê gọn bên trong
         payRows.push({
-            amount: 0, bet: total, label: 'Tiền độ', sub, solo,
+            amount: 0, bet: total, label: 'Giao hữu', sub, solo,
             detail: d.rows.map((r) => ({ label: `${r.label.replace(' độ', '')} · cược ${fmt(Math.abs(r.bet))}`, value: r.bet })),
             note: `Thắng ${d.won} · Thua ${d.lost} trận`,
         });
@@ -519,8 +520,8 @@ export default function AdminTransactionDetailModal({
                 const infoRows: { icon: HTMLImageElement | null; label: string; value: string; bold?: boolean }[] = [
                     { icon: icDoc, label: 'Tiêu đề', value: titleText },
                 ];
-                if (tx.description && !badgeUsesDescription)
-                    infoRows.push({ icon: icChat, label: 'Diễn giải', value: tx.description });
+                if (tx.description && !badgeUsesDescription && !isManualTopup)
+                    infoRows.push({ icon: icChat, label: 'Diễn giải', value: friendlyText(tx.description) });
                 if (isSessionPayment && displaySessionTitle)
                     infoRows.push({ icon: icCal, label: 'Buổi đánh', value: displaySessionTitle });
                 if (isSessionRefundTx(tx) && refundBill?.session_title)
@@ -904,14 +905,15 @@ export default function AdminTransactionDetailModal({
     };
 
     const isManualType = tx.type === 'manual_expense' || tx.type === 'manual_credit';
-    const badgeUsesDescription = !isShirtOrder && isManualType && Boolean(tx.description);
+    const isManualTopup = isManualTopupTx(tx);
+    const badgeUsesDescription = !isShirtOrder && !isManualTopup && isManualType && Boolean(tx.description);
 
     // Admin tự trừ tiền: nhãn là "Thanh toán hoá đơn", tiêu đề lấy theo nội dung đã nhập
     const isAdminExpense = !isShirtOrder && tx.type === 'manual_expense';
     const typeText: string = isAdminExpense
         ? 'Thanh toán hoá đơn'
-        : shirtOrderLabel ?? (badgeUsesDescription ? tx.description : (TX_TYPE_LABEL[tx.type] ?? tx.type));
-    const titleText: string = isAdminExpense && tx.description ? expenseTitle(tx.description) : (tx.title ?? '');
+        : shirtOrderLabel ?? (isManualTopup ? TX_TYPE_LABEL.topup : badgeUsesDescription ? tx.description : (TX_TYPE_LABEL[tx.type] ?? tx.type));
+    const titleText: string = isAdminExpense && tx.description ? expenseTitle(tx.description) : txDetailTitle(tx);
 
     return createPortal(
         <>
@@ -1329,7 +1331,7 @@ export default function AdminTransactionDetailModal({
 
                             <div style={{ background: '#f9fafb', borderRadius: 12, overflow: 'hidden', marginBottom: 16 }}>
                                 <Row label="Tiêu đề" value={titleText} />
-                                {tx.description && !badgeUsesDescription && <Row label="Diễn giải" value={tx.description} />}
+                                {tx.description && !badgeUsesDescription && !isManualTopup && <Row label="Diễn giải" value={friendlyText(tx.description)} />}
                                 <Row label="Thời gian" value={format(new Date(tx.created_at), 'HH:mm, dd/MM/yyyy', { locale: vi })} />
                                 <Row label="Số dư sau giao dịch" value={fmt(tx.balance_after)} bold />
                             </div>

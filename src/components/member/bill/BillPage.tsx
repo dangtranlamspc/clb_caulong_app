@@ -227,7 +227,7 @@ export default function BillPage() {
                                         </div>
                                         {!!item.bet_adjustment && (
                                             <div className="flex items-center justify-between text-xs text-[var(--text-faint)]">
-                                                <span>{item.bet_adjustment > 0 ? 'Thua độ' : 'Thắng độ (được giảm)'}</span>
+                                                <span>{item.bet_adjustment > 0 ? 'Thua' : 'Thắng (được giảm)'}</span>
                                                 <span className={item.bet_adjustment > 0 ? 'text-[var(--danger)]' : 'text-[var(--success)]'}>
                                                     {item.bet_adjustment > 0 ? '+' : '−'}{fmt(Math.abs(item.bet_adjustment))}
                                                 </span>

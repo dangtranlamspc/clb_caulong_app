@@ -158,7 +158,7 @@ export default function AdminDrinksManager() {
         <div className="mx-auto max-w-5xl space-y-5 p-4 sm:space-y-6 sm:p-6">
             <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                    <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Loại nước</h1>
+                    <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">Loại nước</h1>
                     <p className="mt-1 text-sm text-[var(--text-muted)]">
                         Quản lý danh mục các loại nước: tên, ảnh và giá bán.
                     </p>
@@ -204,7 +204,7 @@ export default function AdminDrinksManager() {
                                         )}
                                     </div>
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-sm font-medium text-slate-800">{drink.name}</p>
+                                        <p className="truncate text-sm font-medium text-[var(--text)]">{drink.name}</p>
                                         <p className="text-sm text-[var(--text-muted)]">{formatVND(drink.price)}</p>
                                     </div>
                                     <button
@@ -262,7 +262,7 @@ export default function AdminDrinksManager() {
                                                         />
                                                     )}
                                                 </div>
-                                                <span className="font-medium text-slate-800">{drink.name}</span>
+                                                <span className="font-medium text-[var(--text)]">{drink.name}</span>
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 text-[var(--text-muted)]">{formatVND(drink.price)}</td>

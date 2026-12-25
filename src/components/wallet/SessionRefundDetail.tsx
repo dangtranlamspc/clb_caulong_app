@@ -53,24 +53,24 @@ export function refundSections(bill: any, refunded: number): RefundSection[] {
         `Chi phí của ${c.name ?? "người đi cùng"} (${c.is_guest ? "khách" : "đi cùng"})`,
         c,
         c.bet_adjustment !== 0
-          ? [betRow(c.bet_adjustment > 0 ? "Thua độ (trả thêm)" : "Thắng độ (được giảm)", c.bet_adjustment)]
+          ? [betRow(c.bet_adjustment > 0 ? "Thua (trả thêm)" : "Thắng (được giảm)", c.bet_adjustment)]
           : [],
       ),
     );
   });
 
   sections.push({
-    title: `Tiền độ của ${selfName}`,
+    title: `Giao hữu của ${selfName}`,
     rows: [
       ...(bill.bet_matches ?? []).map((m: any) =>
         betRow(`Trận ${String(m.index).padStart(2, "0")} · ${m.bet < 0 ? "Thắng" : "Thua"}`, m.bet),
       ),
-      { label: "Tổng tiền thắng độ", value: money(bill.bet_won), tone: "green", bold: true },
+      { label: "Tổng tiền thắng", value: money(bill.bet_won), tone: "green", bold: true },
     ],
   });
 
   const settle: RefundRow[] = [
-    { label: "Tiền thắng độ", value: money(bill.bet_won) },
+    { label: "Tiền thắng", value: money(bill.bet_won) },
     { label: `Trừ chi phí ${selfName}`, value: `−${money(usedForOwn)}` },
   ];
   if (splitByPerson) {

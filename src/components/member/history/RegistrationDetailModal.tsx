@@ -67,7 +67,7 @@ function buildRows(rawReg: any, session: any): { rows: Row[]; total: number } {
     if (late.shuttle > 0) rows.push({ label: 'Tiền cầu đánh thêm', value: late.shuttle, tone: 'warning' });
     if (bet !== 0) {
         rows.push({
-            label: bet > 0 ? 'Tiền độ (thua)' : 'Tiền độ (thắng, được giảm)',
+            label: bet > 0 ? 'Giao hữu (thua)' : 'Giao hữu (thắng, được giảm)',
             value: Math.abs(bet),
             tone: bet > 0 ? 'danger' : 'success',
         });

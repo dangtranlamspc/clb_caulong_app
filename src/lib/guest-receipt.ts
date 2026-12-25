@@ -38,8 +38,6 @@ export async function buildGuestReceipt({
     betLines,
 }: BuildArgs): Promise<{ blob: Blob; fileName: string }> {
     const isDining = variant === "dining";
-    // dining: chỉ hiện QR + thông tin ngân hàng khi khách chọn chuyển khoản
-    const showQr = !isDining || reg.payment_method === "bank_transfer";
 
     const W = 390;
     const SCALE = 3;
@@ -186,7 +184,7 @@ export async function buildGuestReceipt({
             "0 0 44 30",
             18,
         ),
-        showQr ? loadImg(QR_SRC, true) : Promise.resolve(null),
+        loadImg(QR_SRC, true),
         loadImg(LOGO_SRC, true),
         isDining ? Promise.resolve(null) : loadImg(SHUTTLE_SRC, true),
     ]);
@@ -420,10 +418,13 @@ export async function buildGuestReceipt({
         // ── badge: phương thức (khớp với badge ở danh sách trong chi tiết buổi) ──
         const getMethodChip = () => {
             const method: string = reg.payment_method;
-            if (isDining)
+            if (isDining) {
+                if (!method) return { label: "Chưa thanh toán", img: icWallet };
+                if (method.startsWith("wallet")) return { label: "Ví BNB", img: icWallet };
                 return method === "bank_transfer"
                     ? { label: "Chuyển khoản", img: icBank }
                     : { label: "Tiền mặt", img: icCard };
+            }
             if (method === "cash") return { label: "Tiền mặt", img: icCard };
             if (method !== "bank_transfer") {
                 if (payerName)
@@ -558,7 +559,7 @@ export async function buildGuestReceipt({
                 payRows.push({
                     amount: 0,
                     bet: total,
-                    label: total > 0 ? "Thua độ" : "Thắng độ",
+                    label: total > 0 ? "Thua" : "Thắng",
                     sub,
                     solo,
                 });
@@ -569,7 +570,7 @@ export async function buildGuestReceipt({
             payRows.push({
                 amount: 0,
                 bet: total,
-                label: "Tiền độ",
+                label: "Giao hữu",
                 sub,
                 solo,
                 detail: lines.map((l) => ({
@@ -786,8 +787,8 @@ export async function buildGuestReceipt({
             align: "right",
         });
 
-        // dining + tiền mặt: không vẽ QR / thông tin ngân hàng
-        if (!showQr || isRefundBill) return totalY + 64;
+        // bill hoàn tiền: không cần QR chuyển khoản
+        if (isRefundBill) return totalY + 64;
 
         // ── QR + tài khoản ──
         const qTop = totalY + 64 + 14;

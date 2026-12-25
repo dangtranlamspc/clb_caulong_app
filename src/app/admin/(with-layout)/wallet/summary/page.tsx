@@ -37,6 +37,7 @@ import { format } from "date-fns";
 import { vi } from "date-fns/locale";
 import { walletAdminApi } from "@/lib/api";
 import AdminTransactionDetailModal from "@/components/admin/wallet/AdminTransactionDetailModal";
+import { adminTxTitle } from "@/lib/admin-tx";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import { subscribeAdminTopupRequests, subscribeWalletChanged } from "@/lib/wallet-events";
 
@@ -1134,7 +1135,7 @@ function MemberPanel({
   const handleSubmit = async (mode: "topup" | "deduct") => {
     const finalAmount = mode === "deduct" ? -Math.abs(amount) : amount;
 
-    if (!finalAmount || (mode === "topup" && finalAmount < 1000)) {
+    if (!finalAmount || (mode === "topup" && finalAmount < 1)) {
       toast.error("Số tiền không hợp lệ");
       return;
     }
@@ -1248,7 +1249,7 @@ function MemberPanel({
       const txLabel = (tx: any) =>
         (tx.type === "manual_expense" || tx.type === "manual_credit") && tx.description
           ? tx.description
-          : tx.title ?? "";
+          : adminTxTitle(tx);
 
       const loadImg = (src: string, cors = false) =>
         new Promise<HTMLImageElement | null>((resolve) => {
@@ -2009,7 +2010,7 @@ function MemberPanel({
                       >
                         {(tx.type === "manual_expense" || tx.type === "manual_credit") && tx.description
                           ? tx.description
-                          : tx.title}
+                          : adminTxTitle(tx)}
                       </td>
                       <td
                         onClick={() => onSelectTx(tx)}
@@ -2091,7 +2092,7 @@ function MemberPanel({
                 const label =
                   (tx.type === "manual_expense" || tx.type === "manual_credit") && tx.description
                     ? tx.description
-                    : tx.title;
+                    : adminTxTitle(tx);
                 return (
                   <div
                     key={tx.id ?? idx}
@@ -2473,7 +2474,7 @@ function MemberTopupsModal({
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="text-sm font-semibold text-[var(--text)] truncate">
-                        {t.title || "Nạp tiền"}
+                        {adminTxTitle(t) || "Nạp tiền"}
                       </p>
                       <span
                         className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${t.source === "self"

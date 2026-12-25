@@ -1860,7 +1860,7 @@ export default function SessionDetailPage() {
             Chỉ hiện sau khi admin kết thúc buổi và đã chốt hóa đơn (waiting_payment / completed).
             - Tiền sân / tiền cầu: base_amount của member được tách theo tỷ lệ court_fee : shuttle_cost
               của buổi (DB chỉ lưu 1 số base_amount = sân + cầu đã chia).
-            - Khoản khác: other_fee_amount; Sau 22h: late_court_amount + late_shuttle_amount (lưu riêng), Thua/Thắng độ: bet_adjustment (dương = thua, âm = thắng).
+            - Khoản khác: other_fee_amount; Sau 22h: late_court_amount + late_shuttle_amount (lưu riêng), Thua/Thắng: bet_adjustment (dương = thua, âm = thắng).
             - Có khách đi cùng được gộp thanh toán thì cộng vào tổng phải trả.
           */}
           {showMyCost &&

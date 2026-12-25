@@ -42,7 +42,7 @@ export default function ClubDrinkStockPage() {
     return (
         <div className="mx-auto max-w-5xl space-y-5 p-4 sm:space-y-6 sm:p-6">
             <div className="min-w-0">
-                <h1 className="text-xl font-semibold text-slate-900 sm:text-2xl">Kho nước CLB</h1>
+                <h1 className="text-xl font-semibold text-[var(--text)] sm:text-2xl">Kho nước CLB</h1>
                 <p className="mt-1 text-sm text-[var(--text-muted)]">
                     Số lượng nước thành viên đã gửi trả về kho chung của CLB.
                 </p>
@@ -51,7 +51,7 @@ export default function ClubDrinkStockPage() {
             <div className="grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
                     <p className="text-xs text-[var(--text-muted)]">Tổng số lượng</p>
-                    <p className="mt-0.5 text-lg font-black text-slate-900">{totalQuantity}</p>
+                    <p className="mt-0.5 text-lg font-black text-[var(--text)]">{totalQuantity}</p>
                 </div>
                 <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
                     <p className="text-xs text-[var(--text-muted)]">Tổng giá trị</p>
@@ -67,7 +67,7 @@ export default function ClubDrinkStockPage() {
 
             {!loading && stock.length === 0 && (
                 <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] py-10 text-center">
-                    <GlassWater className="h-8 w-8 text-slate-300" />
+                    <GlassWater className="h-8 w-8 text-[var(--text-faint)]" />
                     <p className="text-sm text-[var(--text-muted)]">
                         Chưa có nước nào được gửi về kho CLB.
                     </p>
@@ -92,17 +92,17 @@ export default function ClubDrinkStockPage() {
                                         />
                                     ) : (
                                         <div className="flex h-full w-full items-center justify-center">
-                                            <GlassWater className="h-5 w-5 text-slate-300" />
+                                            <GlassWater className="h-5 w-5 text-[var(--text-faint)]" />
                                         </div>
                                     )}
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                    <p className="truncate text-sm font-semibold text-slate-800">{item.drinks.name}</p>
+                                    <p className="truncate text-sm font-semibold text-[var(--text)]">{item.drinks.name}</p>
                                     <p className="text-xs text-[var(--text-muted)]">{formatVND(item.drinks.price)}</p>
                                 </div>
                                 <div className="flex-shrink-0 text-right">
                                     <p className="text-xs text-[var(--text-muted)]">Tồn kho</p>
-                                    <p className="text-base font-black text-slate-900">{item.quantity}</p>
+                                    <p className="text-base font-black text-[var(--text)]">{item.quantity}</p>
                                 </div>
                                 <button
                                     onClick={() => setAdjustTarget(item)}
@@ -140,16 +140,16 @@ export default function ClubDrinkStockPage() {
                                                         />
                                                     ) : (
                                                         <div className="flex h-full w-full items-center justify-center">
-                                                            <GlassWater className="h-4 w-4 text-slate-300" />
+                                                            <GlassWater className="h-4 w-4 text-[var(--text-faint)]" />
                                                         </div>
                                                     )}
                                                 </div>
-                                                <span className="font-medium text-slate-800">{item.drinks.name}</span>
+                                                <span className="font-medium text-[var(--text)]">{item.drinks.name}</span>
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 text-[var(--text-muted)]">{formatVND(item.drinks.price)}</td>
                                         <td className="px-4 py-3">
-                                            <span className="font-semibold text-slate-800">{item.quantity}</span>
+                                            <span className="font-semibold text-[var(--text)]">{item.quantity}</span>
                                         </td>
                                         <td className="px-4 py-3 text-xs text-[var(--text-muted)]">
                                             {new Date(item.updated_at).toLocaleString("vi-VN")}

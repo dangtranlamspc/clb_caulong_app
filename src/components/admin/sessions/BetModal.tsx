@@ -312,7 +312,7 @@ export default function BetModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Đánh độ"
+        aria-label="Giao hữu"
         onClick={(e) => e.stopPropagation()}
         className={`flex h-full w-full flex-col overflow-hidden bg-[var(--surface)] shadow-2xl transition-all duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:h-[92dvh] sm:max-w-5xl sm:rounded-2xl ${visible
             ? "translate-y-0 opacity-100 sm:scale-100"
@@ -327,7 +327,7 @@ export default function BetModal({
             </span>
             <div className="min-w-0">
               <h2 className="truncate text-lg font-bold text-[var(--text)]">
-                Đánh độ
+                Giao hữu
               </h2>
               {sessionTitle && (
                 <p className="truncate text-xs text-[var(--text-muted)]">
@@ -553,7 +553,7 @@ function ApprovePanel({
       <EmptyState
         icon={<CheckCircle2 className="h-6 w-6" />}
         title="Không còn gì cần duyệt"
-        text="Yêu cầu đánh độ và kết quả trận do member gửi sẽ hiện ở đây."
+        text="Yêu cầu giao hữu và kết quả trận do member gửi sẽ hiện ở đây."
       />
     );
   }
@@ -563,7 +563,7 @@ function ApprovePanel({
       {players.length > 0 && (
         <div>
           <div className="flex items-center justify-between">
-            <h3 className={SECTION_TITLE}>Yêu cầu đăng ký đánh độ</h3>
+            <h3 className={SECTION_TITLE}>Yêu cầu đăng ký giao hữu</h3>
             <span className="rounded-full bg-[var(--warning-soft)] px-2 py-0.5 text-[11px] font-medium text-[var(--warning)]">
               {players.length}
             </span>
@@ -580,7 +580,7 @@ function ApprovePanel({
                     {p.full_name}
                   </p>
                   <p className="text-xs text-[var(--text-muted)]">
-                    {p.is_guest ? "Khách" : "Member"} tự đăng ký đánh độ
+                    {p.is_guest ? "Khách" : "Member"} tự đăng ký giao hữu
                   </p>
                 </div>
                 <div className="flex gap-1.5">
@@ -781,7 +781,7 @@ function PairPanel(props: {
       <EmptyState
         icon={<CheckCircle2 className="h-6 w-6" />}
         title="Buổi đánh đã kết thúc"
-        text="Không thể ghép thêm trận độ. Bạn vẫn xem được trận đấu và công nợ."
+        text="Không thể ghép thêm trận giao hữu. Bạn vẫn xem được trận đấu và công nợ."
       />
     );
   }
@@ -790,7 +790,7 @@ function PairPanel(props: {
     return (
       <EmptyState
         icon={<Users className="h-6 w-6" />}
-        title="Chưa đủ người để ghép độ"
+        title="Chưa đủ người để ghép trận giao hữu"
         text={`Mới có ${participants.length}/2 người đã điểm danh có mặt. Hãy điểm danh thêm người chơi.`}
       />
     );
@@ -961,7 +961,7 @@ function MatchesPanel({
       {total === 0 && (
         <EmptyState
           icon={<Swords className="h-6 w-6" />}
-          title="Chưa có trận độ nào"
+          title="Chưa có trận giao hữu nào"
           text="Ghép cặp để tạo trận đầu tiên cho buổi đánh."
         />
       )}
@@ -1060,7 +1060,7 @@ function MatchCard({
     try {
       await sessionBetsAdminApi.cancel(sessionId, bet.id);
       toast.success(
-        isFinished ? "Đã xoá trận và hoàn lại tiền độ" : "Đã xoá trận độ",
+        isFinished ? "Đã xoá trận và hoàn lại tiền giao hữu" : "Đã xoá trận giao hữu",
       );
       await onChanged();
     } catch {
@@ -1226,7 +1226,7 @@ function MatchCard({
             <Trash2 className="h-3.5 w-3.5" />
             {confirmDelete
               ? isFinished
-                ? "Bấm lại để xoá & hoàn tiền độ"
+                ? "Bấm lại để xoá & hoàn tiền giao hữu"
                 : "Bấm lại để xoá trận"
               : "Xoá trận"}
           </button>
@@ -1274,7 +1274,7 @@ function DebtPanel({
 
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] p-4">
         <p className="text-sm text-[var(--text-muted)]">
-          Tổng kết đánh độ đã ghi nhận
+          Tổng kết các trận giao hữu đã ghi nhận
         </p>
         <p className="mt-0.5 text-2xl font-bold text-[var(--text)]">
           {finishedCount} trận
@@ -1299,7 +1299,7 @@ function DebtPanel({
       {rows.length === 0 ? (
         <EmptyState
           icon={<Users className="h-6 w-6" />}
-          title="Chưa có ai đánh độ"
+          title="Chưa có ai giao hữu"
           text="Danh sách sẽ hiện sau khi bạn ghép cặp trận đầu tiên."
         />
       ) : (

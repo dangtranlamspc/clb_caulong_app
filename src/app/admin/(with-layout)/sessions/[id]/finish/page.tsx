@@ -506,7 +506,7 @@ export default function SessionFinishPage() {
       .list(id)
       .then(({ data }) => setBetData(data))
       .catch((err: any) => {
-        console.error("[SessionFinishPage] Không tải được dữ liệu đánh độ:", err);
+        console.error("[SessionFinishPage] Không tải được dữ liệu giao hữu:", err);
       });
   }, [id]);
 
@@ -609,9 +609,9 @@ export default function SessionFinishPage() {
           {!!bet && (
             <div
               className={`${box} text-sm font-bold ${bet > 0 ? "text-[var(--danger)]" : "text-[var(--success)]"}`}
-              title="Tiền đánh độ đã ghi nhận"
+              title="Tiền giao hữu đã ghi nhận"
             >
-              {bet > 0 ? "Thua độ +" : "Thắng độ −"}
+              {bet > 0 ? "Thua +" : "Thắng −"}
               {fmt(Math.abs(bet))}
             </div>
           )}
@@ -1367,7 +1367,7 @@ export default function SessionFinishPage() {
                 <div className="flex items-center gap-2">
                   <Swords className="w-4 h-4 text-[var(--primary)]" />
                   <p className="text-xs font-semibold text-[var(--text-faint)] uppercase tracking-wide">
-                    Đánh độ trong buổi
+                    Giao hữu trong buổi
                   </p>
                 </div>
                 <p className="text-sm text-[var(--text-muted)]">

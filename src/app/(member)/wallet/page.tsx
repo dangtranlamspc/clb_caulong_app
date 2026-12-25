@@ -26,6 +26,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { TransactionDetailModal } from "@/components/member/wallets/TransactionDetailModal";
 import { createPortal } from "react-dom";
 import { smt, txIcon } from "@/lib/wallet-helpers";
+import { adminTxTitle, friendlyText } from "@/lib/admin-tx";
 import { useSearchParams, useRouter } from "next/navigation";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import BackButton from "@/components/common/BackButton";
@@ -863,7 +864,7 @@ export default function WalletPage() {
                 tx.title === "Điều chỉnh số dư" && Boolean(tx.description);
               const displayTitle = isGenericAdjustment
                 ? `${isPositive ? "Cộng" : "Trừ"} tiền ${tx.description}`
-                : tx.title;
+                : adminTxTitle(tx);
               return (
                 <li
                   key={tx.id}
@@ -889,7 +890,7 @@ export default function WalletPage() {
                     </div>
                     {!isGenericAdjustment && (
                       <p className="text-xs text-[var(--text-faint)] truncate">
-                        {tx.description}
+                        {friendlyText(tx.description)}
                       </p>
                     )}
                     <div className="flex items-center justify-between mt-0.5">

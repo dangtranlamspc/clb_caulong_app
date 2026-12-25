@@ -39,7 +39,7 @@ export default function BetCostBlock({
     return (
       <div className={`overflow-hidden rounded-xl border ${className}`} style={floatStyle(tone)}>
         <div className={pad}>
-          <p className={`font-bold text-[var(--text)] ${compact ? "text-[13px]" : "text-sm"}`}>🏸 Tiền độ</p>
+          <p className={`font-bold text-[var(--text)] ${compact ? "text-[13px]" : "text-sm"}`}>🏸 Giao hữu</p>
           <p className="text-[11px] text-[var(--text-faint)]">
             Thắng {detail.won} · Thua {detail.lost} trận
           </p>
@@ -61,7 +61,7 @@ export default function BetCostBlock({
           className={`flex items-center justify-between gap-3 ${pad}`}
           style={{ borderTop: `1px solid color-mix(in srgb, ${tone} 30%, transparent)` }}
         >
-          <span className={`font-bold text-[var(--text)] ${txt}`}>Tổng tiền độ</span>
+          <span className={`font-bold text-[var(--text)] ${txt}`}>Tổng tiền giao hữu</span>
           <span className={`font-black tabular-nums ${compact ? "text-sm" : "text-base"}`} style={{ color: tone }}>
             {moneyText(total)}
           </span>
@@ -75,7 +75,7 @@ export default function BetCostBlock({
     <div className={`overflow-hidden rounded-xl border ${className}`} style={floatStyle(tone)}>
       <div className={`flex items-center justify-between gap-3 ${pad}`}>
         <p className={`min-w-0 font-bold text-[var(--text)] ${compact ? "text-[13px]" : "text-sm"}`}>
-          🏸 {lose ? "Thua độ" : "Thắng độ"}
+          🏸 {lose ? "Thua" : "Thắng"}
           {rows[0] && (
             <span className="ml-1.5 text-[11px] font-medium text-[var(--text-faint)]">
               {matchName(rows[0].label)}

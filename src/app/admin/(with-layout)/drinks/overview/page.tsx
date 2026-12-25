@@ -938,7 +938,7 @@ function GrantDrinkModal({ onClose, onSuccess }: { onClose: () => void; onSucces
                                     {selectedUser.avatar_url ? (
                                         <img src={selectedUser.avatar_url} className="w-7 h-7 rounded-full object-cover" alt="" />
                                     ) : (
-                                        <div className="w-7 h-7 rounded-full bg-sky-200 flex items-center justify-center text-[var(--primary)] font-bold text-xs">
+                                        <div className="w-7 h-7 rounded-full bg-[var(--primary-soft)] flex items-center justify-center text-[var(--primary)] font-bold text-xs">
                                             {selectedUser.full_name?.[0]?.toUpperCase()}
                                         </div>
                                     )}
@@ -1235,7 +1235,7 @@ function AdjustDrinkModal({ member, onClose, onSuccess }: { member: MemberRow; o
                                             {transferTarget.avatar_url ? (
                                                 <img src={transferTarget.avatar_url} className="w-7 h-7 rounded-full object-cover" alt="" />
                                             ) : (
-                                                <div className="w-7 h-7 rounded-full bg-sky-200 flex items-center justify-center text-[var(--primary)] font-bold text-xs">
+                                                <div className="w-7 h-7 rounded-full bg-[var(--primary-soft)] flex items-center justify-center text-[var(--primary)] font-bold text-xs">
                                                     {transferTarget.full_name?.[0]?.toUpperCase()}
                                                 </div>
                                             )}

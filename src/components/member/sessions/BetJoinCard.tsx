@@ -73,15 +73,15 @@ export default function BetJoinCard({
           <Swords className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-[var(--text)]">Đánh độ</p>
+          <p className="text-sm font-bold text-[var(--text)]">Giao hữu</p>
           <p className="text-xs text-[var(--text-muted)]">
             {st.status === "approved"
               ? "Admin đã duyệt. Bạn có thể tự tạo trận, chọn đội thắng và gửi admin duyệt."
               : st.status === "pending"
                 ? "Đã gửi yêu cầu, đang chờ admin duyệt."
                 : st.checked_in
-                  ? "Muốn chơi độ buổi này? Gửi yêu cầu để admin duyệt."
-                  : "Cần được điểm danh có mặt để đăng ký đánh độ."}
+                  ? "Muốn chơi giao hữu buổi này? Gửi yêu cầu để admin duyệt."
+                  : "Cần được điểm danh có mặt để đăng ký giao hữu."}
           </p>
         </div>
 
@@ -92,13 +92,13 @@ export default function BetJoinCard({
             onClick={() =>
               act(
                 () => sessionBetsMemberApi.request(sessionId),
-                "Đã gửi yêu cầu đánh độ cho admin",
+                "Đã gửi yêu cầu giao hữu cho admin",
               )
             }
             className="inline-flex h-10 flex-shrink-0 items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 text-sm font-semibold text-white transition-all active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Swords className="h-4 w-4" />}
-            Đánh độ
+            Giao hữu
           </button>
         )}
 

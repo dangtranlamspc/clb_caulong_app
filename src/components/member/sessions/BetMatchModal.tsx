@@ -195,7 +195,7 @@ export default function BetMatchModal({
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Tạo trận độ"
+        aria-label="Tạo trận giao hữu"
         onClick={(e) => e.stopPropagation()}
         className={`flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-3xl bg-[var(--surface)] shadow-2xl transition-all duration-300 sm:max-w-lg sm:rounded-2xl ${
           visible ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
@@ -207,7 +207,7 @@ export default function BetMatchModal({
               <Swords className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-[var(--text)]">Tạo trận độ</h2>
+              <h2 className="text-base font-bold text-[var(--text)]">Tạo trận giao hữu</h2>
               <p className="text-xs text-[var(--text-muted)]">
                 Chọn đội thắng, admin duyệt xong mới tính tiền & rank
               </p>

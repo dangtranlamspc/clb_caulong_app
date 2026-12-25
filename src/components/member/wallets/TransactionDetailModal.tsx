@@ -8,6 +8,7 @@ import { activitiesApi, registrationsApi, fundApi } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { smt, txIcon } from "@/lib/wallet-helpers";
+import { friendlyText, isManualTopupTx, txDetailTitle } from "@/lib/admin-tx";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 
 const TX_TYPE_LABEL: Record<string, string> = {
@@ -473,7 +474,7 @@ export function TransactionDetailModal({
                 {smt(tx.amount)}
               </p>
               <span className="text-xs font-medium text-[var(--text-faint)] bg-[var(--surface-muted)] px-2.5 py-1 rounded-full">
-                {shirtOrderLabel ?? tournamentLabel ?? diningLabel ?? TX_TYPE_LABEL[tx.type] ?? tx.type}
+                {shirtOrderLabel ?? tournamentLabel ?? diningLabel ?? (isManualTopupTx(tx) ? TX_TYPE_LABEL.topup : (TX_TYPE_LABEL[tx.type] ?? tx.type))}
               </span>
             </div>
 
@@ -481,13 +482,13 @@ export function TransactionDetailModal({
               <div className="flex justify-between px-4 py-3 text-sm">
                 <span className="text-[var(--text-faint)]">Tiêu đề</span>
                 <span className="font-semibold text-[var(--text)] text-right">
-                  {tx.title}
+                  {txDetailTitle(tx)}
                 </span>
               </div>
-              {tx.description && (
+              {tx.description && !isManualTopupTx(tx) && (
                 <div className="px-4 py-3 text-sm">
                   <p className="text-[var(--text-faint)] mb-1">Diễn giải</p>
-                  <p className="text-[var(--text)]">{tx.description}</p>
+                  <p className="text-[var(--text)]">{friendlyText(tx.description)}</p>
                 </div>
               )}
               <div className="flex justify-between px-4 py-3 text-sm">
