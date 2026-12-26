@@ -6,7 +6,7 @@ import { vi } from 'date-fns/locale';
 import { CalendarDays, MapPin, ChevronRight, Users, Wallet, Receipt, X } from 'lucide-react';
 import { registrationsApi, sessionsApi } from '@/lib/api';
 import { lateFeeOf, normalizeFee } from '@/lib/late-fee';
-import { STATUS_CFG, SHUTTLE_ICON } from '@/components/member/history/registrationStatus';
+import { statusOf, SHUTTLE_ICON } from '@/components/member/history/registrationStatus';
 
 const fmt = (n: number) => Math.round(n ?? 0).toLocaleString('vi-VN') + 'đ';
 
@@ -209,10 +209,15 @@ export function RegistrationDetailModal({
 
     const sess = session ?? reg?.sessions;
     const d = sess?.scheduled_at ? new Date(sess.scheduled_at) : null;
-    const cfg = STATUS_CFG[reg?.payment_status] ?? STATUS_CFG.pending;
+    const cfg = statusOf(reg);
     const StatusIcon = cfg.icon;
+    // Chỉ mời thanh toán khi đã điểm danh và đã có số tiền
     const needPay =
-        reg?.payment_status === 'pending' && !reg?.payment_reference && !isPaidForMe;
+        reg?.payment_status === 'pending' &&
+        (reg?.participation_status ?? 'confirmed') === 'confirmed' &&
+        total > 0 &&
+        !reg?.payment_reference &&
+        !isPaidForMe;
     const sessionId = sess?.id ?? sessionIdParam;
 
     return (

@@ -5,7 +5,7 @@ import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import { CalendarDays, ChevronRight, Trophy } from 'lucide-react';
 import { registrationsApi } from '@/lib/api';
-import { STATUS_CFG, SHUTTLE_ICON } from '@/components/member/history/registrationStatus';
+import { statusOf, SHUTTLE_ICON } from '@/components/member/history/registrationStatus';
 import { RegistrationDetailModal } from '@/components/member/history/RegistrationDetailModal';
 import BackButton from "@/components/common/BackButton";
 
@@ -211,7 +211,7 @@ function HistoryList() {
                                 </h2>
 
                                 {group.items.map((reg) => {
-                                    const cfg = STATUS_CFG[reg.payment_status] ?? STATUS_CFG.pending;
+                                    const cfg = statusOf(reg);
                                     const Icon = cfg.icon;
                                     const sess = reg.sessions;
                                     const d = sess?.scheduled_at ? new Date(sess.scheduled_at) : null;
@@ -278,6 +278,8 @@ function HistoryList() {
                                                         )}
 
                                                         {reg.payment_status === 'pending' &&
+                                                            (reg.participation_status ?? 'confirmed') === 'confirmed' &&
+                                                            reg.amount_override !== null &&
                                                             !reg.payment_reference &&
                                                             reg.qr_url && (
                                                                 <p className="text-xs text-[var(--primary)] mt-1.5 font-medium">
