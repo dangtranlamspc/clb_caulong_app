@@ -64,7 +64,7 @@ export function ThemeSwitch() {
         .bnb-switch .sun-moon { position: absolute; height: 26px; width: 26px; left: 4px; bottom: 4px; background-color: yellow; border-radius: 50%; transition: 0.4s; }
 
         .bnb-switch input:checked + .slider { background-color: black; }
-        .bnb-switch input:focus-visible + .slider { box-shadow: 0 0 0 2px rgba(255,255,255,0.6); }
+        .bnb-switch input:focus-visible + .slider { box-shadow: 0 0 0 2px var(--primary); }
         .bnb-switch input:checked + .slider .sun-moon { transform: translateX(26px); background-color: white; }
 
         .bnb-switch .moon-dot { opacity: 0; transition: 0.4s; fill: gray; position: absolute; z-index: 4; }

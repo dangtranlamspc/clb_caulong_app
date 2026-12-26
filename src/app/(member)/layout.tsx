@@ -18,7 +18,6 @@ import {
     CalendarDays,
     Trophy,
     UserCircle2,
-    LogOut,
     BadgePercent,
     Wallet,
     Menu,
@@ -31,7 +30,6 @@ import { AdminMenuDrawer } from "@/components/admin/AdminMenuDrawer";
 import { supabase } from "@/lib/supabase";
 import { FeedbackWidget } from "@/components/member/feedback/FeedBackChats";
 import { NavLoadingOverlay } from "@/components/common/NavLoadingOverlay";
-import { ThemeSwitch } from "@/components/common/ThemeSwitch";
 
 const NAV_ITEMS = [
     { href: "/home", icon: Home, label: "Trang chủ" },
@@ -217,7 +215,7 @@ export default function MemberLayout({
 }) {
     const router = useRouter();
     const pathname = usePathname();
-    const { isAuthenticated, logout, user } = useAuthStore();
+    const { isAuthenticated, user } = useAuthStore();
     const [mounted, setMounted] = useState(false);
     const [showLoading, setShowLoading] = useState(true);
     const [adminDrawerOpen, setAdminDrawerOpen] = useState(false);
@@ -336,16 +334,6 @@ export default function MemberLayout({
         }
     }, [mounted, isAuthenticated, isAdmin, pathname, router]);
 
-    const handleLogout = async () => {
-        try {
-            await authApi.logout();
-        } finally {
-            sessionStorage.removeItem("admin_landed");
-            useAuthStore.getState().logout();
-            window.location.href = "/auth/login";
-        }
-    };
-
     if (!mounted) {
         return <NavLoadingOverlay fadingOut={false} />;
     }
@@ -451,8 +439,6 @@ export default function MemberLayout({
 
                         <div className="flex items-center gap-2 flex-shrink-0">
                             <NotificationBell />
-                            {/* Admin: nút gạt theme nằm trong drawer; thành viên thường không có drawer nên giữ ở header */}
-                            {!isAdmin && <ThemeSwitch />}
                         </div>
                     </div>
                 </div>

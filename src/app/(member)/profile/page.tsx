@@ -1,14 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { useAuthStore } from '../../../store/auth.store';
-import { profileApi } from '../../../lib/api';
+import { authApi, profileApi } from '../../../lib/api';
 import { format } from 'date-fns';
 import { vi } from 'date-fns/locale';
 import {
   User, Calendar, Shirt,
   ChevronRight, CheckCircle2, Clock, Lock,
   Trophy, CalendarDays, ClipboardList, Gem,
-  Bell
+  Bell, LogOut, Moon
 } from 'lucide-react';
 import Link from 'next/link';
 import { rankingsApi } from '../../../lib/api';
@@ -16,6 +16,7 @@ import { getTierTheme, RankPodiumAvatar, getTierCardBackground, RankIcon } from 
 import { RankInfoModal } from '@/components/member/ranks/RankInfoModal';
 import { PushNotificationManager } from '@/components/PushNotificationManager';
 import { InstallAppButton } from '@/components/member/InstallAppButton';
+import { ThemeSwitch } from '@/components/common/ThemeSwitch';
 
 const LEVEL_CFG: Record<string, { emoji: string; cls: string; bg: string }> = {
   'Người Mới Tham Gia': { emoji: '🥚', cls: 'text-[var(--text-muted)]', bg: 'bg-[var(--surface-muted)] border-[var(--border)]' },
@@ -150,6 +151,18 @@ export default function ProfilePage() {
   const [myStats, setMyStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showRankInfo, setShowRankInfo] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await authApi.logout();
+    } finally {
+      sessionStorage.removeItem('admin_landed');
+      useAuthStore.getState().logout();
+      window.location.href = '/auth/login';
+    }
+  };
 
   const attendanceLevel = getAttendanceLevel(myStats?.badminton?.total_sessions ?? 0);
 
@@ -356,7 +369,25 @@ export default function ProfilePage() {
           </div>
           <ChevronRight className="w-4 h-4 text-[var(--text-faint)]" />
         </Link>
+
+        <div className="flex items-center gap-3 px-4 py-3.5">
+          <div className="w-8 h-8 rounded-xl bg-[var(--purple-soft)] flex items-center justify-center flex-shrink-0">
+            <Moon className="w-4 h-4 text-[var(--purple)]" />
+          </div>
+          <span className="flex-1 text-sm font-medium text-[var(--text)]">Giao diện tối</span>
+          <ThemeSwitch />
+        </div>
       </div>
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        disabled={loggingOut}
+        className="order-6 w-full flex items-center justify-center gap-2 bg-[var(--surface)] rounded-2xl p-4 shadow-sm border border-[color-mix(in_srgb,var(--danger)_30%,transparent)] text-sm font-semibold text-[var(--danger)] hover:bg-[var(--danger-soft)] transition-colors disabled:opacity-60"
+      >
+        <LogOut className="w-4 h-4" />
+        {loggingOut ? 'Đang đăng xuất…' : 'Đăng xuất'}
+      </button>
 </div>
       {showRankInfo && <RankInfoModal onClose={() => setShowRankInfo(false)} />}
     </div>
