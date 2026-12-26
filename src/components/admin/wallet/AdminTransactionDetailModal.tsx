@@ -48,6 +48,7 @@ const TX_TYPE_LABEL: Record<string, string> = {
     manual_expense: 'Chi tiêu khác (admin ghi nhận)',
     manual_credit: 'Cộng tiền khác (admin ghi nhận)',
     refund: 'Hoàn tiền',
+    penalty: 'Phạt',
 };
 
 // "Lưới 66u" -> "Thanh toán lưới 66u" (giữ nguyên chữ viết tắt như "CLB", không lặp "Thanh toán")
