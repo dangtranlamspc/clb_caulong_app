@@ -68,13 +68,10 @@ import {
 import { useNavLoadingStore } from "@/store/nav-loading.store";
 import { BADGE_BASE, BADGE_TONE, GENDER_META } from "@/components/member/badges";
 import { splitFee, lateFeeOf } from "@/lib/late-fee";
-import LateFeeCard from "@/components/member/sessions/LateFeeCard";
 import { floatStyle } from "@/lib/card-float";
-import BetCostBlock from "@/components/bet/BetCostBlock";
-import BetSurplusLines from "@/components/bet/BetSurplusLines";
 import { costOf, offsetOf, surplusInfo } from "@/lib/bet-surplus";
-import OtherFeeCard from "@/components/member/sessions/OtherFeeCard";
 import { betBreakdown, buildBetLineMaps, pickBetLines, type BetLineMaps } from "@/lib/bet-lines";
+import CostBreakdown from "@/components/admin/sessions/CostBreakdown";
 import BackButton from "@/components/common/BackButton";
 
 
@@ -150,37 +147,6 @@ const META_BADGE_TONE = {
   male: "border-sky-500/30 bg-sky-500/10 text-sky-400",
   female: "border-pink-500/30 bg-pink-500/10 text-pink-400",
 } as const;
-
-/** Khung "nổi" cho dòng Sân + cầu (luôn nổi, không cần hover) */
-function BaseCostBox({
-  label = "Tiền sân + cầu",
-  amount,
-  compact = false,
-}: {
-  label?: string;
-  amount: number;
-  compact?: boolean;
-}) {
-  return (
-    <div
-      className={`flex items-center justify-between gap-3 rounded-xl border ${compact ? "px-3 py-2" : "px-3.5 py-3"
-        }`}
-      style={floatStyle("var(--primary)")}
-    >
-      <span
-        className={`text-[var(--text-muted)] ${compact ? "text-xs" : "text-sm"}`}
-      >
-        {label}
-      </span>
-      <span
-        className={`font-semibold tabular-nums text-[var(--text)] ${compact ? "text-xs" : "text-base"
-          }`}
-      >
-        {formatVnd(amount)}
-      </span>
-    </div>
-  );
-}
 
 /** Khối tổng nổi lên khỏi nền: "Tổng chi phí" / "Tổng phải trả" */
 function TotalBox({ label, amount }: { label: string; amount: number | null | undefined }) {
@@ -1892,7 +1858,15 @@ export default function SessionDetailPage() {
         : reg.amount_override + offsetOf(reg, groupOf(reg));
     const hasBreakdown = hasBreakdownOf(reg);
 
+    // người đi cùng được host gộp thanh toán, hoặc được người khác trả hộ → không có bill riêng
+    const paidTogether =
+      Boolean(payer) ||
+      (Boolean(reg.host_registration_id) &&
+        ["grouped_with_host", "wallet_grouped", "wallet_pending_confirm"].includes(
+          reg.payment_method,
+        ));
     const canShare =
+      !paidTogether &&
       totalAmount != null &&
       (reg.is_guest ? reg.payment_method === "cash" : true);
     const sharing = sharingReceiptId === reg.id;
@@ -1966,6 +1940,22 @@ export default function SessionDetailPage() {
         }
       }
       return rows;
+    };
+
+    const renderBreakdown = (r: any, name: string, base: number) => {
+      const sp = surplusOf(r);
+      return (
+        <CostBreakdown
+          base={base}
+          late={lateFeeOf(r)}
+          otherFee={splitFee(r).otherFee}
+          otherItems={feeItems(r)}
+          total={costOf(r)}
+          bet={sp.bet}
+          detail={betBreakdown(pickBetLines(betMaps, r.id, name), sp.bet)}
+          surplus={sp}
+        />
+      );
     };
     return (
       <div>
@@ -2170,17 +2160,13 @@ export default function SessionDetailPage() {
               }
             >
               {personLines.map((p) => (
-                <div
-                  key={p.key}
-                  className={`rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-3 ${p.isSelf ? "" : "border-l-2 border-l-[var(--purple)]"
-                    }`}
-                >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="flex min-w-0 items-baseline gap-1.5 font-semibold text-[var(--text)]">
+                <section key={p.key} className="pt-1">
+                  <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+                    <span className="flex min-w-0 items-baseline gap-2 font-bold text-[var(--text)]">
                       <span className="truncate">{p.name}</span>
                       {!p.isSelf && (
-                        <span className="shrink-0 text-[12px] font-medium text-[var(--purple)]">
-                          · Trả hộ
+                        <span className="shrink-0 text-xs font-medium text-[var(--text-muted)]">
+                          Trả hộ
                         </span>
                       )}
                     </span>
@@ -2188,32 +2174,8 @@ export default function SessionDetailPage() {
                       {formatVnd(p.amount)}
                     </span>
                   </div>
-
-                  <div className="mt-2.5 space-y-2.5 pb-1">
-                    <BaseCostBox label="Sân + cầu" amount={p.base} compact />
-                    {p.lateTotal > 0 && (
-                      <LateFeeCard reg={p.reg} compact plainRows />
-                    )}
-                    {p.fee > 0 && (
-                      <OtherFeeCard
-                        compact
-                        amount={p.fee}
-                        items={feeItems(p.reg)}
-                      />
-                    )}
-                    {surplusOf(p.reg).bet !== 0 && (
-                      <TotalBox label="Tổng chi phí" amount={costOf(p.reg)} />
-                    )}
-                    {surplusOf(p.reg).bet !== 0 && (
-                      <BetCostBlock
-                        compact
-                        total={surplusOf(p.reg).bet}
-                        detail={betBreakdown(pickBetLines(betMaps, p.reg.id, p.name), surplusOf(p.reg).bet)}
-                      />
-                    )}
-                    <BetSurplusLines {...surplusOf(p.reg)} />
-                  </div>
-                </div>
+                  {renderBreakdown(p.reg, p.name, p.base)}
+                </section>
               ))}
             </CostModal>
           </div>
@@ -2232,33 +2194,7 @@ export default function SessionDetailPage() {
                 setOpenCostId((cur) => (cur === reg.id ? null : reg.id))
               }
             >
-              <BaseCostBox amount={reg.base_amount} />
-              {(() => {
-                const split = splitFee(reg);
-                return (
-                  <>
-                    {split.lateTotal > 0 && (
-                      <LateFeeCard reg={reg} plainRows className="mb-1" />
-                    )}
-                    {split.otherFee > 0 && (
-                      <OtherFeeCard amount={split.otherFee} lines={split.otherLines} />
-                    )}
-                    {surplusOf(reg).bet !== 0 && (
-                      <TotalBox label="Tổng chi phí" amount={costOf(reg)} />
-                    )}
-                    {surplusOf(reg).bet !== 0 && (
-                      <BetCostBlock
-                        total={surplusOf(reg).bet}
-                        detail={betBreakdown(
-                          pickBetLines(betMaps, reg.id, nameOfReg(reg)),
-                          surplusOf(reg).bet,
-                        )}
-                      />
-                    )}
-                    <BetSurplusLines {...surplusOf(reg)} />
-                  </>
-                );
-              })()}
+              {renderBreakdown(reg, nameOfReg(reg), reg.base_amount)}
             </CostModal>
           </div>
         )}
