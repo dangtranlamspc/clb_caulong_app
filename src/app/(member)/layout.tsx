@@ -112,7 +112,7 @@ function BottomNav({
             aria-label="Điều hướng chính"
             className="fixed bottom-0 left-0 right-0 z-40 flex justify-center px-4"
             style={{
-                paddingBottom: "calc(0.5rem + env(safe-area-inset-bottom, 0px))",
+                paddingBottom: "var(--nav-bottom-gap)",
             }}
         >
             <div

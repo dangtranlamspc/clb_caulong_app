@@ -255,7 +255,7 @@ export function FeedbackWidget() {
                 style={{
                     width: 54,
                     height: 54,
-                    bottom: "calc(96px + env(safe-area-inset-bottom, 0px))",
+                    bottom: "calc(88px + var(--nav-bottom-gap))",
                     background: "var(--fab-bg)",
                     color: "var(--fab-text)",
                     border: "1px solid var(--fab-border)",

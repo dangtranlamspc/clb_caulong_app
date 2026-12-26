@@ -237,3 +237,9 @@ html.theme-switching *:not(.bnb-switch):not(.bnb-switch *) {
   from { transform: translateY(24px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
+
+/* Khoảng cách từ bottom nav tới đáy màn hình.
+   iPhone (safe area 34px) -> 20px; trình duyệt / máy không có home indicator -> 8px. */
+:root {
+  --nav-bottom-gap: max(0.5rem, calc(env(safe-area-inset-bottom, 0px) - 14px));
+}
