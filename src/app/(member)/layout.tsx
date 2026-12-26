@@ -106,109 +106,105 @@ function BottomNav({
         href === "/profile" ? pathname === "/profile" : pathname.startsWith(href),
     );
     const count = NAV_ITEMS.length;
+    const hasActive = activeIndex >= 0;
+
+    // Tab đang chọn mở rộng (icon + nhãn), các tab còn lại thu còn icon (giống bnb_app).
+    const slot = `clamp(34px, (100% - 100px) / ${count - 1}, 46px)`;
+    const activeWidth = `calc(100% - ${count - 1} * ${slot})`;
+    const evenWidth = `calc(100% / ${count})`;
+    const ease = "duration-[380ms] ease-[cubic-bezier(0.215,0.61,0.355,1)] motion-reduce:transition-none";
 
     return (
         <nav
             aria-label="Điều hướng chính"
             className="fixed bottom-0 left-0 right-0 z-40 flex justify-center px-4"
-            style={{
-                paddingBottom: "var(--nav-bottom-gap)",
-            }}
+            style={{ paddingBottom: "var(--nav-bottom-gap)" }}
         >
             <div
-                className="relative flex w-full max-w-lg items-stretch"
+                className="w-full max-w-lg px-[6px]"
                 style={{
-                    height: 64,
-                    borderRadius: 24,
+                    height: 62,
+                    borderRadius: 31,
                     background: "var(--nav-bg)",
                     border: "1px solid var(--nav-border)",
                     boxShadow: "var(--nav-shadow)",
                 }}
             >
-                {/* Ô nền trượt theo tab đang chọn */}
-                <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 left-0 top-0 p-[6px] transition-[transform,opacity] duration-[380ms] ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
-                    style={{
-                        width: `${100 / count}%`,
-                        transform: `translateX(${Math.max(activeIndex, 0) * 100}%)`,
-                        opacity: activeIndex < 0 ? 0 : 1,
-                    }}
-                >
+                <div className="relative flex h-full items-stretch">
+                    {/* Viên chỉ báo: trượt + giãn theo tab đang chọn */}
                     <span
-                        className="block h-full w-full"
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute bottom-[6px] top-[6px] rounded-full transition-[left,width,opacity] ${ease}`}
                         style={{
-                            borderRadius: 18,
+                            left: `calc(${Math.max(activeIndex, 0)} * ${slot})`,
+                            width: activeWidth,
+                            opacity: hasActive ? 1 : 0,
                             background: "var(--nav-icon-active-bg)",
+                            border: "1px solid color-mix(in srgb, var(--nav-icon-active) 28%, transparent)",
+                            boxShadow: "0 4px 16px color-mix(in srgb, var(--nav-icon-active) 30%, transparent)",
                         }}
                     />
-                </span>
 
-                {NAV_ITEMS.map(({ href, icon: Icon, label }, i) => {
-                    const isActive = i === activeIndex;
-                    const showDot = href === "/activity" && showActivityDot;
+                    {NAV_ITEMS.map(({ href, icon: Icon, label }, i) => {
+                        const isActive = i === activeIndex;
+                        const showDot = href === "/activity" && showActivityDot;
 
-                    return (
-                        <Link
-                            key={href}
-                            href={href}
-                            aria-current={isActive ? "page" : undefined}
-                            className="relative z-10 flex flex-1 flex-col items-center justify-center gap-1 transition-transform duration-150 active:scale-95 motion-reduce:transition-none"
-                        >
-                            <span
-                                className="relative flex h-6 w-6 items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.34,1.4,0.64,1)] motion-reduce:transition-none"
-                                style={{
-                                    transform: isActive
-                                        ? "translateY(-1px) scale(1.1)"
-                                        : "none",
-                                }}
+                        return (
+                            <Link
+                                key={href}
+                                href={href}
+                                aria-label={label}
+                                aria-current={isActive ? "page" : undefined}
+                                className={`relative z-10 flex min-w-0 shrink-0 grow-0 items-center justify-center transition-[flex-basis,transform] active:scale-[0.88] ${ease}`}
+                                style={{ flexBasis: !hasActive ? evenWidth : isActive ? activeWidth : slot }}
                             >
-                                <Icon
+                                <span className="relative flex h-[22px] w-[22px] shrink-0 items-center justify-center">
+                                    <Icon
+                                        style={{
+                                            width: 22,
+                                            height: 22,
+                                            color: isActive ? "var(--nav-icon-active)" : "var(--nav-icon)",
+                                            transition: "color 0.26s ease",
+                                        }}
+                                    />
+                                    {showDot && (
+                                        <span className="absolute flex" style={{ top: -3, right: -4, width: 10, height: 10 }}>
+                                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75 motion-reduce:animate-none" />
+                                            <span
+                                                className="relative inline-flex rounded-full bg-red-500"
+                                                style={{ width: 10, height: 10, border: "2px solid var(--nav-dot-border)" }}
+                                            />
+                                        </span>
+                                    )}
+                                </span>
+
+                                {/* Nhãn chỉ hiện ở tab đang chọn: mở dần theo chiều ngang + mờ vào */}
+                                <span
+                                    aria-hidden="true"
+                                    className={`grid transition-[grid-template-columns,opacity] ${ease}`}
                                     style={{
-                                        width: 21,
-                                        height: 21,
-                                        color: isActive
-                                            ? "var(--nav-icon-active)"
-                                            : "var(--nav-icon)",
-                                        strokeWidth: isActive ? 2.2 : 1.8,
-                                        transition: "color 0.2s ease",
+                                        gridTemplateColumns: isActive ? "1fr" : "0fr",
+                                        opacity: isActive ? 1 : 0,
                                     }}
-                                />
-                                {showDot && (
-                                    <span
-                                        className="absolute flex"
-                                        style={{ top: -3, right: -4, width: 10, height: 10 }}
-                                    >
-                                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75 motion-reduce:animate-none" />
+                                >
+                                    <span className="min-w-0 overflow-hidden whitespace-nowrap">
                                         <span
-                                            className="relative inline-flex rounded-full bg-red-500"
+                                            className="block pl-[7px] pr-[2px] font-bold"
                                             style={{
-                                                width: 10,
-                                                height: 10,
-                                                border: "2px solid var(--nav-dot-border)",
+                                                fontSize: 12.5,
+                                                lineHeight: 1.1,
+                                                letterSpacing: "-0.1px",
+                                                color: "var(--nav-label-active)",
                                             }}
-                                        />
+                                        >
+                                            {label}
+                                        </span>
                                     </span>
-                                )}
-                            </span>
-
-                            <span
-                                className="transition-colors duration-200"
-                                style={{
-                                    fontSize: 10,
-                                    lineHeight: 1,
-                                    fontWeight: isActive ? 700 : 500,
-                                    color: isActive
-                                        ? "var(--nav-label-active)"
-                                        : "var(--nav-label)",
-                                    letterSpacing: "-0.01em",
-                                }}
-                            >
-                                {label}
-                            </span>
-                        </Link>
-                    );
-                })}
+                                </span>
+                            </Link>
+                        );
+                    })}
+                </div>
             </div>
         </nav>
     );
