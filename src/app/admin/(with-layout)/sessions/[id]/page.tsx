@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import {
 
@@ -14,6 +15,8 @@ import {
   Search,
   Loader2,
   Eye,
+  ChevronRight,
+  X,
   CornerDownRight,
   UserX,
   UserCheck,
@@ -194,8 +197,9 @@ function TotalBox({ label, amount }: { label: string; amount: number | null | un
   );
 }
 
-/** Dropdown chi phí: đóng hiện tổng ở đầu dòng, mở ra thì tổng chuyển xuống cuối */
-function CostDropdown({
+/** Chi phí của một người: dòng tổng ở thẻ, bấm vào mở modal chi tiết */
+function CostModal({
+  name,
   label = "Chi tiết",
   total,
   refund = false,
@@ -203,6 +207,7 @@ function CostDropdown({
   onToggle,
   children,
 }: {
+  name: string;
   label?: string;
   total: number | null | undefined;
   /** total là số được hoàn (đã có dòng "Được hoàn lại" ở cuối) */
@@ -211,43 +216,103 @@ function CostDropdown({
   onToggle: () => void;
   children: ReactNode;
 }) {
+  const [mounted, setMounted] = useState(false);
+  const [shown, setShown] = useState(false);
+  const closeRef = useRef(onToggle);
+  closeRef.current = onToggle;
+
+  // giữ modal trong DOM thêm một nhịp để chạy hiệu ứng đóng
+  useEffect(() => {
+    if (open) {
+      setMounted(true);
+      const t = setTimeout(() => setShown(true), 20);
+      return () => clearTimeout(t);
+    }
+    setShown(false);
+    const t = setTimeout(() => setMounted(false), 250);
+    return () => clearTimeout(t);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  // portal vẫn nổi bọt sự kiện theo cây React → chặn để thẻ bên dưới không nhận chạm/vuốt
+  const stop = (e: { stopPropagation: () => void }) => e.stopPropagation();
+
   return (
-    <div className="overflow-hidden rounded-xl bg-[var(--surface-muted)]">
+    <>
       <button
         type="button"
         onClick={onToggle}
-        aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-[var(--surface-hover)]"
+        aria-haspopup="dialog"
+        className="flex w-full items-center justify-between gap-3 rounded-xl bg-[var(--surface-muted)] px-3.5 py-3 text-left transition-colors hover:bg-[var(--surface-hover)]"
       >
-        <span className="text-sm font-bold text-[var(--text)]">{open && refund ? "Chi tiết" : label}</span>
+        <span className="text-sm font-bold text-[var(--text)]">{label}</span>
         <span className="flex items-center gap-2">
-          <span
-            aria-hidden={open}
-            className={`text-base font-bold tabular-nums text-[var(--text)] transition-opacity duration-200 ${open ? "opacity-0" : "opacity-100"}`}
-          >
+          <span className="text-base font-bold tabular-nums text-[var(--text)]">
             {total != null ? formatVnd(total) : "—"}
           </span>
-          <ChevronDown
-            className={`h-4 w-4 text-[var(--text-muted)] transition-transform duration-300 ${open ? "rotate-180" : ""
-              }`}
-          />
+          <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" />
         </span>
       </button>
-      <div
-        className="grid transition-[grid-template-rows,opacity] duration-300 ease-in-out"
-        style={{
-          gridTemplateRows: open ? "1fr" : "0fr",
-          opacity: open ? 1 : 0,
-        }}
-      >
-        <div className="overflow-hidden">
-          <div className="space-y-2.5 border-t border-dashed border-[var(--border-strong)] px-3.5 pb-4 pt-3">
-            {children}
-            {!refund && <TotalBox label="Tổng phải trả" amount={total} />}
-          </div>
-        </div>
-      </div>
-    </div>
+
+      {mounted &&
+        createPortal(
+          <div
+            className={`fixed inset-0 z-[100] flex items-end justify-center bg-black/60 transition-opacity duration-200 sm:items-center sm:p-4 ${shown ? "opacity-100" : "opacity-0"}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (e.target === e.currentTarget) onToggle();
+            }}
+            onTouchStart={stop}
+            onTouchMove={stop}
+            onTouchEnd={stop}
+            onPointerDown={stop}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Chi phí của ${name}`}
+              className={`flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-3xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-2xl transition-transform duration-200 ease-out sm:rounded-3xl ${shown ? "translate-y-0" : "translate-y-8"}`}
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] px-5 py-4">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[var(--text)]">{name}</p>
+                  <p className="text-xs text-[var(--text-faint)]">Chi tiết chi phí</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={onToggle}
+                  aria-label="Đóng"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--surface-muted)] text-[var(--text-muted)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div
+                className={`min-h-0 flex-1 space-y-2.5 overflow-y-auto overscroll-contain px-4 pt-4 ${refund ? "pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]" : "pb-4"}`}
+              >
+                {children}
+              </div>
+              {!refund && (
+                <div className="border-t border-[var(--border)] px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+                  <TotalBox label="Tổng phải trả" amount={total} />
+                </div>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
@@ -2095,7 +2160,8 @@ export default function SessionDetailPage() {
 
         {hasBehalf && (
           <div className={isNested ? "px-3 pb-3" : "px-4 pb-4"}>
-            <CostDropdown
+            <CostModal
+              name={displayName}
               label={`Tổng cần thu (${personLines.length} người)`}
               total={grandTotal}
               open={openCostId === reg.id}
@@ -2149,13 +2215,14 @@ export default function SessionDetailPage() {
                   </div>
                 </div>
               ))}
-            </CostDropdown>
+            </CostModal>
           </div>
         )}
 
         {hasBreakdown && !hasBehalf && (
           <div className={isNested ? "px-3 pb-3" : "px-4 pb-4"}>
-            <CostDropdown
+            <CostModal
+              name={displayName}
               // thắng độ vượt chi phí: tiêu đề là số được hoàn
               label={surplusOf(reg).excess > 0 ? "Được hoàn" : undefined}
               refund={surplusOf(reg).excess > 0}
@@ -2192,7 +2259,7 @@ export default function SessionDetailPage() {
                   </>
                 );
               })()}
-            </CostDropdown>
+            </CostModal>
           </div>
         )}
       </div>
