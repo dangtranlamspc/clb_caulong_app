@@ -69,7 +69,7 @@ import LateFeeCard from "@/components/member/sessions/LateFeeCard";
 import { floatStyle } from "@/lib/card-float";
 import BetCostBlock from "@/components/bet/BetCostBlock";
 import BetSurplusLines from "@/components/bet/BetSurplusLines";
-import { offsetOf, surplusInfo } from "@/lib/bet-surplus";
+import { costOf, offsetOf, surplusInfo } from "@/lib/bet-surplus";
 import OtherFeeCard from "@/components/member/sessions/OtherFeeCard";
 import { betBreakdown, buildBetLineMaps, pickBetLines, type BetLineMaps } from "@/lib/bet-lines";
 import BackButton from "@/components/common/BackButton";
@@ -179,16 +179,34 @@ function BaseCostBox({
   );
 }
 
-/** Dropdown chi phí: đóng chỉ hiện tổng phải trả, mở ra hiện chi tiết */
+/** Khối tổng nổi lên khỏi nền: "Tổng chi phí" / "Tổng phải trả" */
+function TotalBox({ label, amount }: { label: string; amount: number | null | undefined }) {
+  return (
+    <div
+      className="flex items-center justify-between gap-3 rounded-xl border px-3.5 py-3"
+      style={floatStyle("var(--primary)", true)}
+    >
+      <span className="text-sm font-bold text-[var(--text)]">{label}</span>
+      <span className="text-base font-black tabular-nums text-[var(--text)]">
+        {amount != null ? formatVnd(amount) : "—"}
+      </span>
+    </div>
+  );
+}
+
+/** Dropdown chi phí: đóng hiện tổng ở đầu dòng, mở ra thì tổng chuyển xuống cuối */
 function CostDropdown({
-  label = "Tổng phải trả",
+  label = "Chi tiết",
   total,
+  refund = false,
   open,
   onToggle,
   children,
 }: {
   label?: string;
   total: number | null | undefined;
+  /** total là số được hoàn (đã có dòng "Được hoàn lại" ở cuối) */
+  refund?: boolean;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
@@ -201,9 +219,12 @@ function CostDropdown({
         aria-expanded={open}
         className="flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors hover:bg-[var(--surface-hover)]"
       >
-        <span className="text-sm font-bold text-[var(--text)]">{label}</span>
+        <span className="text-sm font-bold text-[var(--text)]">{open && refund ? "Chi tiết" : label}</span>
         <span className="flex items-center gap-2">
-          <span className="text-base font-bold tabular-nums text-[var(--text)]">
+          <span
+            aria-hidden={open}
+            className={`text-base font-bold tabular-nums text-[var(--text)] transition-opacity duration-200 ${open ? "opacity-0" : "opacity-100"}`}
+          >
             {total != null ? formatVnd(total) : "—"}
           </span>
           <ChevronDown
@@ -222,6 +243,7 @@ function CostDropdown({
         <div className="overflow-hidden">
           <div className="space-y-2.5 border-t border-dashed border-[var(--border-strong)] px-3.5 pb-4 pt-3">
             {children}
+            {!refund && <TotalBox label="Tổng phải trả" amount={total} />}
           </div>
         </div>
       </div>
@@ -2114,6 +2136,9 @@ export default function SessionDetailPage() {
                       />
                     )}
                     {surplusOf(p.reg).bet !== 0 && (
+                      <TotalBox label="Tổng chi phí" amount={costOf(p.reg)} />
+                    )}
+                    {surplusOf(p.reg).bet !== 0 && (
                       <BetCostBlock
                         compact
                         total={surplusOf(p.reg).bet}
@@ -2133,6 +2158,7 @@ export default function SessionDetailPage() {
             <CostDropdown
               // thắng độ vượt chi phí: tiêu đề là số được hoàn
               label={surplusOf(reg).excess > 0 ? "Được hoàn" : undefined}
+              refund={surplusOf(reg).excess > 0}
               total={surplusOf(reg).excess > 0 ? surplusOf(reg).excess : totalAmount}
               open={openCostId === reg.id}
               onToggle={() =>
@@ -2149,6 +2175,9 @@ export default function SessionDetailPage() {
                     )}
                     {split.otherFee > 0 && (
                       <OtherFeeCard amount={split.otherFee} lines={split.otherLines} />
+                    )}
+                    {surplusOf(reg).bet !== 0 && (
+                      <TotalBox label="Tổng chi phí" amount={costOf(reg)} />
                     )}
                     {surplusOf(reg).bet !== 0 && (
                       <BetCostBlock

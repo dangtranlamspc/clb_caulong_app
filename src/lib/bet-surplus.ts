@@ -1,7 +1,7 @@
 import { lateFeeOf } from "./late-fee";
 
 /** Chi phí buổi của 1 người, chưa tính tiền độ */
-const costOf = (r: any): number =>
+export const costOf = (r: any): number =>
     (r.base_amount ?? r.amount_override ?? 0) + (r.other_fee_amount ?? 0) + lateFeeOf(r).total;
 
 /** Tiền độ đầy đủ (bill chỉ lưu phần đã trừ vào chi phí, phần thắng dư nằm ở các trận) */
