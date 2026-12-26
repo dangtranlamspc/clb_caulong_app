@@ -4,6 +4,7 @@ import { Toaster } from "react-hot-toast";
 import { GlobalNavLoading } from "@/components/common/GlobalNavLoading";
 import { THEME_CSS, THEME_INIT_SCRIPT, ThemeProvider } from "@/lib/theme";
 import "./globals.css";
+import { SplashScreen, SPLASH_INIT_SCRIPT } from "@/components/common/SplashScreen";
 import localFont from "next/font/local";
 
 const nunito = localFont({
@@ -46,8 +47,10 @@ export default function RootLayout({
       <head>
         <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SPLASH_INIT_SCRIPT }} />
       </head>
       <body className={`${nunito.className} min-h-screen`}>
+        <SplashScreen />
         <ThemeProvider>
           <Toaster
             position="top-center"
