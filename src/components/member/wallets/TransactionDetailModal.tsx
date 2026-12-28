@@ -1,5 +1,6 @@
 import { normalizeFee, lateFeeOf, lateBoxHtml } from "@/lib/late-fee";
 import LateFeeCard from "@/components/member/sessions/LateFeeCard";
+import BetCostBlock from "@/components/bet/BetCostBlock";
 import SessionRefundDetail, { isSessionRefundTx } from "@/components/wallet/SessionRefundDetail";
 import { Loader2, Users, XIcon, Ban, AlertTriangle, Share2 } from "lucide-react";
 import { format } from "date-fns";
@@ -164,6 +165,10 @@ export function TransactionDetailModal({
   const displayOtherFee: number = feeSrc.other_fee_amount ?? 0;
   const displayOtherFeeNote = feeSrc.other_fee_note;
   const displayLate = lateFeeOf(feeSrc).total;
+  // Tiền giao hữu: dương = thua (trả thêm), âm = thắng (được giảm)
+  const displayBet: number = Number(
+    (hasSnapshot ? tx.metadata.bet_adjustment : reg?.bet_adjustment) ?? 0,
+  );
   const displayGuests = (hasSnapshot ? (tx.metadata.guests ?? []) : liveGuests).map(
     (g: any) => normalizeFee(g),
   );
@@ -172,9 +177,10 @@ export function TransactionDetailModal({
     : displayBase +
     displayOtherFee +
     displayLate +
+    displayBet +
     displayGuests.reduce(
       (s: number, g: any) =>
-        s + (g.base_amount ?? 0) + (g.other_fee_amount ?? 0) + lateFeeOf(g).total,
+        s + (g.base_amount ?? 0) + (g.other_fee_amount ?? 0) + lateFeeOf(g).total + Number(g.bet_adjustment ?? 0),
       0,
     );
 
@@ -207,6 +213,7 @@ export function TransactionDetailModal({
           otherFeeNote: g.other_fee_note,
           late: lateFeeOf(g).total,
           lateHtml: lateBoxHtml(g, smt, { indent: true }),
+          bet: Number(g.bet_adjustment ?? 0),
         };
       });
 
@@ -242,6 +249,16 @@ export function TransactionDetailModal({
         </div>
       `;
       };
+
+      const betRow = (bet: number) =>
+        bet === 0
+          ? ""
+          : `
+        <div style="display:flex;justify-content:space-between;padding:10px 16px;font-size:13px;border-top:1px solid #f3f4f6;">
+          <span style="color:#9ca3af;">🏸 Giao hữu (${bet > 0 ? "thua" : "thắng"})</span>
+          <span style="font-weight:600;color:${bet > 0 ? "#dc2626" : "#16a34a"};">${bet > 0 ? "Trả thêm" : "Được giảm"} ${smt(Math.abs(bet))}</span>
+        </div>
+      `;
 
       const row = (
         label: string,
@@ -288,9 +305,10 @@ export function TransactionDetailModal({
               : ""
             }
             ${g.lateHtml}
+            ${betRow(g.bet)}
             <div style="display:flex;justify-content:space-between;padding:10px 16px;border-top:1px solid #f3f4f6;">
               <span style="font-size:13px;font-weight:600;color:#4b5563;">Tổng của ${g.name}</span>
-              <span style="font-size:13px;font-weight:700;color:#ef4444;">${smt(g.baseAmount + g.otherFeeAmount + g.late)}</span>
+              <span style="font-size:13px;font-weight:700;color:#ef4444;">${smt(g.baseAmount + g.otherFeeAmount + g.late + g.bet)}</span>
             </div>
           </div>
         `,
@@ -324,7 +342,8 @@ export function TransactionDetailModal({
           ${row("Tiền sân + cầu của bạn", smt(displayBase)).replace('border-top:1px solid #f3f4f6;', 'border-top:none;')}
           ${lateBoxHtml(feeSrc, smt)}
           ${otherFeeBox(displayOtherFee, displayOtherFeeNote)}
-          ${row("Tổng của bạn", smt(displayBase + displayOtherFee + displayLate), { bold: true })}
+          ${betRow(displayBet)}
+          ${row("Tổng của bạn", smt(displayBase + displayOtherFee + displayLate + displayBet), { bold: true })}
         </div>
 
         ${guestsList.length > 0
@@ -660,10 +679,16 @@ export function TransactionDetailModal({
                         </div>
                       )}
 
+                      {displayBet !== 0 && (
+                        <div className="p-2.5">
+                          <BetCostBlock compact total={displayBet} />
+                        </div>
+                      )}
+
                       <div className="flex justify-between px-4 py-2.5 text-sm">
                         <span className="font-medium text-[var(--text-muted)]">Tổng của bạn</span>
                         <span className="font-bold text-[var(--danger)]">
-                          {smt(displayBase + displayOtherFee + displayLate)}
+                          {smt(displayBase + displayOtherFee + displayLate + displayBet)}
                         </span>
                       </div>
                     </div>
@@ -682,7 +707,8 @@ export function TransactionDetailModal({
                               : g.users?.full_name;
                           const gBase = g.base_amount ?? 0;
                           const gOtherFee = g.other_fee_amount ?? 0;
-                          const gTotal = gBase + gOtherFee + lateFeeOf(g).total;
+                          const gBet = Number(g.bet_adjustment ?? 0);
+                          const gTotal = gBase + gOtherFee + lateFeeOf(g).total + gBet;
 
                           return (
                             <div
@@ -728,6 +754,9 @@ export function TransactionDetailModal({
                               )}
                               {lateFeeOf(g).total > 0 && (
                                 <LateFeeCard reg={g} compact className="mt-1.5 ml-3" />
+                              )}
+                              {gBet !== 0 && (
+                                <BetCostBlock compact total={gBet} className="mt-1.5 ml-3" />
                               )}
                               <div className="flex justify-between text-sm mt-1.5 pt-1.5 border-t border-[var(--border)]">
                                 <span className="font-medium text-[var(--text-muted)]">

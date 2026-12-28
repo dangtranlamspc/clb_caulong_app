@@ -1,4 +1,5 @@
 import { SPLASH_PIECES, SPLASH_RATIO } from "./splash-pieces";
+import { TetGoat } from "@/components/common/TetGoat";
 
 /* Splash "logo assembly": thuần CSS, render sẵn từ server nên hiện ngay trước khi JS chạy
    và tự ẩn sau ~2.7s. Mỗi phiên mở app chỉ hiện một lần. */
@@ -19,7 +20,7 @@ const MOTION: Record<string, [string, string, number, number, number, number]> =
 
 const CSS = `
 .bnb-splash{position:fixed;inset:0;z-index:1000000;display:flex;align-items:center;justify-content:center;overflow:hidden;
-  background:linear-gradient(135deg,#183153 0%,#102744 40%,#10192f 70%,#1a1035 100%);
+  background:var(--tet-hero,linear-gradient(135deg,#183153 0%,#102744 40%,#10192f 70%,#1a1035 100%));
   animation:bnbSplashOut .35s ease-in 2.35s forwards}
 html[data-nosplash] .bnb-splash{display:none}
 .bnb-splash-logo{position:relative;width:min(64vw,260px);animation:bnbClink .3s ease-out 1.1s}
@@ -65,6 +66,7 @@ export function SplashScreen() {
                     );
                 })}
             </div>
+            <TetGoat run />
         </div>
     );
 }

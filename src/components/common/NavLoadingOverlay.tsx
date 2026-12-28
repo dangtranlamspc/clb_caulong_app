@@ -1,4 +1,5 @@
 "use client";
+import { TetGoat } from "@/components/common/TetGoat";
 
 export function NavLoadingOverlay({ fadingOut }: { fadingOut: boolean }) {
     return (
@@ -6,8 +7,7 @@ export function NavLoadingOverlay({ fadingOut }: { fadingOut: boolean }) {
             className="fixed inset-0 z-[80] flex items-center justify-center pointer-events-none"
             style={{
                 height: "100dvh",
-                background:
-                    "linear-gradient(135deg,#183153 0%,#102744 40%,#10192f 70%,#1a1035 100%)",
+                background: "var(--tet-splash, linear-gradient(135deg,#183153 0%,#102744 40%,#10192f 70%,#1a1035 100%))",
                 opacity: fadingOut ? 0 : 1,
                 transition: "opacity 350ms ease-out",
             }}
@@ -22,6 +22,9 @@ export function NavLoadingOverlay({ fadingOut }: { fadingOut: boolean }) {
                     animation: "bnbLogoPop 1s ease-in-out infinite",
                 }}
             />
+
+            <TetGoat />
+            <span className="tet-greeting">Chúc Mừng Năm Mới</span>
 
             <style jsx>{`
                 @keyframes bnbLogoPop {

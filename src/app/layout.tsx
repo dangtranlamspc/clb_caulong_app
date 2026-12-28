@@ -3,6 +3,7 @@ import { Nunito } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { GlobalNavLoading } from "@/components/common/GlobalNavLoading";
 import { THEME_CSS, THEME_INIT_SCRIPT, ThemeProvider } from "@/lib/theme";
+import { TetEffects } from "@/components/common/TetEffects";
 import "./globals.css";
 import { SplashScreen, SPLASH_INIT_SCRIPT } from "@/components/common/SplashScreen";
 import localFont from "next/font/local";
@@ -52,6 +53,7 @@ export default function RootLayout({
       <body className={`${nunito.className} min-h-screen`}>
         <SplashScreen />
         <ThemeProvider>
+          <TetEffects />
           <Toaster
             position="top-center"
             toastOptions={{

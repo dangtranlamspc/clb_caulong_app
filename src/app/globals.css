@@ -243,3 +243,39 @@ html.theme-switching *:not(.bnb-switch):not(.bnb-switch *) {
 :root {
   --nav-bottom-gap: max(0.5rem, calc(env(safe-area-inset-bottom, 0px) - 14px));
 }
+
+/* ───── Hiệu ứng Tết ───── */
+.tet-lantern { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 62px); transform-origin: top center; animation: tet-swing 3.2s ease-in-out infinite; }
+.tet-fall { position: absolute; top: -40px; animation: tet-fall linear 1 both; }
+.tet-flutter { display: block; animation: tet-flutter 2.6s ease-in-out infinite; }
+@keyframes tet-swing { 0%, 100% { transform: rotate(7deg); } 50% { transform: rotate(-7deg); } }
+@keyframes tet-fall { to { transform: translateY(calc(100vh + 80px)); } }
+@keyframes tet-flutter { 0%, 100% { transform: translateX(-14px) rotate(0deg); } 50% { transform: translateX(14px) rotate(170deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .tet-motion { display: none; }
+  .tet-lantern { animation: none; }
+}
+
+/* Lời chúc trên splash và màn hình chờ, chỉ hiện ở theme Tết */
+.tet-greeting { display: none; position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 18%); text-align: center; font-size: 20px; font-weight: 800; color: #ffd666; }
+.tet .tet-greeting { display: block; }
+
+/* ───── Dê Tết trên splash và màn hình chờ ───── */
+.tet-goat { display: none; position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 3% + 30px); height: min(180px, 21vh); pointer-events: none; }
+.tet .tet-goat { display: block; }
+.tet-goat svg { display: block; height: 100%; margin: 0 auto; overflow: visible; }
+.tet-goat.run svg { animation: tet-goat-run 1.5s cubic-bezier(.2,.7,.3,1) both; }
+.tet-goat-body { animation: tet-goat-hop .5s ease-in-out infinite; }
+.tet-goat-leg { transform-box: fill-box; transform-origin: top center; animation: tet-goat-leg .5s ease-in-out infinite alternate; }
+.tet-goat-leg.alt { animation-direction: alternate-reverse; }
+.tet-goat-head { transform-origin: 130px 100px; animation: tet-goat-nod 1s ease-in-out infinite; }
+.tet .tet-greeting { bottom: calc(env(safe-area-inset-bottom, 0px) + 3%); }
+.tet-goat-eyes { transform-box: fill-box; transform-origin: center; animation: tet-goat-blink 2.4s infinite; }
+.tet-goat-spark { animation: tet-goat-spark 1.2s ease-in-out infinite alternate; }
+@keyframes tet-goat-blink { 0%, 90%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes tet-goat-spark { from { opacity: .2; } to { opacity: 1; } }
+@keyframes tet-goat-run { from { transform: translateX(-60vw); } to { transform: none; } }
+@keyframes tet-goat-hop { 50% { transform: translateY(-7px); } }
+@keyframes tet-goat-leg { from { transform: rotate(10deg); } to { transform: rotate(-10deg); } }
+@keyframes tet-goat-nod { 50% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .tet-goat * { animation: none !important; } }

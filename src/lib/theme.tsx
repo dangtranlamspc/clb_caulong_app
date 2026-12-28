@@ -135,6 +135,86 @@ export const darkTokens: ThemeTokens = {
     shadowStrong: "0 10px 24px rgba(0,0,0,0.6)",
 };
 
+// Giao diện Tết: nền sáng, đỏ may mắn + vàng mai. Chỉ ghi đè những token khác giao diện sáng.
+const HOA_MAI =
+    "url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20160%2064%27%20fill%3D%27%23ffd666%27%20opacity%3D%27.3%27%3E%3Cg%20transform%3D%27translate%28132%2014%29%20scale%281.2%29%27%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%280%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%2872%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28144%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28216%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28288%29%27/%3E%3Ccircle%20r%3D%273%27%20fill%3D%27%23e8590c%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28104%2048%29%20scale%280.8%29%27%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%280%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%2872%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28144%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28216%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28288%29%27/%3E%3Ccircle%20r%3D%273%27%20fill%3D%27%23e8590c%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%28150%2050%29%20scale%280.6%29%27%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%280%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%2872%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28144%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28216%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28288%29%27/%3E%3Ccircle%20r%3D%273%27%20fill%3D%27%23e8590c%27/%3E%3C/g%3E%3Cg%20transform%3D%27translate%2872%208%29%20scale%280.5%29%27%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%280%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%2872%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28144%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28216%29%27/%3E%3Cellipse%20cy%3D%27-7%27%20rx%3D%275%27%20ry%3D%277%27%20transform%3D%27rotate%28288%29%27/%3E%3Ccircle%20r%3D%273%27%20fill%3D%27%23e8590c%27/%3E%3C/g%3E%3C/svg%3E\")";
+const TET_RED = "linear-gradient(135deg,#d7141f 0%,#b10f1a 55%,#8a0b16 100%)";
+
+export const tetTokens: ThemeTokens = {
+    ...lightTokens,
+    bg: "#fdf4e7",
+    surface: "#fffdf9",
+    surfaceMuted: "#fbefdf",
+    surfaceHover: "#f8e7d0",
+    border: "#f0dcc0",
+    borderStrong: "#e3c497",
+    text: "#3d1210",
+    textMuted: "#73403a",
+    textFaint: "#a9827a",
+
+    primary: "#c4101c",
+    primarySoft: "#ffe3de",
+    accent: "#d99a00",
+    purple: "#b4530a",
+    purpleSoft: "#ffedd0",
+
+    headerBg: `${HOA_MAI} right center / auto 100% no-repeat, ${TET_RED}`,
+    headerBorder: "#f2b632",
+    headerText: "#ffe7a3",
+    headerTextMuted: "rgba(255,240,205,0.75)",
+    headerBtnBg: "rgba(255,231,163,0.14)",
+    headerBtnBorder: "rgba(255,231,163,0.35)",
+    headerBtnText: "#ffe7a3",
+    logoFilter: "none",
+
+    navBg: TET_RED,
+    navBorder: "#f2b632",
+    navShadow: "0 10px 24px rgba(138,11,22,0.35)",
+    navIcon: "rgba(255,236,190,0.65)",
+    navIconActive: "#8a0b16",
+    navIconActiveBg: "#ffd666",
+    navLabel: "rgba(255,236,190,0.7)",
+    navLabelActive: "#8a0b16",
+    navDotBorder: "#b10f1a",
+
+    fabBg: TET_RED,
+    fabBorder: "#f2b632",
+    fabText: "#ffe7a3",
+    fabShadow: "0 8px 24px -6px rgba(138,11,22,0.5)",
+    fabPulse: "radial-gradient(circle,rgba(242,182,50,0.3),transparent 65%)",
+
+    brandGradient: TET_RED,
+    heroGradient: "linear-gradient(135deg,#d7141f 0%,#c2250f 55%,#b45309 100%)",
+
+    overlay: "rgba(61,18,16,0.55)",
+    shadow: "0 4px 16px rgba(138,11,22,0.10)",
+    shadowStrong: "0 10px 24px rgba(138,11,22,0.3)",
+};
+
+/* Nhiều nút/khối đang dùng thẳng class xanh, tím của Tailwind: đổi sang đỏ/vàng khi chọn Tết */
+const TET_SHADES: Record<number, string> = {
+    50: "#fff3f0", 100: "#ffe3de", 200: "#ffc9c0", 300: "#ffa99c", 400: "#f0665c",
+    500: "#d7141f", 600: "#c4101c", 700: "#a50d17", 800: "#8a0b16", 900: "#6d0811",
+};
+
+const tetOverrides = () =>
+    ["blue", "sky", "indigo", "violet", "cyan"]
+        .flatMap((hue) =>
+            Object.entries(TET_SHADES).map(([n, v]) => {
+                const k = `${hue}-${n}`;
+                return (
+                    `.tet .bg-${k},.tet .hover\\:bg-${k}:hover{background-color:${v}}` +
+                    `.tet .text-${k}{color:${v}}` +
+                    `.tet .border-${k}{border-color:${v}}` +
+                    `.tet .ring-${k}{--tw-ring-color:${v}}` +
+                    `.tet .from-${k}{--tw-gradient-from:${v} var(--tw-gradient-from-position)}` +
+                    `.tet .via-${k}{--tw-gradient-stops:var(--tw-gradient-from),${v} var(--tw-gradient-via-position),var(--tw-gradient-to)}` +
+                    `.tet .to-${k},.tet .hover\\:to-${k}:hover{--tw-gradient-to:${v} var(--tw-gradient-to-position)}`
+                );
+            }),
+        )
+        .join("");
+
 const kebab = (s: string) => s.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase());
 
 const toVars = (t: ThemeTokens) =>
@@ -145,6 +225,8 @@ const toVars = (t: ThemeTokens) =>
 export const THEME_CSS = `
 :root{${toVars(lightTokens)}color-scheme:light;}
 .dark{${toVars(darkTokens)}color-scheme:dark;}
+.tet{${toVars(tetTokens)}--tet-hero:${TET_RED};--tet-splash:${HOA_MAI} right top / min(90vw,420px) no-repeat, ${TET_RED};color-scheme:light;}
+${tetOverrides()}
 body{background:var(--bg);color:var(--text);}
 `;
 
@@ -156,28 +238,32 @@ export const alpha = (token: keyof ThemeTokens, percent: number) =>
     `color-mix(in srgb, var(--${kebab(token)}) ${percent}%, transparent)`;
 
 
-export type ThemeMode = "light" | "dark" | "system";
+export type ThemeMode = "light" | "dark" | "system" | "tet";
+type ResolvedTheme = "light" | "dark" | "tet";
+
+const THEME_COLOR: Record<ResolvedTheme, string> = { light: "#183153", dark: "#080f1f", tet: "#b10f1a" };
 const STORAGE_KEY = "bnb-theme";
 
 const systemPrefersDark = () =>
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-const resolve = (mode: ThemeMode): "light" | "dark" =>
+const resolve = (mode: ThemeMode): ResolvedTheme =>
     mode === "system" ? (systemPrefersDark() ? "dark" : "light") : mode;
 
-function applyToDom(resolved: "light" | "dark") {
+function applyToDom(resolved: ResolvedTheme) {
     const root = document.documentElement;
     root.classList.toggle("dark", resolved === "dark");
-    root.style.colorScheme = resolved;
+    root.classList.toggle("tet", resolved === "tet");
+    root.style.colorScheme = resolved === "dark" ? "dark" : "light";
     document
         .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", resolved === "dark" ? "#080f1f" : "#183153");
+        ?.setAttribute("content", THEME_COLOR[resolved]);
 }
 
 type ThemeState = {
     mode: ThemeMode;
-    resolved: "light" | "dark";
+    resolved: ResolvedTheme;
     setMode: (m: ThemeMode) => void;
     toggle: () => void;
     hydrate: () => void;
@@ -199,7 +285,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
         let mode: ThemeMode = "system";
         try {
             const saved = localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-            if (saved === "light" || saved === "dark" || saved === "system") {
+            if (saved === "light" || saved === "dark" || saved === "system" || saved === "tet") {
                 mode = saved;
             }
         } catch { }
@@ -215,6 +301,7 @@ export const THEME_INIT_SCRIPT = `
   var d=m==="dark"||(m==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
   var r=document.documentElement;
   if(d){r.classList.add("dark");}
+  if(m==="tet"){r.classList.add("tet");}
   r.style.colorScheme=d?"dark":"light";
 }catch(e){}})();
 `;
@@ -245,11 +332,12 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     const next: Record<ThemeMode, ThemeMode> = {
         light: "dark",
         dark: "system",
-        system: "light",
+        system: "tet",
+        tet: "light",
     };
     const Icon = mode === "light" ? Sun : mode === "dark" ? Moon : Monitor;
     const label =
-        mode === "light" ? "Giao diện sáng" : mode === "dark" ? "Giao diện tối" : "Theo hệ thống";
+        mode === "light" ? "Giao diện sáng" : mode === "dark" ? "Giao diện tối" : mode === "tet" ? "Giao diện Tết" : "Theo hệ thống";
 
     return (
         <button

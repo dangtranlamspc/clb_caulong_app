@@ -1,4 +1,5 @@
 "use client";
+import { TetGoat } from "@/components/common/TetGoat";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { format } from "date-fns";
@@ -960,10 +961,10 @@ export default function SessionDetailPage() {
   if (showLoading) {
     return (
       <div
-        className="min-h-screen flex items-center justify-center"
+        className="relative min-h-screen flex items-center justify-center"
         style={{
           background:
-            "linear-gradient(135deg,#183153 0%,#102744 40%,#10192f 70%,#1a1035 100%)",
+            "var(--tet-splash, linear-gradient(135deg,#183153 0%,#102744 40%,#10192f 70%,#1a1035 100%))",
           opacity: loading ? 1 : 0,
           transition: "opacity 350ms ease-out",
         }}
@@ -980,6 +981,8 @@ export default function SessionDetailPage() {
             }}
           />
         </div>
+        <TetGoat />
+        <span className="tet-greeting">Chúc Mừng Năm Mới</span>
 
         <style>{`
             @keyframes bnbLogoPop {
