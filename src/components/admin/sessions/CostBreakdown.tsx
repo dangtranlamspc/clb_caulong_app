@@ -54,6 +54,34 @@ function Foot({ label, value, color }: { label: string; value: string; color?: s
   );
 }
 
+/** Khung giao hữu: từng trận + tổng. Dùng chung với modal giao dịch ví của member. */
+export function GiaoHuuCard({ bet, detail }: { bet: number; detail?: BetBreakdown | null }) {
+  if (!bet) return null;
+  const rows = detail?.rows ?? [];
+  return (
+    <Card>
+      <div className="flex items-baseline justify-between gap-3 px-3.5 pt-3">
+        <span className="text-sm font-bold text-[var(--text)]">Giao hữu</span>
+        {rows.length > 1 && detail && (
+          <span className="text-xs text-[var(--text-muted)]">
+            Thắng {detail.won}, thua {detail.lost}
+          </span>
+        )}
+      </div>
+      <div className="px-3.5 pb-2.5 pt-1.5">
+        {rows.map((r, i) => (
+          <div key={i} className="flex items-baseline justify-between gap-3 py-1 text-xs">
+            <span className="min-w-0 text-[var(--text-muted)]">{r.label.replace(" độ", "")}</span>
+            {/* 1 trận thì số tiền chỉ hiện ở dòng chốt */}
+            {rows.length > 1 && <span className="shrink-0 tabular-nums text-[var(--text)]">{betText(r.bet)}</span>}
+          </div>
+        ))}
+      </div>
+      <Foot label="Tổng giao hữu" value={betText(bet)} color={betColor(bet)} />
+    </Card>
+  );
+}
+
 export default function CostBreakdown({
   base,
   late,
@@ -74,7 +102,6 @@ export default function CostBreakdown({
   detail?: BetBreakdown | null;
   surplus: { excess: number; refund: number; used: number; toWallet: boolean };
 }) {
-  const rows = detail?.rows ?? [];
   const { excess, refund, used, toWallet } = surplus;
   const note = [
     used > 0 ? `${fmt(used)} đã trừ vào tiền gộp chung` : "",
@@ -102,28 +129,7 @@ export default function CostBreakdown({
         {bet !== 0 && <Foot label="Tổng chi phí" value={fmt(total)} />}
       </Card>
 
-      {bet !== 0 && (
-        <Card>
-          <div className="flex items-baseline justify-between gap-3 px-3.5 pt-3">
-            <span className="text-sm font-bold text-[var(--text)]">Giao hữu</span>
-            {rows.length > 1 && detail && (
-              <span className="text-xs text-[var(--text-muted)]">
-                Thắng {detail.won}, thua {detail.lost}
-              </span>
-            )}
-          </div>
-          <div className="px-3.5 pb-2.5 pt-1.5">
-            {rows.map((r, i) => (
-              <div key={i} className="flex items-baseline justify-between gap-3 py-1 text-xs">
-                <span className="min-w-0 text-[var(--text-muted)]">{r.label.replace(" độ", "")}</span>
-                {/* 1 trận thì số tiền chỉ hiện ở dòng chốt */}
-                {rows.length > 1 && <span className="shrink-0 tabular-nums text-[var(--text)]">{betText(r.bet)}</span>}
-              </div>
-            ))}
-          </div>
-          <Foot label="Tổng giao hữu" value={betText(bet)} color={betColor(bet)} />
-        </Card>
-      )}
+      <GiaoHuuCard bet={bet} detail={detail} />
 
       {excess > 0 && (
         <Card tone="var(--warning)" strong>

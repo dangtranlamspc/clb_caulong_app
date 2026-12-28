@@ -1,11 +1,12 @@
 import { normalizeFee, lateFeeOf, lateBoxHtml } from "@/lib/late-fee";
 import LateFeeCard from "@/components/member/sessions/LateFeeCard";
-import BetCostBlock from "@/components/bet/BetCostBlock";
+import { GiaoHuuCard } from "@/components/admin/sessions/CostBreakdown";
+import { betBreakdown } from "@/lib/bet-lines";
 import SessionRefundDetail, { isSessionRefundTx } from "@/components/wallet/SessionRefundDetail";
 import { Loader2, Users, XIcon, Ban, AlertTriangle, Share2 } from "lucide-react";
 import { format } from "date-fns";
 import { vi } from "date-fns/locale";
-import { activitiesApi, registrationsApi, fundApi } from "@/lib/api";
+import { activitiesApi, registrationsApi, fundApi, sessionsApi } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { smt, txIcon } from "@/lib/wallet-helpers";
@@ -184,6 +185,55 @@ export function TransactionDetailModal({
       0,
     );
 
+  // Chi tiết từng trận giao hữu lấy từ chi phí buổi đánh (cùng API với trang Chi phí)
+  const betSessionId: string | undefined = reg?.session_id ?? reg?.sessions?.id;
+  const anyBet =
+    displayBet !== 0 || displayGuests.some((g: any) => Number(g.bet_adjustment ?? 0) !== 0);
+  const [betPeople, setBetPeople] = useState<any[]>([]);
+
+  useEffect(() => {
+    if (!isSessionPayment || !betSessionId || !anyBet) return;
+    let ignore = false;
+    sessionsApi
+      .getCostDetail(betSessionId)
+      .then(({ data }) => {
+        const paid = (data?.paid_list ?? []).find(
+          (p: any) => p.registration_id === tx.reference_id,
+        );
+        if (!ignore) setBetPeople(paid?.people ?? []);
+      })
+      // lỗi thì chỉ hiện tổng giao hữu
+      .catch(() => { if (!ignore) setBetPeople([]); });
+    return () => { ignore = true; };
+  }, [isSessionPayment, betSessionId, anyBet, tx.reference_id]);
+
+  const nameKey = (s?: string | null) => (s ?? "").trim().toLowerCase();
+  /** null nếu không có dữ liệu trận hoặc tổng các trận không khớp số đã chốt */
+  const betDetailOf = (person: any, total: number) =>
+    betBreakdown(
+      (person?.bet_matches ?? []).map((x: any) => ({
+        index: x.index,
+        won: x.bet < 0,
+        amount: Math.abs(x.bet),
+      })),
+      total,
+    );
+  const findPerson = (regId?: string, name?: string | null) =>
+    betPeople.find((p: any) => regId && p.registration_id === regId) ??
+    betPeople.find((p: any) => name && nameKey(p.full_name) === nameKey(name));
+
+  const selfName =
+    tx.metadata?.member_name ?? (reg?.is_guest ? reg?.guest_full_name : reg?.users?.full_name);
+  const hostBetDetail = betDetailOf(
+    findPerson(tx.reference_id, selfName) ?? betPeople[0],
+    displayBet,
+  );
+  const guestBetDetail = (g: any) =>
+    betDetailOf(
+      findPerson(g.id, hasSnapshot ? g.name : g.is_guest ? g.guest_full_name : g.users?.full_name),
+      Number(g.bet_adjustment ?? 0),
+    );
+
   const isLoadingSessionDetail = isSessionPayment && loadingDetail;
   const sessionDetailFailed = isSessionPayment && !hasSnapshot && !loadingDetail && !reg;
 
@@ -214,6 +264,7 @@ export function TransactionDetailModal({
           late: lateFeeOf(g).total,
           lateHtml: lateBoxHtml(g, smt, { indent: true }),
           bet: Number(g.bet_adjustment ?? 0),
+          betDetail: guestBetDetail(g),
         };
       });
 
@@ -250,12 +301,21 @@ export function TransactionDetailModal({
       `;
       };
 
-      const betRow = (bet: number) =>
+      const betRow = (bet: number, detail: ReturnType<typeof betBreakdown>) =>
         bet === 0
           ? ""
           : `
+        ${(detail?.rows ?? [])
+            .map(
+              (r) => `
+        <div style="display:flex;justify-content:space-between;padding:4px 16px;font-size:12px;color:#6b7280;">
+          <span>${r.label}</span>
+          <span>${r.bet > 0 ? "Trả thêm" : "Được giảm"} ${smt(Math.abs(r.bet))}</span>
+        </div>`,
+            )
+            .join("")}
         <div style="display:flex;justify-content:space-between;padding:10px 16px;font-size:13px;border-top:1px solid #f3f4f6;">
-          <span style="color:#9ca3af;">🏸 Giao hữu (${bet > 0 ? "thua" : "thắng"})</span>
+          <span style="color:#9ca3af;">🏸 Tổng giao hữu</span>
           <span style="font-weight:600;color:${bet > 0 ? "#dc2626" : "#16a34a"};">${bet > 0 ? "Trả thêm" : "Được giảm"} ${smt(Math.abs(bet))}</span>
         </div>
       `;
@@ -305,7 +365,7 @@ export function TransactionDetailModal({
               : ""
             }
             ${g.lateHtml}
-            ${betRow(g.bet)}
+            ${betRow(g.bet, g.betDetail)}
             <div style="display:flex;justify-content:space-between;padding:10px 16px;border-top:1px solid #f3f4f6;">
               <span style="font-size:13px;font-weight:600;color:#4b5563;">Tổng của ${g.name}</span>
               <span style="font-size:13px;font-weight:700;color:#ef4444;">${smt(g.baseAmount + g.otherFeeAmount + g.late + g.bet)}</span>
@@ -342,7 +402,7 @@ export function TransactionDetailModal({
           ${row("Tiền sân + cầu của bạn", smt(displayBase)).replace('border-top:1px solid #f3f4f6;', 'border-top:none;')}
           ${lateBoxHtml(feeSrc, smt)}
           ${otherFeeBox(displayOtherFee, displayOtherFeeNote)}
-          ${betRow(displayBet)}
+          ${betRow(displayBet, hostBetDetail)}
           ${row("Tổng của bạn", smt(displayBase + displayOtherFee + displayLate + displayBet), { bold: true })}
         </div>
 
@@ -681,7 +741,7 @@ export function TransactionDetailModal({
 
                       {displayBet !== 0 && (
                         <div className="p-2.5">
-                          <BetCostBlock compact total={displayBet} />
+                          <GiaoHuuCard bet={displayBet} detail={hostBetDetail} />
                         </div>
                       )}
 
@@ -756,7 +816,9 @@ export function TransactionDetailModal({
                                 <LateFeeCard reg={g} compact className="mt-1.5 ml-3" />
                               )}
                               {gBet !== 0 && (
-                                <BetCostBlock compact total={gBet} className="mt-1.5 ml-3" />
+                                <div className="mt-1.5 ml-3 pb-1">
+                                  <GiaoHuuCard bet={gBet} detail={guestBetDetail(g)} />
+                                </div>
                               )}
                               <div className="flex justify-between text-sm mt-1.5 pt-1.5 border-t border-[var(--border)]">
                                 <span className="font-medium text-[var(--text-muted)]">
