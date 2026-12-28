@@ -2,9 +2,11 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { sessionsApi } from "../../../lib/api";
-import { RefreshCw, Wallet, X, Loader2, Users, TrendingUp, TrendingDown, ChevronDown, CalendarDays, Scale } from "lucide-react";
+import { RefreshCw, Wallet, X, Loader2, Users, TrendingUp, TrendingDown, ChevronDown, ChevronRight, CalendarDays, Scale } from "lucide-react";
 import { CustomSelect } from "@/components/admin/sessions/CustomSelect";
 import { floatStyle } from "@/lib/card-float";
+import BottomSheet from "@/components/ui/BottomSheet";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 function fmt(n: number) {
   const val = n ?? 0;
@@ -256,10 +258,10 @@ function TotalLine({ label, value, color }: { label: string; value: number; colo
 }
 
 /** "Được hoàn" khi thắng độ lớn hơn chi phí, ngược lại là số phải trả. */
-function NetLine({ net, prefix }: { net: number; prefix: string }) {
+function NetLine({ net, prefix, paid }: { net: number; prefix: string; paid?: boolean }) {
   return (
     <TotalLine
-      label={net < 0 ? `${prefix} được hoàn` : `${prefix} phải trả`}
+      label={net < 0 ? `${prefix} được hoàn` : paid ? `${prefix} đã thanh toán` : `${prefix} phải trả`}
       value={Math.abs(net)}
       color={net < 0 ? "var(--success)" : undefined}
     />
@@ -342,12 +344,66 @@ function PaidPersonItem({
   // phần tiền thừa đã cộng vào ví của từng người
   const toWallet = parts.filter((x) => x.surplusWallet && x.surplus > 0);
 
+  // Mobile mở bottom sheet, tablet/desktop xổ xuống tại chỗ
+  const isMobile = useMediaQuery("(max-width: 767px)");
+  const expanded = open && !isMobile;
+  const totalLabel = groupNet < 0 ? `Được hoàn ${fmtFull(-groupNet)}` : fmtFull(p.total_amount);
+  const totalColor = groupNet < 0 ? "text-[var(--success)]" : "text-[var(--text)]";
+
+  const details = (
+    <>
+    {multi ? (
+      <>
+        {parts.map((part, i) => (
+          <div
+            key={i}
+            className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5"
+          >
+            <div className="mb-2 flex items-baseline gap-1.5">
+              <span className="truncate text-sm font-semibold text-[var(--text)]">
+                {part.name}
+              </span>
+              {i > 0 && (
+                <span className="shrink-0 text-[11px] font-normal text-[var(--text-faint)]">
+                  đi cùng
+                </span>
+              )}
+            </div>
+            <PersonBreakdown part={part} />
+            <div className="mt-1 border-t border-dashed border-[var(--border-strong)] pt-2.5">
+              <NetLine net={netOfPart(part)} prefix={`${part.name}`} />
+            </div>
+          </div>
+        ))}
+        <div className="border-t border-[var(--border-strong)] pt-2.5">
+          <NetLine net={groupNet} prefix="Tổng tiền cả nhóm" paid />
+        </div>
+      </>
+    ) : (
+      <>
+        <PersonBreakdown part={parts[0]} />
+        {(isMobile || groupNet < 0 || parts[0].matches.length > 0) && (
+          <div className="border-t border-[var(--border-strong)] pt-2.5">
+            <NetLine net={groupNet} prefix="Tổng tiền" paid />
+          </div>
+        )}
+      </>
+    )}
+    {toWallet.map((x, i) => (
+      <p key={i} className="text-xs text-[var(--success)]">
+        Đã hoàn {fmtFull(x.surplus)} vào ví của {x.name}
+      </p>
+    ))}
+    </>
+  );
+
   return (
     <li className="overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-md shadow-black/20">
       <button
         type="button"
         onClick={onToggle}
         aria-expanded={open}
+        aria-haspopup={isMobile ? "dialog" : undefined}
         className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-[var(--surface-hover)]"
       >
         <span
@@ -382,68 +438,46 @@ function PaidPersonItem({
 
         <span className="flex shrink-0 items-center gap-2">
           <span
-            className={`overflow-hidden whitespace-nowrap text-sm font-bold tabular-nums transition-all duration-300 ${groupNet < 0 ? "text-[var(--success)]" : "text-[var(--text)]"} ${open && multi ? "max-w-0 opacity-0" : "max-w-[220px] opacity-100"
+            className={`overflow-hidden whitespace-nowrap text-sm font-bold tabular-nums transition-all duration-300 ${totalColor} ${expanded && multi ? "max-w-0 opacity-0" : "max-w-[220px] opacity-100"
               }`}
           >
-            {groupNet < 0 ? `Được hoàn ${fmtFull(-groupNet)}` : fmtFull(p.total_amount)}
+            {totalLabel}
           </span>
-          <ChevronDown
-            className={`h-4 w-4 text-[var(--text-muted)] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-          />
+          {isMobile ? (
+            <ChevronRight className="h-4 w-4 text-[var(--text-muted)]" />
+          ) : (
+            <ChevronDown
+              className={`h-4 w-4 text-[var(--text-muted)] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+            />
+          )}
         </span>
       </button>
 
       <div
         className="grid transition-[grid-template-rows,opacity] duration-300 ease-in-out"
-        style={{ gridTemplateRows: open ? "1fr" : "0fr", opacity: open ? 1 : 0 }}
+        style={{ gridTemplateRows: expanded ? "1fr" : "0fr", opacity: expanded ? 1 : 0 }}
       >
         <div className="overflow-hidden">
           <div className="space-y-2.5 border-t border-dashed border-[var(--border-strong)] bg-[var(--surface-muted)] px-3.5 pb-3.5 pt-3">
-            {multi ? (
-              <>
-                {parts.map((part, i) => (
-                  <div
-                    key={i}
-                    className="rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3 py-2.5"
-                  >
-                    <div className="mb-2 flex items-baseline gap-1.5">
-                      <span className="truncate text-sm font-semibold text-[var(--text)]">
-                        {part.name}
-                      </span>
-                      {i > 0 && (
-                        <span className="shrink-0 text-[11px] font-normal text-[var(--text-faint)]">
-                          đi cùng
-                        </span>
-                      )}
-                    </div>
-                    <PersonBreakdown part={part} />
-                    <div className="mt-1 border-t border-dashed border-[var(--border-strong)] pt-2.5">
-                      <NetLine net={netOfPart(part)} prefix={`${part.name}`} />
-                    </div>
-                  </div>
-                ))}
-                <div className="border-t border-[var(--border-strong)] pt-2.5">
-                  <NetLine net={groupNet} prefix="Tổng cả nhóm" />
-                </div>
-              </>
-            ) : (
-              <>
-                <PersonBreakdown part={parts[0]} />
-                {(groupNet < 0 || parts[0].matches.length > 0) && (
-                  <div className="border-t border-[var(--border-strong)] pt-2.5">
-                    <NetLine net={groupNet} prefix="Tổng" />
-                  </div>
-                )}
-              </>
-            )}
-            {toWallet.map((x, i) => (
-              <p key={i} className="text-xs text-[var(--success)]">
-                Đã hoàn {fmtFull(x.surplus)} vào ví của {x.name}
-              </p>
-            ))}
+            {!isMobile && details}
           </div>
         </div>
       </div>
+
+      {isMobile && (
+        <BottomSheet
+          open={open}
+          onClose={onToggle}
+          label={`Chi tiết thanh toán của ${p.full_name}`}
+          header={
+            <>
+              <p className="truncate text-base font-bold text-[var(--text)]">{p.full_name}</p>
+            </>
+          }
+        >
+          <div className="space-y-2.5">{details}</div>
+        </BottomSheet>
+      )}
     </li>
   );
 }
@@ -503,9 +537,13 @@ function SessionCostDetailModal({
       .finally(() => setLoading(false));
   }, [sessionId]);
 
+  // Modal này là bottom sheet khi < 640px. Lúc mở sheet của từng người thì lùi ra sau kiểu iOS
+  const isSheet = useMediaQuery("(max-width: 639px)");
+  const stacked = isSheet && openPaidId !== null;
+
   const handleClose = () => {
     setVisible(false);
-    setTimeout(onClose, 200);
+    setTimeout(onClose, isSheet ? 320 : 200);
   };
 
   // Khoá cuộn nền + đóng bằng phím Esc
@@ -579,13 +617,24 @@ function SessionCostDetailModal({
         aria-modal="true"
         aria-label="Chi tiết buổi đánh"
         className="flex w-full flex-col overflow-hidden rounded-t-3xl bg-[var(--surface)] shadow-2xl sm:max-w-lg sm:rounded-2xl"
-        style={{
-          maxHeight: "90dvh",
-          transform: visible ? "translateY(0)" : "translateY(24px)",
-          opacity: visible ? 1 : 0,
-          transition:
-            "transform 260ms cubic-bezier(0.32,0.72,0,1), opacity 200ms ease-out",
-        }}
+        style={
+          isSheet
+            ? {
+              height: "85dvh",
+              transformOrigin: "top center",
+              transform: !visible ? "translateY(100%)" : stacked ? "scale(0.93)" : "translateY(0)",
+              filter: stacked ? "brightness(0.85)" : "none",
+              transition:
+                "transform 380ms cubic-bezier(0.32,0.72,0,1), filter 380ms cubic-bezier(0.32,0.72,0,1)",
+            }
+            : {
+              maxHeight: "90dvh",
+              transform: visible ? "translateY(0)" : "translateY(24px)",
+              opacity: visible ? 1 : 0,
+              transition:
+                "transform 260ms cubic-bezier(0.32,0.72,0,1), opacity 200ms ease-out",
+            }
+        }
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-center pt-2 sm:hidden">
