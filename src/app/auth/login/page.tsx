@@ -9,6 +9,7 @@ import { useAuthStore } from '@/store/auth.store';
 import { authApi } from '@/lib/api';
 import { OtpInput } from '@/components/member/auth/OtpInput';
 import BackButton from "@/components/common/BackButton";
+import { useSplashDone } from '@/lib/use-splash-done';
 
 const RESEND_COOLDOWN = 60;
 
@@ -18,9 +19,10 @@ export default function LoginPage() {
   const router = useRouter();
   const { setAuth } = useAuthStore();
   const [showPw, setShowPw] = useState(false);
+  const splashDone = useSplashDone();
   const [loading, setLoading] = useState(false);
   const { register, handleSubmit, formState: { errors } } = useForm({
-    defaultValues: { identifier: '', password: '', rememberMe: false },
+    defaultValues: { identifier: '', password: '', rememberMe: true },
   });
 
   const [forgotStep, setForgotStep] = useState<ForgotStep>('closed');
@@ -155,6 +157,9 @@ export default function LoginPage() {
     }
   };
 
+
+  // Đợi splash xong mới hiện form, để iOS không bật Face ID đè lên splash
+  if (!splashDone) return null;
 
   if (forgotStep === 'email') {
     return (
