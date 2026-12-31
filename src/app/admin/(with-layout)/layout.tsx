@@ -52,6 +52,8 @@ export default function AdminLayout({
             router.replace("/home");
             return;
         }
+        // Admin đã ở khu quản trị: member layout không được tự chuyển về dashboard nữa
+        sessionStorage.setItem("admin_landed", "1");
     }, [mounted, isAuthenticated, user, router]);
 
     useEffect(() => {
