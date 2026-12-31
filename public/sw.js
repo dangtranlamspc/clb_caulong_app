@@ -29,7 +29,17 @@ self.addEventListener("push", (event) => {
         timestamp: Date.now(),
     };
 
-    event.waitUntil(self.registration.showNotification(title, options));
+    event.waitUntil(
+        Promise.all([
+            self.registration.showNotification(title, options),
+            // Báo cho các cửa sổ app đang mở để tải lại chuông thông báo
+            self.clients
+                .matchAll({ type: "window", includeUncontrolled: true })
+                .then((clientList) => {
+                    clientList.forEach((client) => client.postMessage({ type: "PUSH_RECEIVED" }));
+                }),
+        ]),
+    );
 });
 
 self.addEventListener("notificationclick", (event) => {

@@ -126,12 +126,41 @@ export function useAdminNotifications() {
                     });
                 },
             )
-            .subscribe();
+            .subscribe((status) => {
+                // Kênh vừa (kết nối lại) xong: tải lại để bù các thông báo bị lỡ
+                if (status === "SUBSCRIBED") load();
+            });
 
         return () => {
             supabase.removeChannel(channel);
         };
-    }, [userId]);
+    }, [userId, load]);
+
+    // Đồng bộ lại khi có push, hoặc khi app được mở lại từ nền (iOS tạm dừng kết nối realtime)
+    useEffect(() => {
+        if (!userId) return;
+
+        const refresh = () => {
+            if (document.visibilityState === "visible") load();
+        };
+        const onSwMessage = (event: MessageEvent) => {
+            if (event.data?.type === "PUSH_RECEIVED") load();
+        };
+
+        document.addEventListener("visibilitychange", refresh);
+        window.addEventListener("focus", refresh);
+        window.addEventListener("pageshow", refresh);
+        window.addEventListener("online", refresh);
+        navigator.serviceWorker?.addEventListener("message", onSwMessage);
+
+        return () => {
+            document.removeEventListener("visibilitychange", refresh);
+            window.removeEventListener("focus", refresh);
+            window.removeEventListener("pageshow", refresh);
+            window.removeEventListener("online", refresh);
+            navigator.serviceWorker?.removeEventListener("message", onSwMessage);
+        };
+    }, [userId, load]);
 
     const markRead = useCallback(async (id: string) => {
         setNotifications((prev) =>
